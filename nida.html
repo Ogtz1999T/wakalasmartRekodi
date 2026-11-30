@@ -76,8 +76,8 @@
     <!-- AUTH SECTION -->
     <div id="authSection" class="card" style="max-width:440px; margin: 24px auto; display:block;">
       <div class="tabs">
-        <button type="button" class="tab-btn active" id="tabLoginBtn">Ingia (Login)</button>
-        <button type="button" class="tab-btn" id="tabRegBtn">Jisajili (Register)</button>
+        <button type="button" class="tab-btn active" id="tabLoginBtn" onclick="window.mrogSwitchTab && window.mrogSwitchTab('login')">Ingia (Login)</button>
+        <button type="button" class="tab-btn" id="tabRegBtn" onclick="window.mrogSwitchTab && window.mrogSwitchTab('register')">Jisajili (Register)</button>
       </div>
 
       <div id="authFeedback" class="alert alert-info" style="display:block;">Chagua Ingia (Login) au Jisajili (Register) kuanza.</div>
@@ -313,6 +313,40 @@
     </div>
   </div>
 
+  <script>
+    window.mrogSwitchTab = function (tab) {
+      const loginForm = document.getElementById("loginForm");
+      const registerForm = document.getElementById("registerForm");
+      const loginBtn = document.getElementById("tabLoginBtn");
+      const regBtn = document.getElementById("tabRegBtn");
+      const fb = document.getElementById("authFeedback");
+
+      if (tab === "register") {
+        if (loginForm) { loginForm.style.display = "none"; loginForm.classList.add("hidden"); }
+        if (registerForm) { registerForm.style.display = "block"; registerForm.classList.remove("hidden"); }
+        if (loginBtn) loginBtn.classList.remove("active");
+        if (regBtn) regBtn.classList.add("active");
+        if (fb) {
+          fb.className = "alert alert-info";
+          fb.textContent = "Fomu ya Jisajili imefunguka. Namba ya simu ni tarakimu 10 pekee.";
+          fb.style.display = "block";
+          fb.classList.remove("hidden");
+        }
+      } else {
+        if (registerForm) { registerForm.style.display = "none"; registerForm.classList.add("hidden"); }
+        if (loginForm) { loginForm.style.display = "block"; loginForm.classList.remove("hidden"); }
+        if (regBtn) regBtn.classList.remove("active");
+        if (loginBtn) loginBtn.classList.add("active");
+        if (fb) {
+          fb.className = "alert alert-info";
+          fb.textContent = "Fomu ya Ingia imefunguka. Weka namba ya simu (tarakimu 10) na nenosiri.";
+          fb.style.display = "block";
+          fb.classList.remove("hidden");
+        }
+      }
+    };
+  </script>
+
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import {
@@ -334,8 +368,8 @@
       measurementId: "G-N10MX7NT23"
     };
 
-    const DB_KEY = "mrog_portal_shared_db_v19";
-    const WIN_NAME_PREFIX = "MROG_DB_V19:";
+    const DB_KEY = "mrog_portal_shared_db_v20";
+    const WIN_NAME_PREFIX = "MROG_DB_V20:";
     const ADMIN_WA_NUMBER = "255699230406";
     const APPROVAL_MSG = "naomba appoved nimejissajili mda huu";
     const PHONE_LEN = 10;
@@ -606,23 +640,8 @@
     }
 
     function switchAuthTab(tab) {
-      const loginForm = document.getElementById("loginForm");
-      const registerForm = document.getElementById("registerForm");
-      const loginBtn = document.getElementById("tabLoginBtn");
-      const regBtn = document.getElementById("tabRegBtn");
-
-      if (tab === "register") {
-        setShown(loginForm, false);
-        setShown(registerForm, true);
-        if (loginBtn) loginBtn.classList.remove("active");
-        if (regBtn) regBtn.classList.add("active");
-        setBanner("authFeedback", "Fomu ya Jisajili imefunguka. Namba ya simu ni tarakimu 10 pekee.", "info");
-      } else {
-        setShown(registerForm, false);
-        setShown(loginForm, true);
-        if (regBtn) regBtn.classList.remove("active");
-        if (loginBtn) loginBtn.classList.add("active");
-        setBanner("authFeedback", "Fomu ya Ingia imefunguka. Weka namba ya simu (tarakimu 10) na nenosiri.", "info");
+      if (typeof window.mrogSwitchTab === "function") {
+        window.mrogSwitchTab(tab);
       }
     }
 
