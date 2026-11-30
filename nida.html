@@ -62,7 +62,7 @@
     <div class="brand-header">
       <div>
         <h1>MR OG ONLINE</h1>
-        <small style="color:#94a3b8;">Mfumo wa Huduma za Usajili &amp; NIDA</small>
+        <small style="color:#94a3b8;">Mfumo wa Huduma za Usajili & NIDA</small>
       </div>
       <div id="userHeaderInfo" class="hidden" style="text-align:right;">
         <div id="headerUserName" style="font-weight:700; font-size:15px;"></div>
@@ -218,7 +218,7 @@
             <input type="checkbox" id="acceptYasRule" style="width:auto;" />
             <label for="acceptYasRule" style="margin:0;">Ninakubali kuona namba za mtandao wa Yas (zamani Tigo) pekee na kukatwa 1 Credit ninapotuma ombi.</label>
           </div>
-          <button type="submit">Kubali &amp; Tuma Ombi (Kata 1 Credit)</button>
+          <button type="submit">Kubali & Tuma Ombi (Kata 1 Credit)</button>
         </form>
       </div>
 
@@ -296,13 +296,13 @@
       </div>
 
       <div class="tabs">
-        <button type="button" class="tab-btn active" data-admintab="admUsers">Wateja &amp; Salio (Users)</button>
+        <button type="button" class="tab-btn active" data-admintab="admUsers">Wateja & Salio (Users)</button>
         <button type="button" class="tab-btn" data-admintab="admRequests">Maombi ya Wateja (Requests)</button>
         <button type="button" class="tab-btn secondary" id="admRefreshBtn">Sasisha Orodha</button>
       </div>
 
       <div id="admUsers" class="card admin-tab">
-        <h3>Usimamizi wa Wateja (Approve &amp; Ongeza Salio / Credits)</h3>
+        <h3>Usimamizi wa Wateja (Approve & Ongeza Salio / Credits)</h3>
         <div id="adminUsersList"></div>
       </div>
 
@@ -313,8 +313,33 @@
     </div>
   </div>
 
-  <script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      setDoc,
+      getDocs,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
     (function () {
+      const firebaseConfig = {
+        apiKey: "AIzaSyDDyCIYPcV-zFrIZzg_HtUEZ-4qqT4X-34",
+        authDomain: "docment-nida.firebaseapp.com",
+        projectId: "docment-nida",
+        storageBucket: "docment-nida.firebasestorage.app",
+        messagingSenderId: "245007670104",
+        appId: "1:245007670104:web:cd9102837b0adfa96b632d",
+        measurementId: "G-N10MX7NT23"
+      };
+
+      const app = initializeApp(firebaseConfig);
+      const dbFirestore = getFirestore(app);
+      const usersCol = collection(dbFirestore, "users");
+      const requestsCol = collection(dbFirestore, "requests");
+
       const DB_KEY = "mrog_portal_shared_db_v17";
       const WIN_NAME_PREFIX = "MROG_DB_V17:";
       const ADMIN_WA_NUMBER = "255699230406";
@@ -345,15 +370,16 @@
       let currentHistoryFilter = "PENDING";
       let currentUserId = null;
       let activeCorrectionReqId = null;
+      let firestoreReady = false;
       const copyPayloads = Object.create(null);
 
       function escapeHtml(str) {
         return String(str ?? "")
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;")
-          .replace(/"/g, "&quot;")
-          .replace(/'/g, "&#39;");
+          .replace(/&/g, "&")
+          .replace(/</g, "<")
+          .replace(/>/g, ">")
+          .replace(/"/g, """)
+          .replace(/'/g, "'");
       }
 
       function digitsOnly(val, maxLen) {
@@ -404,6 +430,33 @@
         return { users: finalUsers, requests: reqList };
       }
 
+      function writeLocalCache(normalized) {
+        const serialized = JSON.stringify(normalized);
+        try {
+          if (window.localStorage) {
+            window.localStorage.setItem(DB_KEY, serialized);
+          }
+        } catch (err) {
+          // Ignore storage error
+        }
+
+        try {
+          if (window.sessionStorage) {
+            window.sessionStorage.setItem(DB_KEY, serialized);
+          }
+        } catch (err) {
+          // Ignore storage error
+        }
+
+        try {
+          if (serialized.length < 400000) {
+            window.name = WIN_NAME_PREFIX + serialized;
+          }
+        } catch (err) {
+          // Ignore window.name error
+        }
+      }
+
       function loadPersistedDB() {
         let fromLocal = null;
         let fromSession = null;
@@ -443,38 +496,111 @@
       }
 
       function getDB() {
-        return loadPersistedDB();
+        return appState || loadPersistedDB();
       }
 
-      function saveDB(db) {
+      async function syncUserToFirestore(user) {
+        if (!user || !user.id) return;
+        try {
+          await setDoc(doc(usersCol, String(user.id)), user, { merge: true });
+        } catch (err) {
+          console.error("Firestore user sync error:", err);
+        }
+      }
+
+      async function syncRequestToFirestore(reqItem) {
+        if (!reqItem || !reqItem.id) return;
+        try {
+          await setDoc(doc(requestsCol, String(reqItem.id)), reqItem, { merge: true });
+        } catch (err) {
+          console.error("Firestore request sync error:", err);
+        }
+      }
+
+      function saveDB(db, options = {}) {
         const normalized = normalizeDB(db);
         appState = normalized;
         memoryDB = normalized;
-        const serialized = JSON.stringify(normalized);
+        writeLocalCache(normalized);
 
-        try {
-          if (window.localStorage) {
-            window.localStorage.setItem(DB_KEY, serialized);
-          }
-        } catch (err) {
-          // Ignore storage error
+        if (options.user) {
+          syncUserToFirestore(options.user);
+        } else if (options.syncAllUsers) {
+          normalized.users.forEach((u) => syncUserToFirestore(u));
         }
 
-        try {
-          if (window.sessionStorage) {
-            window.sessionStorage.setItem(DB_KEY, serialized);
-          }
-        } catch (err) {
-          // Ignore storage error
+        if (options.request) {
+          syncRequestToFirestore(options.request);
+        } else if (options.syncAllRequests) {
+          normalized.requests.forEach((r) => syncRequestToFirestore(r));
         }
+      }
+
+      async function initFirestoreSync() {
+        const base = createDefaultDB();
+        await syncUserToFirestore(base.users[0]);
 
         try {
-          if (serialized.length < 400000) {
-            window.name = WIN_NAME_PREFIX + serialized;
+          const [usersSnap, reqsSnap] = await Promise.all([
+            getDocs(usersCol),
+            getDocs(requestsCol)
+          ]);
+
+          const cloudUsers = [];
+          usersSnap.forEach((d) => {
+            if (d.exists()) cloudUsers.push({ id: d.id, ...d.data() });
+          });
+
+          const cloudReqs = [];
+          reqsSnap.forEach((d) => {
+            if (d.exists()) cloudReqs.push({ id: d.id, ...d.data() });
+          });
+
+          if (cloudUsers.length > 0 || cloudReqs.length > 0) {
+            const mergedUsers = cloudUsers.length > 0 ? cloudUsers : appState.users;
+            const mergedReqs = cloudReqs.length > 0 ? cloudReqs : appState.requests;
+            const nextState = normalizeDB({ users: mergedUsers, requests: mergedReqs });
+            appState = nextState;
+            memoryDB = nextState;
+            writeLocalCache(nextState);
+            renderApp();
+          } else {
+            saveDB(appState, { syncAllUsers: true, syncAllRequests: true });
           }
         } catch (err) {
-          // Ignore window.name error
+          console.error("Initial Firestore load error:", err);
         }
+
+        firestoreReady = true;
+
+        onSnapshot(usersCol, (snap) => {
+          if (!firestoreReady) return;
+          const list = [];
+          snap.forEach((d) => {
+            if (d.exists()) list.push({ id: d.id, ...d.data() });
+          });
+          if (list.length > 0) {
+            const nextState = normalizeDB({ users: list, requests: appState.requests });
+            appState = nextState;
+            memoryDB = nextState;
+            writeLocalCache(nextState);
+            renderApp();
+          }
+        });
+
+        onSnapshot(requestsCol, (snap) => {
+          if (!firestoreReady) return;
+          const list = [];
+          snap.forEach((d) => {
+            if (d.exists()) list.push({ id: d.id, ...d.data() });
+          });
+          list.sort((a, b) => String(b.id || "").localeCompare(String(a.id || "")));
+          const nextState = normalizeDB({ users: appState.users, requests: list });
+          appState = nextState;
+          memoryDB = nextState;
+          writeLocalCache(nextState);
+          renderApp();
+        });
       }
 
       function setBanner(elId, msg, type = "info") {
@@ -567,7 +693,7 @@
           };
 
           db.users.push(newUser);
-          saveDB(db);
+          saveDB(db, { user: newUser });
           currentUserId = newUser.id;
           activeCorrectionReqId = null;
           if (nameEl) nameEl.value = "";
@@ -658,14 +784,14 @@
           headerBadge.className = "badge badge-admin";
           userDash.classList.add("hidden");
           adminDash.classList.remove("hidden");
-          setBanner("adminFeedback", feedbackMsg, feedbackType);
+          if (feedbackMsg) setBanner("adminFeedback", feedbackMsg, feedbackType);
           updateAdminCounts();
           renderAdminUsers();
           renderAdminRequests();
         } else {
           adminDash.classList.add("hidden");
           userDash.classList.remove("hidden");
-          setBanner("userFeedback", feedbackMsg, feedbackType);
+          if (feedbackMsg) setBanner("userFeedback", feedbackMsg, feedbackType);
 
           const isApproved = currentUser.status === "APPROVED";
           headerBadge.textContent = currentUser.status;
@@ -857,7 +983,7 @@
           };
 
           db.requests.unshift(newReq);
-          saveDB(db);
+          saveDB(db, { user, request: newReq });
 
           if (type === "SIM_INFO") document.getElementById("inpSimInfo").value = "";
           if (type === "PHOTO_ONLY") document.getElementById("inpPhotoOnly").value = "";
@@ -947,7 +1073,7 @@
         targetReq.status = "PENDING";
         targetReq.correctedAt = new Date().toLocaleString();
 
-        saveDB(db);
+        saveDB(db, { user, request: targetReq });
 
         activeCorrectionReqId = null;
         currentHistoryFilter = "PENDING";
@@ -1082,7 +1208,7 @@
                   <div style="color:#15803d; font-size:12px; margin-top:6px;"><b>APPROVED:</b> Salio lililokatwa mwanzo limebaki vile vile.</div>
                   <div class="action-row">
                     <a class="btn-download" href="${r.response.photoData}" download="NIDA_${escapeHtml(safeFileName)}.png">Pakua Picha (Download)</a>
-                    <button type="button" class="sm secondary" data-copykey="${escapeHtml(copyKey)}">Copy Majina &amp; NIDA</button>
+                    <button type="button" class="sm secondary" data-copykey="${escapeHtml(copyKey)}">Copy Majina & NIDA</button>
                   </div>
                 </div>`;
             } else if (r.type === "REG_NUMBERS") {
@@ -1235,7 +1361,7 @@
         const u = db.users.find((x) => x.id === userId);
         if (!u) return;
         u.status = u.status === "APPROVED" ? "PENDING" : "APPROVED";
-        saveDB(db);
+        saveDB(db, { user: u });
         renderAdminUsers();
         setBanner("adminFeedback", "Hali ya akaunti ya " + u.name + " imebadilishwa kuwa " + u.status + ".", "ok");
       }
@@ -1259,7 +1385,7 @@
           }
           u.credits = Number(u.credits || 0) + val;
         }
-        saveDB(db);
+        saveDB(db, { user: u });
         renderAdminUsers();
         setBanner("adminFeedback", "Salio/Credit imeongezwa kwa " + u.name + ".", "ok");
       }
@@ -1309,13 +1435,14 @@
                     <label>Pakia Picha ya Kitambulisho:</label>
                     <input type="file" id="ansFile-${escapeHtml(r.id)}" accept="image/*" />
                   </div>
-                  <button type="button" class="success" data-appphoto="${escapeHtml(r.id)}">Weka Majina &amp; Picha, kisha Approve</button>
+                  <button type="button" class="success" data-appphoto="${escapeHtml(r.id)}">Weka Majina & Picha, kisha Approve</button>
                 </div>`;
             } else if (r.type === "REG_NUMBERS") {
               approveFields = `
                 <div style="margin-top:8px;">
                   <label>Weka Namba Zote za Usajili za Yas (mfano namba 7, moja kwa kila mstari):</label>
-                  <textarea id="ansNums-${escapeHtml(r.id)}" rows="4" placeholder="0712111111&#10;0655222222..."></textarea>
+                  <textarea id="ansNums-${escapeHtml(r.id)}" rows="4" placeholder="0712111111
+0655222222..."></textarea>
                   <button type="button" class="success" style="margin-top:8px;" data-appreg="${escapeHtml(r.id)}">Approve Ombi</button>
                 </div>`;
             }
@@ -1325,7 +1452,7 @@
               <div class="reject-box">
                 <label>Sababu ya Reject (mfano: mteja amekosea taarifa au mtandao/network haiko sawa):</label>
                 <input type="text" id="rejReason-${escapeHtml(r.id)}" placeholder="Andika sababu ya kukataa ombi..." />
-                <button type="button" class="danger" style="margin-top:8px;" data-rejreq="${escapeHtml(r.id)}">Reject &amp; Rejesha Salio/Credit</button>
+                <button type="button" class="danger" style="margin-top:8px;" data-rejreq="${escapeHtml(r.id)}">Reject & Rejesha Salio/Credit</button>
               </div>`;
           } else if (r.status === "APPROVED") {
             actionForm = "<div style='color:#15803d; font-size:13px; font-weight:700; margin-top:6px;'>APPROVED — Salio/Credit lililokatwa mwanzo limebaki vile vile.</div>";
@@ -1380,7 +1507,7 @@
 
         item.status = "APPROVED";
         item.response = { fullNames, nidaNumber, network };
-        saveDB(db);
+        saveDB(db, { request: item });
         renderAdminRequests();
         setBanner("adminFeedback", "Ombi limeidhinishwa. Salio lililokatwa mwanzo limebaki vile vile.", "ok");
       }
@@ -1406,7 +1533,7 @@
 
           item.status = "APPROVED";
           item.response = { fullNames, photoData: evt.target.result };
-          saveDB(db);
+          saveDB(db, { request: item });
           renderAdminRequests();
           setBanner("adminFeedback", "Majina na picha vimewekwa, ombi limeidhinishwa. Salio lililokatwa mwanzo limebaki vile vile.", "ok");
         };
@@ -1426,7 +1553,7 @@
 
         item.status = "APPROVED";
         item.response = { numbersList };
-        saveDB(db);
+        saveDB(db, { request: item });
         renderAdminRequests();
         setBanner("adminFeedback", "Namba zimewekwa, ombi limeidhinishwa. Credit iliyokatwa mwanzo imebaki vile vile.", "ok");
       }
@@ -1455,7 +1582,7 @@
 
         item.status = "REJECTED";
         item.rejectReason = reason;
-        saveDB(db);
+        saveDB(db, { user, request: item });
         renderAdminRequests();
         renderAdminUsers();
         setBanner("adminFeedback", "Ombi limekataliwa (REJECTED) na salio/credit ya mteja imerejeshwa.", "ok");
@@ -1469,11 +1596,28 @@
         document.getElementById("registerForm").addEventListener("submit", handleRegister);
         document.getElementById("logoutBtn").addEventListener("click", logout);
 
-        document.getElementById("admRefreshBtn").addEventListener("click", () => {
+        document.getElementById("admRefreshBtn").addEventListener("click", async () => {
+          try {
+            const [usersSnap, reqsSnap] = await Promise.all([getDocs(usersCol), getDocs(requestsCol)]);
+            const uList = [];
+            usersSnap.forEach((d) => { if (d.exists()) uList.push({ id: d.id, ...d.data() }); });
+            const rList = [];
+            reqsSnap.forEach((d) => { if (d.exists()) rList.push({ id: d.id, ...d.data() }); });
+            rList.sort((a, b) => String(b.id || "").localeCompare(String(a.id || "")));
+            const nextState = normalizeDB({
+              users: uList.length > 0 ? uList : appState.users,
+              requests: rList
+            });
+            appState = nextState;
+            memoryDB = nextState;
+            writeLocalCache(nextState);
+          } catch (err) {
+            // Keep current state
+          }
           updateAdminCounts();
           renderAdminUsers();
           renderAdminRequests();
-          setBanner("adminFeedback", "Orodha ya wateja na maombi imesasishwa.", "ok");
+          setBanner("adminFeedback", "Orodha ya wateja na maombi imesasishwa kutoka Firestore.", "ok");
         });
 
         document.querySelectorAll("[data-usertab]").forEach((btn) => {
@@ -1497,15 +1641,17 @@
 
         window.addEventListener("storage", (ev) => {
           if (ev.key === DB_KEY && currentUserId) {
+            loadPersistedDB();
             renderApp();
           }
         });
       }
 
       loadPersistedDB();
-      saveDB(appState);
+      writeLocalCache(appState);
       bindEvents();
       renderApp();
+      initFirestoreSync();
     })();
   </script>
 </body>
