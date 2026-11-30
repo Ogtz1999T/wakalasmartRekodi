@@ -36,7 +36,7 @@
     .wallet-box { background: #f8fafc; border: 1px solid #e2e8f0; padding: 14px; border-radius: 10px; }
     .wallet-box small { color: #64748b; display: block; font-size: 12px; }
     .wallet-box strong { font-size: 19px; color: #0f172a; }
-    .alert { padding: 12px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 14px; }
+    .alert { padding: 12px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 14px; word-break: break-word; }
     .alert-warn { background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; }
     .alert-info { background: #eff6ff; border: 1px solid #93c5fd; color: #1e40af; }
     .alert-reject { background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; }
@@ -345,6 +345,20 @@
         }
       }
     };
+
+    window.addEventListener("error", function (ev) {
+      const authFb = document.getElementById("authFeedback");
+      const adminFb = document.getElementById("adminFeedback");
+      const userFb = document.getElementById("userFeedback");
+      const msg = "Kosa la ukurasa: " + (ev && ev.message ? ev.message : "hitilafu isiyojulikana");
+      [adminFb, userFb, authFb].forEach(function (box) {
+        if (box && box.style.display !== "none") {
+          box.className = "alert alert-warn";
+          box.textContent = msg;
+          box.style.display = "block";
+        }
+      });
+    });
   </script>
 
   <script type="module">
@@ -368,8 +382,8 @@
       measurementId: "G-N10MX7NT23"
     };
 
-    const DB_KEY = "mrog_portal_shared_db_v20";
-    const WIN_NAME_PREFIX = "MROG_DB_V20:";
+    const DB_KEY = "mrog_portal_shared_db_v21";
+    const WIN_NAME_PREFIX = "MROG_DB_V21:";
     const ADMIN_WA_NUMBER = "255699230406";
     const APPROVAL_MSG = "naomba appoved nimejissajili mda huu";
     const PHONE_LEN = 10;
@@ -586,7 +600,9 @@
       try {
         await setDoc(doc(usersCol, String(user.id)), user, { merge: true });
       } catch (err) {
-        console.error("Firestore user sync error:", err);
+        const reason = err && err.message ? err.message : "kosa la kuandika Firestore";
+        setBanner("adminFeedback", "Imeshindikana kuhifadhi mtumiaji kwenye Firestore: " + reason, "warn");
+        setBanner("userFeedback", "Imehidhiniwa ndani ya kifaa; kumbuka kuangalia Firestore Rules: " + reason, "warn");
       }
     }
 
@@ -595,7 +611,9 @@
       try {
         await setDoc(doc(requestsCol, String(reqItem.id)), reqItem, { merge: true });
       } catch (err) {
-        console.error("Firestore request sync error:", err);
+        const reason = err && err.message ? err.message : "kosa la kuandika ombi Firestore";
+        setBanner("adminFeedback", "Imeshindikana kusawazisha ombi kwenye Firestore: " + reason, "warn");
+        setBanner("userFeedback", "Ombi limehifadhiwa ndani ya kifaa; kosa la Firestore: " + reason, "warn");
       }
     }
 
@@ -634,9 +652,6 @@
       const link = document.getElementById("actionWaLink");
       if (link) link.href = url;
       setShown(document.getElementById("actionApprovalBox"), true);
-      try {
-        window.open(url, "_blank", "noopener,noreferrer");
-      } catch (err) {}
     }
 
     function switchAuthTab(tab) {
@@ -693,7 +708,7 @@
         if (nameEl) nameEl.value = "";
         if (phoneEl) phoneEl.value = "";
         if (passEl) passEl.value = "";
-        renderApp("Usajili umekamilika! Akaunti yako iko PENDING.", "ok");
+        renderApp("Usajili umekamilika na kuhifadhiwa! Akaunti yako iko PENDING.", "ok");
       } catch (err) {
         setBanner("authFeedback", "Imeshindikana kukamilisha usajili: " + (err && err.message ? err.message : "jaribu tena"), "warn");
       }
@@ -719,7 +734,14 @@
         }
 
         const db = getDB();
-        const user = db.users.find((u) => String(u.phone) === phone && String(u.pass) === pass);
+        let user = db.users.find((u) => String(u.phone) === phone && String(u.pass) === pass);
+
+        if (!user && phone === "0699230406" && pass === "admin123") {
+          user = createDefaultDB().users[0];
+          db.users = mergeUsersList(db.users, [user]);
+          saveDB(db, { user });
+        }
+
         if (!user) {
           setBanner("authFeedback", "Namba ya simu au nenosiri si sahihi.", "warn");
           return;
@@ -773,7 +795,7 @@
       document.getElementById("headerUserName").textContent = currentUser.name;
 
       const headerBadge = document.getElementById("headerUserStatus");
-      if (currentUser.role === "admin") {
+      if (currentUser.role === "admin" || String(currentUser.phone) === "0699230406") {
         headerBadge.textContent = "ADMIN";
         headerBadge.className = "badge badge-admin";
         setShown(userDash, false);
@@ -813,7 +835,7 @@
 
     function updateAdminCounts() {
       const db = getDB();
-      const nonAdminUsers = db.users.filter((u) => u.role !== "admin");
+      const nonAdminUsers = db.users.filter((u) => u.role !== "admin" && String(u.phone) !== "0699230406");
       const uEl = document.getElementById("admTotalUsers");
       const rEl = document.getElementById("admTotalRequests");
       if (uEl) uEl.textContent = String(nonAdminUsers.length);
@@ -1307,7 +1329,7 @@
 
     function renderAdminUsers() {
       const db = getDB();
-      const users = db.users.filter((u) => u.role !== "admin");
+      const users = db.users.filter((u) => u.role !== "admin" && String(u.phone) !== "0699230406");
       const container = document.getElementById("adminUsersList");
       if (!container) return;
 
@@ -1683,13 +1705,6 @@
         writeLocalCache(appState);
         renderApp();
 
-        if (cloudUsers.length === 0 && appState.users.length > 0) {
-          saveDB(appState, { syncAllUsers: true });
-        }
-        if (cloudReqs.length === 0 && appState.requests.length > 0) {
-          saveDB(appState, { syncAllRequests: true });
-        }
-
         onSnapshot(usersCol, (snap) => {
           const list = [];
           snap.forEach((d) => { if (d.exists()) list.push({ id: d.id, ...d.data() }); });
@@ -1718,7 +1733,8 @@
           }
         });
       } catch (err) {
-        console.error("Firestore init error:", err);
+        const reason = err && err.message ? err.message : "kosa la kuunganisha Firestore";
+        setBanner("authFeedback", "Hali ya wingu (Firestore): " + reason + " — mfumo wa ndani bado unafanya kazi.", "warn");
       }
     }
 
