@@ -324,1335 +324,1098 @@
       onSnapshot
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-    (function () {
-      const firebaseConfig = {
-        apiKey: "AIzaSyDDyCIYPcV-zFrIZzg_HtUEZ-4qqT4X-34",
-        authDomain: "docment-nida.firebaseapp.com",
-        projectId: "docment-nida",
-        storageBucket: "docment-nida.firebasestorage.app",
-        messagingSenderId: "245007670104",
-        appId: "1:245007670104:web:cd9102837b0adfa96b632d",
-        measurementId: "G-N10MX7NT23"
+    const firebaseConfig = {
+      apiKey: "AIzaSyDDyCIYPcV-zFrIZzg_HtUEZ-4qqT4X-34",
+      authDomain: "docment-nida.firebaseapp.com",
+      projectId: "docment-nida",
+      storageBucket: "docment-nida.firebasestorage.app",
+      messagingSenderId: "245007670104",
+      appId: "1:245007670104:web:cd9102837b0adfa96b632d",
+      measurementId: "G-N10MX7NT23"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const dbFirestore = getFirestore(app);
+    const usersCol = collection(dbFirestore, "users");
+    const requestsCol = collection(dbFirestore, "requests");
+
+    const DB_KEY = "mrog_portal_shared_db_v17";
+    const WIN_NAME_PREFIX = "MROG_DB_V17:";
+    const ADMIN_WA_NUMBER = "255699230406";
+    const APPROVAL_MSG = "naomba appoved nimejissajili mda huu";
+    const PHONE_LEN = 10;
+    const NIDA_MAX_LEN = 20;
+
+    function createDefaultDB() {
+      return {
+        users: [
+          {
+            id: "admin-1",
+            name: "MR OG ADMIN",
+            phone: "0699230406",
+            pass: "admin123",
+            role: "admin",
+            status: "APPROVED",
+            tzsBalance: 0,
+            credits: 0,
+            updatedAt: 0
+          }
+        ],
+        requests: []
       };
+    }
 
-      const app = initializeApp(firebaseConfig);
-      const dbFirestore = getFirestore(app);
-      const usersCol = collection(dbFirestore, "users");
-      const requestsCol = collection(dbFirestore, "requests");
+    let appState = createDefaultDB();
+    let currentHistoryFilter = "PENDING";
+    let currentUserId = null;
+    let activeCorrectionReqId = null;
+    const copyPayloads = Object.create(null);
 
-      const DB_KEY = "mrog_portal_shared_db_v17";
-      const WIN_NAME_PREFIX = "MROG_DB_V17:";
-      const ADMIN_WA_NUMBER = "255699230406";
-      const APPROVAL_MSG = "naomba appoved nimejissajili mda huu";
-      const PHONE_LEN = 10;
-      const NIDA_MAX_LEN = 20;
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&")
+        .replace(/</g, "<")
+        .replace(/>/g, ">")
+        .replace(/"/g, """)
+        .replace(/'/g, "'");
+    }
 
-      function createDefaultDB() {
-        return {
-          users: [
-            {
-              id: "admin-1",
-              name: "MR OG ADMIN",
-              phone: "0699230406",
-              pass: "admin123",
-              role: "admin",
-              status: "APPROVED",
-              tzsBalance: 0,
-              credits: 0
-            }
-          ],
-          requests: []
-        };
-      }
+    function digitsOnly(val, maxLen) {
+      const cleaned = String(val ?? "").replace(/\D+/g, "");
+      return typeof maxLen === "number" ? cleaned.slice(0, maxLen) : cleaned;
+    }
 
-      let memoryDB = createDefaultDB();
-      let appState = createDefaultDB();
-      let currentHistoryFilter = "PENDING";
-      let currentUserId = null;
-      let activeCorrectionReqId = null;
-      let firestoreReady = false;
-      const copyPayloads = Object.create(null);
+    function isValidPhone10(val) {
+      return /^\d{10}$/.test(String(val ?? ""));
+    }
 
-      function escapeHtml(str) {
-        return String(str ?? "")
-          .replace(/&/g, "&")
-          .replace(/</g, "<")
-          .replace(/>/g, ">")
-          .replace(/"/g, """)
-          .replace(/'/g, "'");
-      }
-
-      function digitsOnly(val, maxLen) {
-        const cleaned = String(val ?? "").replace(/\D+/g, "");
-        return typeof maxLen === "number" ? cleaned.slice(0, maxLen) : cleaned;
-      }
-
-      function isValidPhone10(val) {
-        return /^\d{10}$/.test(String(val ?? ""));
-      }
-
-      function attachNumericGuards() {
-        const phoneInputs = [
-          document.getElementById("loginPhone"),
-          document.getElementById("regPhone"),
-          document.getElementById("inpSimInfo")
-        ];
-        phoneInputs.forEach((inp) => {
-          if (!inp) return;
-          inp.setAttribute("maxlength", String(PHONE_LEN));
-          inp.setAttribute("inputmode", "numeric");
-          inp.addEventListener("input", () => {
-            inp.value = digitsOnly(inp.value, PHONE_LEN);
-          });
+    function attachNumericGuards() {
+      const phoneInputs = [
+        document.getElementById("loginPhone"),
+        document.getElementById("regPhone"),
+        document.getElementById("inpSimInfo")
+      ];
+      phoneInputs.forEach((inp) => {
+        if (!inp) return;
+        inp.setAttribute("maxlength", String(PHONE_LEN));
+        inp.setAttribute("inputmode", "numeric");
+        inp.addEventListener("input", () => {
+          inp.value = digitsOnly(inp.value, PHONE_LEN);
         });
+      });
 
-        const nidaInputs = [
-          document.getElementById("inpPhotoOnly"),
-          document.getElementById("inpNidaNumbers")
-        ];
-        nidaInputs.forEach((inp) => {
-          if (!inp) return;
-          inp.setAttribute("maxlength", String(NIDA_MAX_LEN));
-          inp.setAttribute("inputmode", "numeric");
-          inp.addEventListener("input", () => {
-            inp.value = digitsOnly(inp.value, NIDA_MAX_LEN);
-          });
+      const nidaInputs = [
+        document.getElementById("inpPhotoOnly"),
+        document.getElementById("inpNidaNumbers")
+      ];
+      nidaInputs.forEach((inp) => {
+        if (!inp) return;
+        inp.setAttribute("maxlength", String(NIDA_MAX_LEN));
+        inp.setAttribute("inputmode", "numeric");
+        inp.addEventListener("input", () => {
+          inp.value = digitsOnly(inp.value, NIDA_MAX_LEN);
         });
-      }
+      });
+    }
 
-      function normalizeDB(parsed) {
-        const base = createDefaultDB();
-        if (!parsed || typeof parsed !== "object") return base;
-        const users = Array.isArray(parsed.users) && parsed.users.length > 0 ? parsed.users : base.users;
-        const hasAdmin = users.some((u) => u && String(u.phone) === "0699230406");
-        const finalUsers = hasAdmin ? users : base.users.concat(users);
-        const reqList = Array.isArray(parsed.requests) ? parsed.requests : [];
-        return { users: finalUsers, requests: reqList };
-      }
+    function mergeSingleUser(existing, incoming) {
+      if (!existing) return { ...incoming, updatedAt: Number(incoming.updatedAt || Date.now()) };
+      if (!incoming) return existing;
 
-      function writeLocalCache(normalized) {
-        const serialized = JSON.stringify(normalized);
-        try {
-          if (window.localStorage) {
-            window.localStorage.setItem(DB_KEY, serialized);
+      const exTs = Number(existing.updatedAt || 0);
+      const inTs = Number(incoming.updatedAt || 0);
+      const newer = inTs >= exTs ? incoming : existing;
+      const older = inTs >= exTs ? existing : incoming;
+
+      return {
+        ...older,
+        ...newer,
+        name: newer.name || older.name,
+        phone: String(newer.phone || older.phone),
+        pass: newer.pass || older.pass,
+        role: newer.role || older.role || "user",
+        status: newer.status || older.status || "PENDING",
+        tzsBalance: inTs >= exTs ? Number(incoming.tzsBalance ?? older.tzsBalance ?? 0) : Number(existing.tzsBalance ?? newer.tzsBalance ?? 0),
+        credits: inTs >= exTs ? Number(incoming.credits ?? older.credits ?? 0) : Number(existing.credits ?? newer.credits ?? 0),
+        updatedAt: Math.max(exTs, inTs, Date.now())
+      };
+    }
+
+    function mergeUsersList(primaryUsers, secondaryUsers) {
+      const map = new Map();
+      const addAll = (arr) => {
+        if (!Array.isArray(arr)) return;
+        arr.forEach((u) => {
+          if (!u || !u.phone) return;
+          const key = String(u.phone);
+          const prev = map.get(key);
+          map.set(key, mergeSingleUser(prev, u));
+        });
+      };
+      addAll(createDefaultDB().users);
+      addAll(secondaryUsers);
+      addAll(primaryUsers);
+      return Array.from(map.values());
+    }
+
+    function mergeRequestsList(primaryReqs, secondaryReqs) {
+      const map = new Map();
+      const addAll = (arr) => {
+        if (!Array.isArray(arr)) return;
+        arr.forEach((r) => {
+          if (!r || !r.id) return;
+          const key = String(r.id);
+          const prev = map.get(key);
+          if (!prev) {
+            map.set(key, r);
+          } else {
+            const prevHasResp = prev.status !== "PENDING" || Boolean(prev.response) || Boolean(prev.rejectReason);
+            const nextHasResp = r.status !== "PENDING" || Boolean(r.response) || Boolean(r.rejectReason);
+            map.set(key, nextHasResp && !prevHasResp ? { ...prev, ...r } : { ...r, ...prev });
           }
-        } catch (err) {
-          // Ignore storage error
+        });
+      };
+      addAll(secondaryReqs);
+      addAll(primaryReqs);
+      const list = Array.from(map.values());
+      list.sort((a, b) => String(b.id || "").localeCompare(String(a.id || "")));
+      return list;
+    }
+
+    function normalizeDB(parsed, fallbackBase) {
+      const base = fallbackBase || createDefaultDB();
+      if (!parsed || typeof parsed !== "object") return base;
+      const users = mergeUsersList(parsed.users, base.users);
+      const reqList = mergeRequestsList(parsed.requests, base.requests);
+      return { users, requests: reqList };
+    }
+
+    function writeLocalCache(normalized) {
+      const serialized = JSON.stringify(normalized);
+      try {
+        if (window.localStorage) window.localStorage.setItem(DB_KEY, serialized);
+      } catch (err) {}
+      try {
+        if (window.sessionStorage) window.sessionStorage.setItem(DB_KEY, serialized);
+      } catch (err) {}
+      try {
+        if (serialized.length < 400000) window.name = WIN_NAME_PREFIX + serialized;
+      } catch (err) {}
+    }
+
+    function loadPersistedDB() {
+      let parsed = null;
+      try {
+        if (window.localStorage) {
+          const raw = window.localStorage.getItem(DB_KEY);
+          if (raw) parsed = JSON.parse(raw);
         }
-
-        try {
-          if (window.sessionStorage) {
-            window.sessionStorage.setItem(DB_KEY, serialized);
-          }
-        } catch (err) {
-          // Ignore storage error
-        }
-
-        try {
-          if (serialized.length < 400000) {
-            window.name = WIN_NAME_PREFIX + serialized;
-          }
-        } catch (err) {
-          // Ignore window.name error
-        }
-      }
-
-      function loadPersistedDB() {
-        let fromLocal = null;
-        let fromSession = null;
-        let fromWinName = null;
-
-        try {
-          if (window.localStorage) {
-            const raw = window.localStorage.getItem(DB_KEY);
-            if (raw) fromLocal = JSON.parse(raw);
-          }
-        } catch (err) {
-          // Ignore storage error
-        }
-
+      } catch (err) {}
+      if (!parsed) {
         try {
           if (window.sessionStorage) {
             const raw = window.sessionStorage.getItem(DB_KEY);
-            if (raw) fromSession = JSON.parse(raw);
+            if (raw) parsed = JSON.parse(raw);
           }
-        } catch (err) {
-          // Ignore storage error
-        }
-
+        } catch (err) {}
+      }
+      if (!parsed) {
         try {
           if (typeof window.name === "string" && window.name.indexOf(WIN_NAME_PREFIX) === 0) {
-            const raw = window.name.slice(WIN_NAME_PREFIX.length);
-            if (raw) fromWinName = JSON.parse(raw);
+            parsed = JSON.parse(window.name.slice(WIN_NAME_PREFIX.length));
           }
-        } catch (err) {
-          // Ignore window.name error
-        }
+        } catch (err) {}
+      }
+      appState = normalizeDB(parsed, appState);
+      return appState;
+    }
 
-        const candidate = fromLocal || fromSession || fromWinName || memoryDB || appState;
-        appState = normalizeDB(candidate);
-        memoryDB = appState;
-        return appState;
+    function getDB() {
+      return appState;
+    }
+
+    async function syncUserToFirestore(user) {
+      if (!user || !user.id) return;
+      try {
+        await setDoc(doc(usersCol, String(user.id)), user, { merge: true });
+      } catch (err) {
+        console.error("Firestore user sync error:", err);
+      }
+    }
+
+    async function syncRequestToFirestore(reqItem) {
+      if (!reqItem || !reqItem.id) return;
+      try {
+        await setDoc(doc(requestsCol, String(reqItem.id)), reqItem, { merge: true });
+      } catch (err) {
+        console.error("Firestore request sync error:", err);
+      }
+    }
+
+    function saveDB(db, options = {}) {
+      const normalized = normalizeDB(db, appState);
+      appState = normalized;
+      writeLocalCache(normalized);
+
+      if (options.user) {
+        syncUserToFirestore(options.user);
+      } else if (options.syncAllUsers) {
+        normalized.users.forEach((u) => syncUserToFirestore(u));
       }
 
-      function getDB() {
-        return appState || loadPersistedDB();
+      if (options.request) {
+        syncRequestToFirestore(options.request);
+      } else if (options.syncAllRequests) {
+        normalized.requests.forEach((r) => syncRequestToFirestore(r));
       }
+    }
 
-      async function syncUserToFirestore(user) {
-        if (!user || !user.id) return;
-        try {
-          await setDoc(doc(usersCol, String(user.id)), user, { merge: true });
-        } catch (err) {
-          console.error("Firestore user sync error:", err);
-        }
+    function setBanner(elId, msg, type = "info") {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      if (!msg) {
+        el.classList.add("hidden");
+        el.textContent = "";
+        return;
       }
+      el.className = "alert alert-" + type;
+      el.textContent = msg;
+      el.classList.remove("hidden");
+    }
 
-      async function syncRequestToFirestore(reqItem) {
-        if (!reqItem || !reqItem.id) return;
-        try {
-          await setDoc(doc(requestsCol, String(reqItem.id)), reqItem, { merge: true });
-        } catch (err) {
-          console.error("Firestore request sync error:", err);
-        }
+    function getApprovalWaUrl() {
+      return "https://wa.me/" + ADMIN_WA_NUMBER + "?text=" + encodeURIComponent(APPROVAL_MSG);
+    }
+
+    function showPendingApprovalPrompt() {
+      const url = getApprovalWaUrl();
+      const link = document.getElementById("actionWaLink");
+      if (link) link.href = url;
+      const box = document.getElementById("actionApprovalBox");
+      if (box) box.classList.remove("hidden");
+      try {
+        window.open(url, "_blank", "noopener,noreferrer");
+      } catch (err) {}
+    }
+
+    function switchAuthTab(tab) {
+      const loginForm = document.getElementById("loginForm");
+      const registerForm = document.getElementById("registerForm");
+      const loginBtn = document.getElementById("tabLoginBtn");
+      const regBtn = document.getElementById("tabRegBtn");
+
+      if (tab === "register") {
+        loginForm.classList.add("hidden");
+        registerForm.classList.remove("hidden");
+        loginBtn.classList.remove("active");
+        regBtn.classList.add("active");
+        setBanner("authFeedback", "Fomu ya Jisajili imefunguka. Namba ya simu ni tarakimu 10 pekee.", "info");
+      } else {
+        registerForm.classList.add("hidden");
+        loginForm.classList.remove("hidden");
+        regBtn.classList.remove("active");
+        loginBtn.classList.add("active");
+        setBanner("authFeedback", "Fomu ya Ingia imefunguka. Weka namba ya simu (tarakimu 10) na nenosiri.", "info");
       }
+    }
 
-      function saveDB(db, options = {}) {
-        const normalized = normalizeDB(db);
-        appState = normalized;
-        memoryDB = normalized;
-        writeLocalCache(normalized);
+    function handleRegister(e) {
+      if (e && typeof e.preventDefault === "function") e.preventDefault();
+      try {
+        const nameEl = document.getElementById("regName");
+        const phoneEl = document.getElementById("regPhone");
+        const passEl = document.getElementById("regPass");
 
-        if (options.user) {
-          syncUserToFirestore(options.user);
-        } else if (options.syncAllUsers) {
-          normalized.users.forEach((u) => syncUserToFirestore(u));
-        }
+        const name = String(nameEl ? nameEl.value : "").trim();
+        const phone = digitsOnly(phoneEl ? phoneEl.value : "", PHONE_LEN);
+        if (phoneEl) phoneEl.value = phone;
+        const pass = String(passEl ? passEl.value : "").trim();
 
-        if (options.request) {
-          syncRequestToFirestore(options.request);
-        } else if (options.syncAllRequests) {
-          normalized.requests.forEach((r) => syncRequestToFirestore(r));
-        }
-      }
-
-      async function initFirestoreSync() {
-        const base = createDefaultDB();
-        await syncUserToFirestore(base.users[0]);
-
-        try {
-          const [usersSnap, reqsSnap] = await Promise.all([
-            getDocs(usersCol),
-            getDocs(requestsCol)
-          ]);
-
-          const cloudUsers = [];
-          usersSnap.forEach((d) => {
-            if (d.exists()) cloudUsers.push({ id: d.id, ...d.data() });
-          });
-
-          const cloudReqs = [];
-          reqsSnap.forEach((d) => {
-            if (d.exists()) cloudReqs.push({ id: d.id, ...d.data() });
-          });
-
-          if (cloudUsers.length > 0 || cloudReqs.length > 0) {
-            const mergedUsers = cloudUsers.length > 0 ? cloudUsers : appState.users;
-            const mergedReqs = cloudReqs.length > 0 ? cloudReqs : appState.requests;
-            const nextState = normalizeDB({ users: mergedUsers, requests: mergedReqs });
-            appState = nextState;
-            memoryDB = nextState;
-            writeLocalCache(nextState);
-            renderApp();
-          } else {
-            saveDB(appState, { syncAllUsers: true, syncAllRequests: true });
-          }
-        } catch (err) {
-          console.error("Initial Firestore load error:", err);
-        }
-
-        firestoreReady = true;
-
-        onSnapshot(usersCol, (snap) => {
-          if (!firestoreReady) return;
-          const list = [];
-          snap.forEach((d) => {
-            if (d.exists()) list.push({ id: d.id, ...d.data() });
-          });
-          if (list.length > 0) {
-            const nextState = normalizeDB({ users: list, requests: appState.requests });
-            appState = nextState;
-            memoryDB = nextState;
-            writeLocalCache(nextState);
-            renderApp();
-          }
-        });
-
-        onSnapshot(requestsCol, (snap) => {
-          if (!firestoreReady) return;
-          const list = [];
-          snap.forEach((d) => {
-            if (d.exists()) list.push({ id: d.id, ...d.data() });
-          });
-          list.sort((a, b) => String(b.id || "").localeCompare(String(a.id || "")));
-          const nextState = normalizeDB({ users: appState.users, requests: list });
-          appState = nextState;
-          memoryDB = nextState;
-          writeLocalCache(nextState);
-          renderApp();
-        });
-      }
-
-      function setBanner(elId, msg, type = "info") {
-        const el = document.getElementById(elId);
-        if (!el) return;
-        if (!msg) {
-          el.classList.add("hidden");
-          el.textContent = "";
+        if (!name || !phone || !pass) {
+          setBanner("authFeedback", "Tafadhali jaza Majina Yako Kamili, Namba ya Simu, na Nenosiri.", "warn");
           return;
         }
-        el.className = "alert alert-" + type;
-        el.textContent = msg;
-        el.classList.remove("hidden");
-      }
-
-      function getApprovalWaUrl() {
-        return "https://wa.me/" + ADMIN_WA_NUMBER + "?text=" + encodeURIComponent(APPROVAL_MSG);
-      }
-
-      function showPendingApprovalPrompt() {
-        const url = getApprovalWaUrl();
-        const link = document.getElementById("actionWaLink");
-        if (link) link.href = url;
-        const box = document.getElementById("actionApprovalBox");
-        if (box) box.classList.remove("hidden");
-        try {
-          window.open(url, "_blank", "noopener,noreferrer");
-        } catch (err) {
-          // Ignore popup restrictions
+        if (!isValidPhone10(phone)) {
+          setBanner("authFeedback", "Namba ya simu lazima iwe tarakimu 10 pekee (mfano: 0712345678).", "warn");
+          return;
         }
-      }
 
-      function switchAuthTab(tab) {
-        const loginForm = document.getElementById("loginForm");
-        const registerForm = document.getElementById("registerForm");
-        const loginBtn = document.getElementById("tabLoginBtn");
-        const regBtn = document.getElementById("tabRegBtn");
-
-        if (tab === "register") {
-          loginForm.classList.add("hidden");
-          registerForm.classList.remove("hidden");
-          loginBtn.classList.remove("active");
-          regBtn.classList.add("active");
-          setBanner("authFeedback", "Fomu ya Jisajili imefunguka. Namba ya simu ni tarakimu 10 pekee.", "info");
-        } else {
-          registerForm.classList.add("hidden");
-          loginForm.classList.remove("hidden");
-          regBtn.classList.remove("active");
-          loginBtn.classList.add("active");
-          setBanner("authFeedback", "Fomu ya Ingia imefunguka. Weka namba ya simu (tarakimu 10) na nenosiri.", "info");
+        const db = getDB();
+        if (db.users.some((u) => String(u.phone) === phone)) {
+          setBanner("authFeedback", "Namba hii ya simu tayari imesajiliwa. Tumia Ingia (Login).", "warn");
+          return;
         }
+
+        const newUser = {
+          id: "user-" + Date.now(),
+          name,
+          phone,
+          pass,
+          role: "user",
+          status: "PENDING",
+          tzsBalance: 0,
+          credits: 0,
+          updatedAt: Date.now()
+        };
+
+        db.users.push(newUser);
+        saveDB(db, { user: newUser });
+        currentUserId = newUser.id;
+        activeCorrectionReqId = null;
+        if (nameEl) nameEl.value = "";
+        if (phoneEl) phoneEl.value = "";
+        if (passEl) passEl.value = "";
+        renderApp("Usajili umekamilika! Akaunti yako iko PENDING.", "ok");
+      } catch (err) {
+        setBanner("authFeedback", "Imeshindikana kukamilisha usajili: " + (err && err.message ? err.message : "jaribu tena"), "warn");
       }
+    }
 
-      function handleRegister(e) {
-        if (e && typeof e.preventDefault === "function") e.preventDefault();
-        try {
-          const nameEl = document.getElementById("regName");
-          const phoneEl = document.getElementById("regPhone");
-          const passEl = document.getElementById("regPass");
+    function handleLogin(e) {
+      if (e && typeof e.preventDefault === "function") e.preventDefault();
+      try {
+        const phoneEl = document.getElementById("loginPhone");
+        const passEl = document.getElementById("loginPass");
 
-          const name = String(nameEl ? nameEl.value : "").trim();
-          const phone = digitsOnly(phoneEl ? phoneEl.value : "", PHONE_LEN);
-          if (phoneEl) phoneEl.value = phone;
-          const pass = String(passEl ? passEl.value : "").trim();
+        const phone = digitsOnly(phoneEl ? phoneEl.value : "", PHONE_LEN);
+        if (phoneEl) phoneEl.value = phone;
+        const pass = String(passEl ? passEl.value : "").trim();
 
-          if (!name || !phone || !pass) {
-            setBanner("authFeedback", "Tafadhali jaza Majina Yako Kamili, Namba ya Simu, na Nenosiri.", "warn");
-            return;
-          }
-          if (!isValidPhone10(phone)) {
-            setBanner("authFeedback", "Namba ya simu lazima iwe tarakimu 10 pekee (mfano: 0712345678).", "warn");
-            return;
-          }
-
-          const db = getDB();
-          if (db.users.some((u) => String(u.phone) === phone)) {
-            setBanner("authFeedback", "Namba hii ya simu tayari imesajiliwa. Tumia Ingia (Login).", "warn");
-            return;
-          }
-
-          const newUser = {
-            id: "user-" + Date.now(),
-            name,
-            phone,
-            pass,
-            role: "user",
-            status: "PENDING",
-            tzsBalance: 0,
-            credits: 0
-          };
-
-          db.users.push(newUser);
-          saveDB(db, { user: newUser });
-          currentUserId = newUser.id;
-          activeCorrectionReqId = null;
-          if (nameEl) nameEl.value = "";
-          if (phoneEl) phoneEl.value = "";
-          if (passEl) passEl.value = "";
-          renderApp("Usajili umekamilika! Akaunti yako iko PENDING.", "ok");
-        } catch (err) {
-          setBanner("authFeedback", "Imeshindikana kukamilisha usajili: " + (err && err.message ? err.message : "jaribu tena"), "warn");
+        if (!phone || !pass) {
+          setBanner("authFeedback", "Tafadhali weka Namba ya Simu na Nenosiri.", "warn");
+          return;
         }
-      }
-
-      function handleLogin(e) {
-        if (e && typeof e.preventDefault === "function") e.preventDefault();
-        try {
-          const phoneEl = document.getElementById("loginPhone");
-          const passEl = document.getElementById("loginPass");
-
-          const phone = digitsOnly(phoneEl ? phoneEl.value : "", PHONE_LEN);
-          if (phoneEl) phoneEl.value = phone;
-          const pass = String(passEl ? passEl.value : "").trim();
-
-          if (!phone || !pass) {
-            setBanner("authFeedback", "Tafadhali weka Namba ya Simu na Nenosiri.", "warn");
-            return;
-          }
-          if (!isValidPhone10(phone)) {
-            setBanner("authFeedback", "Namba ya simu lazima iwe tarakimu 10 pekee.", "warn");
-            return;
-          }
-
-          const db = getDB();
-          const user = db.users.find((u) => String(u.phone) === phone && String(u.pass) === pass);
-          if (!user) {
-            setBanner("authFeedback", "Namba ya simu au nenosiri si sahihi.", "warn");
-            return;
-          }
-
-          currentUserId = user.id;
-          activeCorrectionReqId = null;
-          if (phoneEl) phoneEl.value = "";
-          if (passEl) passEl.value = "";
-          renderApp("Karibu, umeingia kwenye akaunti yako.", "ok");
-        } catch (err) {
-          setBanner("authFeedback", "Imeshindikana kuingia: " + (err && err.message ? err.message : "jaribu tena"), "warn");
+        if (!isValidPhone10(phone)) {
+          setBanner("authFeedback", "Namba ya simu lazima iwe tarakimu 10 pekee.", "warn");
+          return;
         }
-      }
 
-      function logout() {
+        const db = getDB();
+        const user = db.users.find((u) => String(u.phone) === phone && String(u.pass) === pass);
+        if (!user) {
+          setBanner("authFeedback", "Namba ya simu au nenosiri si sahihi.", "warn");
+          return;
+        }
+
+        currentUserId = user.id;
+        activeCorrectionReqId = null;
+        if (phoneEl) phoneEl.value = "";
+        if (passEl) passEl.value = "";
+        renderApp("Karibu, umeingia kwenye akaunti yako.", "ok");
+      } catch (err) {
+        setBanner("authFeedback", "Imeshindikana kuingia: " + (err && err.message ? err.message : "jaribu tena"), "warn");
+      }
+    }
+
+    function logout() {
+      currentUserId = null;
+      activeCorrectionReqId = null;
+      renderApp();
+      switchAuthTab("login");
+    }
+
+    function getStatusBadgeClass(status) {
+      if (status === "APPROVED") return "badge-approved";
+      if (status === "REJECTED") return "badge-rejected";
+      return "badge-pending";
+    }
+
+    function renderApp(feedbackMsg = "", feedbackType = "ok") {
+      const authSec = document.getElementById("authSection");
+      const userDash = document.getElementById("userDashboard");
+      const adminDash = document.getElementById("adminDashboard");
+      const headerInfo = document.getElementById("userHeaderInfo");
+
+      const db = getDB();
+      const currentUser = currentUserId ? db.users.find((u) => u.id === currentUserId) : null;
+
+      if (!currentUser) {
         currentUserId = null;
-        activeCorrectionReqId = null;
-        renderApp();
-        switchAuthTab("login");
+        authSec.classList.remove("hidden");
+        userDash.classList.add("hidden");
+        adminDash.classList.add("hidden");
+        headerInfo.classList.add("hidden");
+        setBanner("userFeedback", "");
+        setBanner("adminFeedback", "");
+        return;
       }
 
-      function getStatusBadgeClass(status) {
-        if (status === "APPROVED") return "badge-approved";
-        if (status === "REJECTED") return "badge-rejected";
-        return "badge-pending";
-      }
+      authSec.classList.add("hidden");
+      headerInfo.classList.remove("hidden");
+      document.getElementById("headerUserName").textContent = currentUser.name;
 
-      function renderApp(feedbackMsg = "", feedbackType = "ok") {
-        const authSec = document.getElementById("authSection");
-        const userDash = document.getElementById("userDashboard");
-        const adminDash = document.getElementById("adminDashboard");
-        const headerInfo = document.getElementById("userHeaderInfo");
+      const headerBadge = document.getElementById("headerUserStatus");
+      if (currentUser.role === "admin") {
+        headerBadge.textContent = "ADMIN";
+        headerBadge.className = "badge badge-admin";
+        userDash.classList.add("hidden");
+        adminDash.classList.remove("hidden");
+        if (feedbackMsg) setBanner("adminFeedback", feedbackMsg, feedbackType);
+        updateAdminCounts();
+        renderAdminUsers();
+        renderAdminRequests();
+      } else {
+        adminDash.classList.add("hidden");
+        userDash.classList.remove("hidden");
+        if (feedbackMsg) setBanner("userFeedback", feedbackMsg, feedbackType);
 
-        const db = getDB();
-        const currentUser = currentUserId ? db.users.find((u) => u.id === currentUserId) : null;
+        const isApproved = currentUser.status === "APPROVED";
+        headerBadge.textContent = currentUser.status;
+        headerBadge.className = "badge " + (isApproved ? "badge-approved" : "badge-pending");
 
-        if (!currentUser) {
-          currentUserId = null;
-          authSec.classList.remove("hidden");
-          userDash.classList.add("hidden");
-          adminDash.classList.add("hidden");
-          headerInfo.classList.add("hidden");
-          setBanner("userFeedback", "");
-          setBanner("adminFeedback", "");
-          return;
+        document.getElementById("dashUserName").textContent = currentUser.name;
+        const dashBadge = document.getElementById("dashStatusBadge");
+        dashBadge.textContent = currentUser.status;
+        dashBadge.className = "badge " + (isApproved ? "badge-approved" : "badge-pending");
+
+        const waUrl = getApprovalWaUrl();
+        document.getElementById("pendingTopWaLink").href = waUrl;
+        document.getElementById("actionWaLink").href = waUrl;
+        document.getElementById("pendingNotice").classList.toggle("hidden", isApproved);
+        if (isApproved) {
+          document.getElementById("actionApprovalBox").classList.add("hidden");
         }
 
-        authSec.classList.add("hidden");
-        headerInfo.classList.remove("hidden");
-        document.getElementById("headerUserName").textContent = currentUser.name;
+        document.getElementById("dashTzsBalance").textContent = "TZS " + Number(currentUser.tzsBalance || 0).toLocaleString();
+        document.getElementById("dashCredits").textContent = Number(currentUser.credits || 0) + " Credits";
 
-        const headerBadge = document.getElementById("headerUserStatus");
-        if (currentUser.role === "admin") {
-          headerBadge.textContent = "ADMIN";
-          headerBadge.className = "badge badge-admin";
-          userDash.classList.add("hidden");
-          adminDash.classList.remove("hidden");
-          if (feedbackMsg) setBanner("adminFeedback", feedbackMsg, feedbackType);
-          updateAdminCounts();
-          renderAdminUsers();
-          renderAdminRequests();
-        } else {
-          adminDash.classList.add("hidden");
-          userDash.classList.remove("hidden");
-          if (feedbackMsg) setBanner("userFeedback", feedbackMsg, feedbackType);
-
-          const isApproved = currentUser.status === "APPROVED";
-          headerBadge.textContent = currentUser.status;
-          headerBadge.className = "badge " + (isApproved ? "badge-approved" : "badge-pending");
-
-          document.getElementById("dashUserName").textContent = currentUser.name;
-          const dashBadge = document.getElementById("dashStatusBadge");
-          dashBadge.textContent = currentUser.status;
-          dashBadge.className = "badge " + (isApproved ? "badge-approved" : "badge-pending");
-
-          const waUrl = getApprovalWaUrl();
-          document.getElementById("pendingTopWaLink").href = waUrl;
-          document.getElementById("actionWaLink").href = waUrl;
-          document.getElementById("pendingNotice").classList.toggle("hidden", isApproved);
-          if (isApproved) {
-            document.getElementById("actionApprovalBox").classList.add("hidden");
-          }
-
-          document.getElementById("dashTzsBalance").textContent = "TZS " + Number(currentUser.tzsBalance || 0).toLocaleString();
-          document.getElementById("dashCredits").textContent = Number(currentUser.credits || 0) + " Credits";
-
-          renderUserRequests();
-        }
-      }
-
-      function updateAdminCounts() {
-        const db = getDB();
-        const nonAdminUsers = db.users.filter((u) => u.role !== "admin");
-        const uEl = document.getElementById("admTotalUsers");
-        const rEl = document.getElementById("admTotalRequests");
-        if (uEl) uEl.textContent = String(nonAdminUsers.length);
-        if (rEl) rEl.textContent = String(db.requests.length);
-      }
-
-      function openUserTab(tabId) {
-        document.querySelectorAll(".user-tab").forEach((el) => el.classList.add("hidden"));
-        document.getElementById(tabId).classList.remove("hidden");
-        document.querySelectorAll("[data-usertab]").forEach((b) => {
-          b.classList.toggle("active", b.getAttribute("data-usertab") === tabId);
-        });
-        if (tabId === "tabHistory") renderUserRequests();
-      }
-
-      function setHistoryFilter(statusFilter) {
-        currentHistoryFilter = statusFilter;
-        activeCorrectionReqId = null;
-        document.querySelectorAll("[data-filter]").forEach((b) => {
-          b.classList.toggle("active", b.getAttribute("data-filter") === statusFilter);
-        });
         renderUserRequests();
       }
+    }
 
-      function requestTopup(kind) {
+    function updateAdminCounts() {
+      const db = getDB();
+      const nonAdminUsers = db.users.filter((u) => u.role !== "admin");
+      const uEl = document.getElementById("admTotalUsers");
+      const rEl = document.getElementById("admTotalRequests");
+      if (uEl) uEl.textContent = String(nonAdminUsers.length);
+      if (rEl) rEl.textContent = String(db.requests.length);
+    }
+
+    function openUserTab(tabId) {
+      document.querySelectorAll(".user-tab").forEach((el) => el.classList.add("hidden"));
+      document.getElementById(tabId).classList.remove("hidden");
+      document.querySelectorAll("[data-usertab]").forEach((b) => {
+        b.classList.toggle("active", b.getAttribute("data-usertab") === tabId);
+      });
+      if (tabId === "tabHistory") renderUserRequests();
+    }
+
+    function setHistoryFilter(statusFilter) {
+      currentHistoryFilter = statusFilter;
+      activeCorrectionReqId = null;
+      document.querySelectorAll("[data-filter]").forEach((b) => {
+        b.classList.toggle("active", b.getAttribute("data-filter") === statusFilter);
+      });
+      renderUserRequests();
+    }
+
+    function requestTopup(kind) {
+      const db = getDB();
+      const user = db.users.find((u) => u.id === currentUserId);
+      if (!user || user.status !== "APPROVED") {
+        showPendingApprovalPrompt();
+        return;
+      }
+
+      const amount = kind === "Credits"
+        ? document.getElementById("buyCreditAmount").value
+        : document.getElementById("buyTzsAmount").value;
+
+      const labelText = kind === "Credits" ? "Credits" : "Salio (TZS)";
+      const message = "Habari Admin MR OG ONLINE, nahitaji " + labelText + " ya " + amount + " kwenye akaunti yangu (" + user.name + " - " + user.phone + ").";
+      const waUrl = "https://wa.me/" + ADMIN_WA_NUMBER + "?text=" + encodeURIComponent(message);
+      try {
+        window.open(waUrl, "_blank", "noopener,noreferrer");
+      } catch (err) {}
+    }
+
+    function chargeUserForRequest(user, type) {
+      if (type === "SIM_INFO") {
+        const chargedTzs = 150;
+        if (Number(user.tzsBalance || 0) < chargedTzs) {
+          setBanner("userFeedback", "Salio lako la TZS halitoshi! Unahitaji angalau TZS 150.", "warn");
+          return null;
+        }
+        user.tzsBalance = Number(user.tzsBalance || 0) - chargedTzs;
+        user.updatedAt = Date.now();
+        return { chargedTzs, chargedCredits: 0 };
+      }
+      if (type === "PHOTO_ONLY") {
+        const chargedTzs = 200;
+        if (Number(user.tzsBalance || 0) < chargedTzs) {
+          setBanner("userFeedback", "Salio lako la TZS halitoshi! Unahitaji angalau TZS 200.", "warn");
+          return null;
+        }
+        user.tzsBalance = Number(user.tzsBalance || 0) - chargedTzs;
+        user.updatedAt = Date.now();
+        return { chargedTzs, chargedCredits: 0 };
+      }
+      if (type === "REG_NUMBERS") {
+        const chargedCredits = 1;
+        if (Number(user.credits || 0) < chargedCredits) {
+          setBanner("userFeedback", "Hauna Credit ya kutosha! Unahitaji angalau 1 Credit.", "warn");
+          return null;
+        }
+        user.credits = Number(user.credits || 0) - chargedCredits;
+        user.updatedAt = Date.now();
+        return { chargedTzs: 0, chargedCredits };
+      }
+      return { chargedTzs: 0, chargedCredits: 0 };
+    }
+
+    function submitServiceRequest(e, type) {
+      if (e && typeof e.preventDefault === "function") e.preventDefault();
+      try {
         const db = getDB();
         const user = db.users.find((u) => u.id === currentUserId);
+
         if (!user || user.status !== "APPROVED") {
           showPendingApprovalPrompt();
           return;
         }
 
-        const amount = kind === "Credits"
-          ? document.getElementById("buyCreditAmount").value
-          : document.getElementById("buyTzsAmount").value;
+        let inputVal = "";
 
-        const labelText = kind === "Credits" ? "Credits" : "Salio (TZS)";
-        const message = "Habari Admin MR OG ONLINE, nahitaji " + labelText + " ya " + amount + " kwenye akaunti yangu (" + user.name + " - " + user.phone + ").";
-        const waUrl = "https://wa.me/" + ADMIN_WA_NUMBER + "?text=" + encodeURIComponent(message);
-        try {
-          window.open(waUrl, "_blank", "noopener,noreferrer");
-        } catch (err) {
-          // Ignore popup restrictions
-        }
-      }
-
-      function chargeUserForRequest(user, type) {
         if (type === "SIM_INFO") {
-          const chargedTzs = 150;
-          if (Number(user.tzsBalance || 0) < chargedTzs) {
-            setBanner("userFeedback", "Salio lako la TZS halitoshi! Unahitaji angalau TZS 150.", "warn");
-            return null;
-          }
-          user.tzsBalance = Number(user.tzsBalance || 0) - chargedTzs;
-          return { chargedTzs, chargedCredits: 0 };
-        }
-        if (type === "PHOTO_ONLY") {
-          const chargedTzs = 200;
-          if (Number(user.tzsBalance || 0) < chargedTzs) {
-            setBanner("userFeedback", "Salio lako la TZS halitoshi! Unahitaji angalau TZS 200.", "warn");
-            return null;
-          }
-          user.tzsBalance = Number(user.tzsBalance || 0) - chargedTzs;
-          return { chargedTzs, chargedCredits: 0 };
-        }
-        if (type === "REG_NUMBERS") {
-          const chargedCredits = 1;
-          if (Number(user.credits || 0) < chargedCredits) {
-            setBanner("userFeedback", "Hauna Credit ya kutosha! Unahitaji angalau 1 Credit.", "warn");
-            return null;
-          }
-          user.credits = Number(user.credits || 0) - chargedCredits;
-          return { chargedTzs: 0, chargedCredits };
-        }
-        return { chargedTzs: 0, chargedCredits: 0 };
-      }
-
-      function submitServiceRequest(e, type) {
-        if (e && typeof e.preventDefault === "function") e.preventDefault();
-        try {
-          const db = getDB();
-          const user = db.users.find((u) => u.id === currentUserId);
-
-          if (!user || user.status !== "APPROVED") {
-            showPendingApprovalPrompt();
+          const rawVal = document.getElementById("inpSimInfo").value.trim();
+          if (!rawVal) {
+            setBanner("userFeedback", "Weka namba ya simu kwanza.", "warn");
             return;
           }
-
-          let inputVal = "";
-
-          if (type === "SIM_INFO") {
-            const rawVal = document.getElementById("inpSimInfo").value.trim();
-            if (!rawVal) {
-              setBanner("userFeedback", "Weka namba ya simu kwanza.", "warn");
-              return;
-            }
-            if (!/^\d+$/.test(rawVal)) {
-              setBanner("userFeedback", "Namba ya simu iruhusu tarakimu 0-9 pekee.", "warn");
-              return;
-            }
-            if (rawVal.length !== PHONE_LEN) {
-              setBanner("userFeedback", "Namba ya simu lazima iwe tarakimu 10 pekee (umeweka " + rawVal.length + ").", "warn");
-              return;
-            }
-            inputVal = rawVal;
-          } else if (type === "PHOTO_ONLY") {
-            const rawVal = document.getElementById("inpPhotoOnly").value.trim();
-            if (!rawVal) {
-              setBanner("userFeedback", "Weka namba ya NIDA kwanza.", "warn");
-              return;
-            }
-            if (!/^\d+$/.test(rawVal)) {
-              setBanner("userFeedback", "Namba ya NIDA iruhusu tarakimu 0-9 pekee.", "warn");
-              return;
-            }
-            if (rawVal.length > NIDA_MAX_LEN) {
-              setBanner("userFeedback", "Imekataliwa! Mwisho wa kujaza namba ya NIDA ni tarakimu 20 pekee.", "warn");
-              return;
-            }
-            inputVal = rawVal;
-          } else if (type === "REG_NUMBERS") {
-            const rawVal = document.getElementById("inpNidaNumbers").value.trim();
-            const accepted = document.getElementById("acceptYasRule").checked;
-            if (!rawVal) {
-              setBanner("userFeedback", "Weka namba yako ya NIDA kwanza.", "warn");
-              return;
-            }
-            if (!/^\d+$/.test(rawVal)) {
-              setBanner("userFeedback", "Namba ya NIDA iruhusu tarakimu 0-9 pekee.", "warn");
-              return;
-            }
-            if (rawVal.length > NIDA_MAX_LEN) {
-              setBanner("userFeedback", "Imekataliwa! Mwisho wa kujaza namba ya NIDA ni tarakimu 20 pekee.", "warn");
-              return;
-            }
-            if (!accepted) {
-              setBanner("userFeedback", "Tafadhali weka tiki kukubali masharti ya namba za Yas pekee.", "warn");
-              return;
-            }
-            inputVal = rawVal;
-          }
-
-          const charge = chargeUserForRequest(user, type);
-          if (!charge) return;
-
-          const newReq = {
-            id: "req-" + Date.now(),
-            userId: user.id,
-            userName: user.name,
-            userPhone: user.phone,
-            type,
-            queryValue: inputVal,
-            chargedTzs: charge.chargedTzs,
-            chargedCredits: charge.chargedCredits,
-            refunded: false,
-            rejectReason: "",
-            correctedAt: "",
-            status: "PENDING",
-            createdAt: new Date().toLocaleString(),
-            response: null
-          };
-
-          db.requests.unshift(newReq);
-          saveDB(db, { user, request: newReq });
-
-          if (type === "SIM_INFO") document.getElementById("inpSimInfo").value = "";
-          if (type === "PHOTO_ONLY") document.getElementById("inpPhotoOnly").value = "";
-          if (type === "REG_NUMBERS") {
-            document.getElementById("inpNidaNumbers").value = "";
-            document.getElementById("acceptYasRule").checked = false;
-          }
-
-          const chargeMsg = charge.chargedCredits > 0
-            ? charge.chargedCredits + " Credit imekatwa"
-            : "TZS " + charge.chargedTzs + " zimekatwa";
-          renderApp("Ombi limetumwa kwenye PENDING na " + chargeMsg + ". Likiwa APPROVED salio linabaki hivyo hivyo; likiwa REJECTED unarejeshewa.", "ok");
-        } catch (err) {
-          setBanner("userFeedback", "Imeshindikana kutuma ombi: " + (err && err.message ? err.message : "jaribu tena"), "warn");
-        }
-      }
-
-      function openCorrectionForm(reqId) {
-        activeCorrectionReqId = reqId;
-        renderUserRequests();
-        const fixInp = document.getElementById("fixInput-" + reqId);
-        if (fixInp) {
-          const isPhone = fixInp.getAttribute("data-fixkind") === "phone";
-          const maxLen = isPhone ? PHONE_LEN : NIDA_MAX_LEN;
-          fixInp.addEventListener("input", () => {
-            fixInp.value = digitsOnly(fixInp.value, maxLen);
-          });
-        }
-      }
-
-      function cancelCorrectionForm() {
-        activeCorrectionReqId = null;
-        renderUserRequests();
-      }
-
-      function submitCorrectedRequest(oldReqId) {
-        const db = getDB();
-        const user = db.users.find((u) => u.id === currentUserId);
-        if (!user || user.status !== "APPROVED") {
-          showPendingApprovalPrompt();
-          return;
-        }
-
-        const targetReq = db.requests.find((r) => r.id === oldReqId && r.userId === user.id);
-        if (!targetReq) return;
-
-        const fixInput = document.getElementById("fixInput-" + oldReqId);
-        const rawVal = fixInput ? fixInput.value.trim() : "";
-        if (!rawVal) {
-          setBanner("userFeedback", "Weka taarifa mpya zilizorekebishwa kabla ya kutuma.", "warn");
-          return;
-        }
-        if (!/^\d+$/.test(rawVal)) {
-          setBanner("userFeedback", "Ruhusu tarakimu 0-9 pekee.", "warn");
-          return;
-        }
-
-        if (targetReq.type === "SIM_INFO") {
-          if (rawVal.length !== PHONE_LEN) {
+          if (!/^\d+$/.test(rawVal) || rawVal.length !== PHONE_LEN) {
             setBanner("userFeedback", "Namba ya simu lazima iwe tarakimu 10 pekee.", "warn");
             return;
           }
-        } else {
-          if (rawVal.length > NIDA_MAX_LEN) {
-            setBanner("userFeedback", "Imekataliwa! Mwisho wa kujaza namba ya NIDA ni tarakimu 20 pekee.", "warn");
+          inputVal = rawVal;
+        } else if (type === "PHOTO_ONLY") {
+          const rawVal = document.getElementById("inpPhotoOnly").value.trim();
+          if (!rawVal || !/^\d+$/.test(rawVal) || rawVal.length > NIDA_MAX_LEN) {
+            setBanner("userFeedback", "Weka namba ya NIDA sahihi (mwisho tarakimu 20).", "warn");
             return;
           }
-        }
-
-        if (targetReq.type === "REG_NUMBERS") {
-          const chk = document.getElementById("fixYasCheck-" + oldReqId);
-          if (!chk || !chk.checked) {
-            setBanner("userFeedback", "Weka tiki kukubali masharti ya namba za Yas pekee.", "warn");
+          inputVal = rawVal;
+        } else if (type === "REG_NUMBERS") {
+          const rawVal = document.getElementById("inpNidaNumbers").value.trim();
+          const accepted = document.getElementById("acceptYasRule").checked;
+          if (!rawVal || !/^\d+$/.test(rawVal) || rawVal.length > NIDA_MAX_LEN) {
+            setBanner("userFeedback", "Weka namba ya NIDA sahihi (mwisho tarakimu 20).", "warn");
             return;
           }
+          if (!accepted) {
+            setBanner("userFeedback", "Tafadhali weka tiki kukubali masharti ya namba za Yas pekee.", "warn");
+            return;
+          }
+          inputVal = rawVal;
         }
 
-        const charge = chargeUserForRequest(user, targetReq.type);
+        const charge = chargeUserForRequest(user, type);
         if (!charge) return;
 
-        targetReq.queryValue = rawVal;
-        targetReq.chargedTzs = charge.chargedTzs;
-        targetReq.chargedCredits = charge.chargedCredits;
-        targetReq.refunded = false;
-        targetReq.rejectReason = "";
-        targetReq.response = null;
-        targetReq.status = "PENDING";
-        targetReq.correctedAt = new Date().toLocaleString();
+        const newReq = {
+          id: "req-" + Date.now(),
+          userId: user.id,
+          userName: user.name,
+          userPhone: user.phone,
+          type,
+          queryValue: inputVal,
+          chargedTzs: charge.chargedTzs,
+          chargedCredits: charge.chargedCredits,
+          refunded: false,
+          rejectReason: "",
+          correctedAt: "",
+          status: "PENDING",
+          createdAt: new Date().toLocaleString(),
+          response: null
+        };
 
-        saveDB(db, { user, request: targetReq });
+        db.requests.unshift(newReq);
+        saveDB(db, { user, request: newReq });
 
-        activeCorrectionReqId = null;
-        currentHistoryFilter = "PENDING";
-        document.querySelectorAll("[data-filter]").forEach((b) => {
-          b.classList.toggle("active", b.getAttribute("data-filter") === "PENDING");
-        });
+        if (type === "SIM_INFO") document.getElementById("inpSimInfo").value = "";
+        if (type === "PHOTO_ONLY") document.getElementById("inpPhotoOnly").value = "";
+        if (type === "REG_NUMBERS") {
+          document.getElementById("inpNidaNumbers").value = "";
+          document.getElementById("acceptYasRule").checked = false;
+        }
 
         const chargeMsg = charge.chargedCredits > 0
           ? charge.chargedCredits + " Credit imekatwa"
           : "TZS " + charge.chargedTzs + " zimekatwa";
-        renderApp("Ombi limehamia moja kwa moja kwenye PENDING na kufutika REJECTED (" + chargeMsg + ").", "ok");
+        renderApp("Ombi limetumwa kwenye PENDING na " + chargeMsg + ".", "ok");
+      } catch (err) {
+        setBanner("userFeedback", "Imeshindikana kutuma ombi: " + (err && err.message ? err.message : "jaribu tena"), "warn");
+      }
+    }
+
+    function openCorrectionForm(reqId) {
+      activeCorrectionReqId = reqId;
+      renderUserRequests();
+      const fixInp = document.getElementById("fixInput-" + reqId);
+      if (fixInp) {
+        const isPhone = fixInp.getAttribute("data-fixkind") === "phone";
+        const maxLen = isPhone ? PHONE_LEN : NIDA_MAX_LEN;
+        fixInp.addEventListener("input", () => {
+          fixInp.value = digitsOnly(fixInp.value, maxLen);
+        });
+      }
+    }
+
+    function cancelCorrectionForm() {
+      activeCorrectionReqId = null;
+      renderUserRequests();
+    }
+
+    function submitCorrectedRequest(oldReqId) {
+      const db = getDB();
+      const user = db.users.find((u) => u.id === currentUserId);
+      if (!user || user.status !== "APPROVED") {
+        showPendingApprovalPrompt();
+        return;
       }
 
-      function registerCopyPayload(key, text) {
-        copyPayloads[key] = String(text ?? "");
-        return key;
+      const targetReq = db.requests.find((r) => r.id === oldReqId && r.userId === user.id);
+      if (!targetReq) return;
+
+      const fixInput = document.getElementById("fixInput-" + oldReqId);
+      const rawVal = fixInput ? fixInput.value.trim() : "";
+      if (!rawVal || !/^\d+$/.test(rawVal)) {
+        setBanner("userFeedback", "Weka namba sahihi ya tarakimu 0-9.", "warn");
+        return;
+      }
+      if (targetReq.type === "SIM_INFO" && rawVal.length !== PHONE_LEN) {
+        setBanner("userFeedback", "Namba ya simu lazima iwe tarakimu 10 pekee.", "warn");
+        return;
+      }
+      if (targetReq.type !== "SIM_INFO" && rawVal.length > NIDA_MAX_LEN) {
+        setBanner("userFeedback", "Mwisho wa kujaza namba ya NIDA ni tarakimu 20 pekee.", "warn");
+        return;
       }
 
-      function copyByKey(key, btn) {
-        const text = copyPayloads[key] || "";
-        const done = () => {
-          if (!btn) return;
-          const old = btn.textContent;
-          btn.textContent = "Imenakiliwa!";
-          setTimeout(() => { btn.textContent = old; }, 1400);
-        };
+      const charge = chargeUserForRequest(user, targetReq.type);
+      if (!charge) return;
 
-        try {
-          const temp = document.createElement("textarea");
-          temp.value = text;
-          temp.setAttribute("readonly", "");
-          temp.style.position = "fixed";
-          temp.style.top = "0";
-          temp.style.left = "0";
-          temp.style.opacity = "0";
-          document.body.appendChild(temp);
-          temp.focus();
-          temp.select();
-          temp.setSelectionRange(0, text.length);
-          const ok = document.execCommand("copy");
-          document.body.removeChild(temp);
-          if (ok) {
-            done();
-            return;
-          }
-        } catch (err) {
-          // Fallback below
-        }
+      targetReq.queryValue = rawVal;
+      targetReq.chargedTzs = charge.chargedTzs;
+      targetReq.chargedCredits = charge.chargedCredits;
+      targetReq.refunded = false;
+      targetReq.rejectReason = "";
+      targetReq.response = null;
+      targetReq.status = "PENDING";
+      targetReq.correctedAt = new Date().toLocaleString();
 
-        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-          navigator.clipboard.writeText(text).then(done).catch(done);
-        } else {
-          done();
-        }
+      saveDB(db, { user, request: targetReq });
+      activeCorrectionReqId = null;
+      currentHistoryFilter = "PENDING";
+      document.querySelectorAll("[data-filter]").forEach((b) => {
+        b.classList.toggle("active", b.getAttribute("data-filter") === "PENDING");
+      });
+      renderApp("Ombi limehamishiwa kwenye PENDING baada ya marekebisho.", "ok");
+    }
+
+    function registerCopyPayload(key, text) {
+      copyPayloads[key] = String(text ?? "");
+      return key;
+    }
+
+    function copyByKey(key, btn) {
+      const text = copyPayloads[key] || "";
+      const done = () => {
+        if (!btn) return;
+        const old = btn.textContent;
+        btn.textContent = "Imenakiliwa!";
+        setTimeout(() => { btn.textContent = old; }, 1400);
+      };
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        navigator.clipboard.writeText(text).then(done).catch(done);
+      } else {
+        done();
+      }
+    }
+
+    function formatChargeNote(r) {
+      if (Number(r.chargedCredits || 0) > 0) {
+        return "Makato ya awali: " + r.chargedCredits + " Credit";
+      }
+      return "Makato ya awali: TZS " + Number(r.chargedTzs || 0).toLocaleString();
+    }
+
+    function getFieldLabelForType(type) {
+      if (type === "SIM_INFO") return "Rekebisha Namba ya Simu (Tarakimu 10)";
+      if (type === "REG_NUMBERS") return "Rekebisha Namba ya NIDA (Yas Pekee, Mwisho 20)";
+      return "Rekebisha Namba ya NIDA (Mwisho Tarakimu 20)";
+    }
+
+    function renderUserRequests() {
+      const db = getDB();
+      const filteredReqs = db.requests.filter(
+        (r) => r.userId === currentUserId && r.status === currentHistoryFilter
+      );
+      const container = document.getElementById("userRequestsList");
+
+      if (filteredReqs.length === 0) {
+        container.innerHTML = "<p style='color:#64748b;'>Hakuna maombi yaliyo " + escapeHtml(currentHistoryFilter) + " kwa sasa.</p>";
+        return;
       }
 
-      function formatChargeNote(r) {
-        if (Number(r.chargedCredits || 0) > 0) {
-          return "Makato ya awali: " + r.chargedCredits + " Credit";
-        }
-        return "Makato ya awali: TZS " + Number(r.chargedTzs || 0).toLocaleString();
-      }
+      const titles = {
+        SIM_INFO: "SACHI NIDA KWA NAMBA MITANDAO YOTEE (TZS 150)",
+        PHOTO_ONLY: "KUONA PICHA YANGU YA NAMBA YA NIDA (TZS 200)",
+        REG_NUMBERS: "CHEKI NAMBA ZILIZO SAJILIWA KWA NIDA YANGU NAMBA NI ZA YAS (1 Credit)"
+      };
 
-      function getFieldLabelForType(type) {
-        if (type === "SIM_INFO") return "Rekebisha Namba ya Simu (Tarakimu 10)";
-        if (type === "REG_NUMBERS") return "Rekebisha Namba ya NIDA (Yas Pekee, Mwisho 20)";
-        return "Rekebisha Namba ya NIDA (Mwisho Tarakimu 20)";
-      }
+      container.innerHTML = filteredReqs.map((r) => {
+        const isApproved = r.status === "APPROVED";
+        const isRejected = r.status === "REJECTED";
+        let bodyHtml = `
+          <p style="margin:4px 0; font-size:13px;">Ulichojaza: <b>${escapeHtml(r.queryValue)}</b></p>
+          <div style="font-size:12px; color:#475569; margin-bottom:6px;">${escapeHtml(formatChargeNote(r))}</div>
+        `;
 
-      function renderUserRequests() {
-        const db = getDB();
-        const filteredReqs = db.requests.filter(
-          (r) => r.userId === currentUserId && r.status === currentHistoryFilter
-        );
-        const container = document.getElementById("userRequestsList");
-
-        if (filteredReqs.length === 0) {
-          container.innerHTML = "<p style='color:#64748b;'>Hakuna maombi yaliyo " + escapeHtml(currentHistoryFilter) + " kwa sasa.</p>";
-          return;
-        }
-
-        const titles = {
-          SIM_INFO: "SACHI NIDA KWA NAMBA MITANDAO YOTEE (TZS 150)",
-          PHOTO_ONLY: "KUONA PICHA YANGU YA NAMBA YA NIDA (TZS 200)",
-          REG_NUMBERS: "CHEKI NAMBA ZILIZO SAJILIWA KWA NIDA YANGU NAMBA NI ZA YAS (1 Credit)"
-        };
-
-        container.innerHTML = filteredReqs.map((r) => {
-          const isApproved = r.status === "APPROVED";
-          const isRejected = r.status === "REJECTED";
-          const correctionNote = r.correctedAt
-            ? "<div style='font-size:12px; color:#1d4ed8; font-weight:700; margin-bottom:4px;'>Limehamishiwa PENDING baada ya marekebisho (" + escapeHtml(r.correctedAt) + ").</div>"
-            : "";
-
-          let bodyHtml = `
-            ${correctionNote}
-            <p style="margin:4px 0; font-size:13px;">Ulichojaza: <b>${escapeHtml(r.queryValue)}</b></p>
-            <div style="font-size:12px; color:#475569; margin-bottom:6px;">${escapeHtml(formatChargeNote(r))}</div>
-          `;
-
-          if (isApproved && r.response) {
-            if (r.type === "SIM_INFO") {
-              const copyKey = registerCopyPayload(
-                "sim-" + r.id,
-                "Namba: " + r.queryValue + "\nMajina: " + r.response.fullNames + "\nNIDA: " + r.response.nidaNumber + "\nMtandao: " + r.response.network
-              );
-              bodyHtml += `
-                <div style="background:#fff; padding:10px; border-radius:8px; border:1px solid #cbd5e1; margin-top:8px; font-size:13px;">
-                  <div><b>Namba ya Simu:</b> ${escapeHtml(r.queryValue)}</div>
-                  <div><b>Majina Matatu:</b> ${escapeHtml(r.response.fullNames)}</div>
-                  <div><b>Namba ya NIDA:</b> ${escapeHtml(r.response.nidaNumber)}</div>
-                  <div><b>Mtandao Husika:</b> ${escapeHtml(r.response.network)}</div>
-                  <div style="color:#15803d; font-size:12px; margin-top:6px;"><b>APPROVED:</b> Salio lililokatwa mwanzo limebaki vile vile.</div>
-                  <div class="action-row">
-                    <button type="button" class="sm secondary" data-copykey="${escapeHtml(copyKey)}">Copy Taarifa</button>
-                  </div>
-                </div>`;
-            } else if (r.type === "PHOTO_ONLY") {
-              const copyKey = registerCopyPayload(
-                "photo-" + r.id,
-                "Majina: " + r.response.fullNames + "\nNIDA: " + r.queryValue
-              );
-              const safeFileName = String(r.queryValue || "picha").replace(/[^a-zA-Z0-9_-]/g, "_");
-              bodyHtml += `
-                <div style="background:#fff; padding:12px; border-radius:8px; border:1px solid #cbd5e1; margin-top:8px; font-size:13px;">
-                  <div><b>Majina:</b> ${escapeHtml(r.response.fullNames)}</div>
-                  <div><b>Namba ya NIDA:</b> ${escapeHtml(r.queryValue)}</div>
-                  <div style="margin-top:8px;">
-                    <b>Picha ya Kitambulisho:</b>
-                    <img src="${r.response.photoData}" class="preview-img" alt="Picha ya Kitambulisho" />
-                  </div>
-                  <div style="color:#15803d; font-size:12px; margin-top:6px;"><b>APPROVED:</b> Salio lililokatwa mwanzo limebaki vile vile.</div>
-                  <div class="action-row">
-                    <a class="btn-download" href="${r.response.photoData}" download="NIDA_${escapeHtml(safeFileName)}.png">Pakua Picha (Download)</a>
-                    <button type="button" class="sm secondary" data-copykey="${escapeHtml(copyKey)}">Copy Majina & NIDA</button>
-                  </div>
-                </div>`;
-            } else if (r.type === "REG_NUMBERS") {
-              const copyKey = registerCopyPayload(
-                "reg-" + r.id,
-                "NIDA: " + r.queryValue + "\nNamba za Yas:\n" + r.response.numbersList
-              );
-              bodyHtml += `
-                <div style="margin-top:8px;">
-                  <small style="color:#15803d; font-weight:700;">Namba Zilizosajiliwa (Yas Pekee) Kwa NIDA ${escapeHtml(r.queryValue)}:</small>
-                  <div class="number-list">${escapeHtml(r.response.numbersList)}</div>
-                  <div style="color:#15803d; font-size:12px; margin-top:6px;"><b>APPROVED:</b> Credit iliyokatwa mwanzo imebaki vile vile.</div>
-                  <div class="action-row">
-                    <button type="button" class="sm secondary" data-copykey="${escapeHtml(copyKey)}">Copy Namba Zote</button>
-                  </div>
-                </div>`;
-            }
-          } else if (isRejected) {
-            const refundText = Number(r.chargedCredits || 0) > 0
-              ? r.chargedCredits + " Credit imerejeshwa kwenye salio lako."
-              : "TZS " + Number(r.chargedTzs || 0).toLocaleString() + " zimerejeshwa kwenye salio lako.";
-
-            let fixPanelHtml = "";
-            if (activeCorrectionReqId === r.id) {
-              const isPhoneField = r.type === "SIM_INFO";
-              const maxLenAttr = isPhoneField ? PHONE_LEN : NIDA_MAX_LEN;
-              const fixKindAttr = isPhoneField ? "phone" : "nida";
-              const prefillDigits = digitsOnly(r.queryValue, maxLenAttr);
-
-              const yasCheckHtml = r.type === "REG_NUMBERS"
-                ? `
-                  <div class="form-group" style="display:flex; align-items:center; gap:8px;">
-                    <input type="checkbox" id="fixYasCheck-${escapeHtml(r.id)}" style="width:auto;" checked />
-                    <label for="fixYasCheck-${escapeHtml(r.id)}" style="margin:0;">Ninakubali kuona namba za mtandao wa Yas pekee na kukatwa 1 Credit.</label>
-                  </div>`
-                : "";
-
-              fixPanelHtml = `
-                <div class="fix-panel">
-                  <div style="font-size:12px; color:#991b1b; font-weight:700; margin-bottom:8px;">
-                    Rekebisha kulingana na sababu ya reject: ${escapeHtml(r.rejectReason || "-")}
-                  </div>
-                  <div class="form-group">
-                    <label for="fixInput-${escapeHtml(r.id)}">${escapeHtml(getFieldLabelForType(r.type))}</label>
-                    <input type="text" id="fixInput-${escapeHtml(r.id)}" data-fixkind="${fixKindAttr}" maxlength="${maxLenAttr}" inputmode="numeric" value="${escapeHtml(prefillDigits)}" />
-                  </div>
-                  ${yasCheckHtml}
-                  <div class="action-row">
-                    <button type="button" class="success sm" data-submitfix="${escapeHtml(r.id)}">Tuma Marekebisho (Hamisha PENDING)</button>
-                    <button type="button" class="secondary sm" data-cancelfix="1">Ghairi</button>
-                  </div>
-                </div>`;
-            }
-
+        if (isApproved && r.response) {
+          if (r.type === "SIM_INFO") {
+            const copyKey = registerCopyPayload("sim-" + r.id, "Namba: " + r.queryValue + "\nMajina: " + r.response.fullNames + "\nNIDA: " + r.response.nidaNumber + "\nMtandao: " + r.response.network);
             bodyHtml += `
-              <div class="alert alert-reject" style="margin-top:8px; margin-bottom:0;">
-                <b>Sababu ya Kukataliwa (REJECTED):</b> ${escapeHtml(r.rejectReason || "Taarifa hazikukidhi vigezo.")}<br />
-                <b>Marejesho:</b> ${escapeHtml(refundText)}
+              <div style="background:#fff; padding:10px; border-radius:8px; border:1px solid #cbd5e1; margin-top:8px; font-size:13px;">
+                <div><b>Namba ya Simu:</b> ${escapeHtml(r.queryValue)}</div>
+                <div><b>Majina Matatu:</b> ${escapeHtml(r.response.fullNames)}</div>
+                <div><b>Namba ya NIDA:</b> ${escapeHtml(r.response.nidaNumber)}</div>
+                <div><b>Mtandao Husika:</b> ${escapeHtml(r.response.network)}</div>
+                <div class="action-row"><button type="button" class="sm secondary" data-copykey="${escapeHtml(copyKey)}">Copy Taarifa</button></div>
+              </div>`;
+          } else if (r.type === "PHOTO_ONLY") {
+            const copyKey = registerCopyPayload("photo-" + r.id, "Majina: " + r.response.fullNames + "\nNIDA: " + r.queryValue);
+            bodyHtml += `
+              <div style="background:#fff; padding:12px; border-radius:8px; border:1px solid #cbd5e1; margin-top:8px; font-size:13px;">
+                <div><b>Majina:</b> ${escapeHtml(r.response.fullNames)}</div>
+                <div><b>Namba ya NIDA:</b> ${escapeHtml(r.queryValue)}</div>
+                <img src="${r.response.photoData}" class="preview-img" alt="Picha ya Kitambulisho" />
                 <div class="action-row">
-                  <button type="button" class="sm" data-openfix="${escapeHtml(r.id)}">Fanya Marekebisho</button>
+                  <a class="btn-download" href="${r.response.photoData}" download="NIDA_${escapeHtml(r.queryValue)}.png">Pakua Picha (Download)</a>
+                  <button type="button" class="sm secondary" data-copykey="${escapeHtml(copyKey)}">Copy Majina & NIDA</button>
                 </div>
-                ${fixPanelHtml}
               </div>`;
-          } else {
-            bodyHtml += "<small style='color:#b45309;'>PENDING — Salio/Credit imeshakatwa; inasubiri Admin ku-Approve au ku-Reject...</small>";
+          } else if (r.type === "REG_NUMBERS") {
+            const copyKey = registerCopyPayload("reg-" + r.id, "NIDA: " + r.queryValue + "\nNamba za Yas:\n" + r.response.numbersList);
+            bodyHtml += `
+              <div style="margin-top:8px;">
+                <div class="number-list">${escapeHtml(r.response.numbersList)}</div>
+                <div class="action-row"><button type="button" class="sm secondary" data-copykey="${escapeHtml(copyKey)}">Copy Namba Zote</button></div>
+              </div>`;
           }
-
-          return `
-            <div class="req-item">
-              <div class="req-header">
-                <strong>${escapeHtml(titles[r.type] || r.type)}</strong>
-                <span class="badge ${getStatusBadgeClass(r.status)}">${escapeHtml(r.status)}</span>
-              </div>
-              ${bodyHtml}
-            </div>`;
-        }).join("");
-
-        container.querySelectorAll("[data-copykey]").forEach((btn) => {
-          btn.addEventListener("click", () => copyByKey(btn.getAttribute("data-copykey"), btn));
-        });
-        container.querySelectorAll("[data-openfix]").forEach((btn) => {
-          btn.addEventListener("click", () => openCorrectionForm(btn.getAttribute("data-openfix")));
-        });
-        container.querySelectorAll("[data-submitfix]").forEach((btn) => {
-          btn.addEventListener("click", () => submitCorrectedRequest(btn.getAttribute("data-submitfix")));
-        });
-        container.querySelectorAll("[data-cancelfix]").forEach((btn) => {
-          btn.addEventListener("click", cancelCorrectionForm);
-        });
-      }
-
-      function openAdminTab(tabId) {
-        document.querySelectorAll(".admin-tab").forEach((el) => el.classList.add("hidden"));
-        document.getElementById(tabId).classList.remove("hidden");
-        document.querySelectorAll("[data-admintab]").forEach((b) => {
-          b.classList.toggle("active", b.getAttribute("data-admintab") === tabId);
-        });
-        updateAdminCounts();
-        if (tabId === "admUsers") renderAdminUsers();
-        if (tabId === "admRequests") renderAdminRequests();
-      }
-
-      function renderAdminUsers() {
-        const db = getDB();
-        const users = db.users.filter((u) => u.role !== "admin");
-        const container = document.getElementById("adminUsersList");
-
-        if (users.length === 0) {
-          container.innerHTML = "<p style='color:#64748b;'>Hakuna mteja aliyejisajili bado.</p>";
-          return;
-        }
-
-        container.innerHTML = users.map((u) => {
-          const isApp = u.status === "APPROVED";
-          return `
-            <div class="req-item">
-              <div class="req-header">
-                <div><strong>${escapeHtml(u.name)}</strong> (${escapeHtml(u.phone)})</div>
-                <span class="badge ${isApp ? "badge-approved" : "badge-pending"}">${escapeHtml(u.status)}</span>
-              </div>
-              <div style="font-size:13px; margin-bottom:10px;">
-                Salio la Fedha: <b>TZS ${Number(u.tzsBalance || 0).toLocaleString()}</b> | Credits: <b>${Number(u.credits || 0)}</b>
-              </div>
-              <div class="grid-2">
-                <div>
-                  <button type="button" class="sm ${isApp ? "danger" : "success"}" data-toggleuser="${escapeHtml(u.id)}">
-                    ${isApp ? "Rudisha PENDING" : "Approve Akaunti"}
-                  </button>
+        } else if (isRejected) {
+          let fixPanelHtml = "";
+          if (activeCorrectionReqId === r.id) {
+            const isPhoneField = r.type === "SIM_INFO";
+            const maxLenAttr = isPhoneField ? PHONE_LEN : NIDA_MAX_LEN;
+            fixPanelHtml = `
+              <div class="fix-panel">
+                <div class="form-group">
+                  <label for="fixInput-${escapeHtml(r.id)}">${escapeHtml(getFieldLabelForType(r.type))}</label>
+                  <input type="text" id="fixInput-${escapeHtml(r.id)}" data-fixkind="${isPhoneField ? "phone" : "nida"}" maxlength="${maxLenAttr}" inputmode="numeric" value="${escapeHtml(digitsOnly(r.queryValue, maxLenAttr))}" />
                 </div>
-                <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                  <input type="number" id="addTzs-${escapeHtml(u.id)}" placeholder="Weka TZS" style="width:110px; padding:6px;" />
-                  <button type="button" class="sm" data-addbal="${escapeHtml(u.id)}" data-kind="tzs">+ TZS</button>
-                  <input type="number" id="addCred-${escapeHtml(u.id)}" placeholder="Credits" style="width:90px; padding:6px;" />
-                  <button type="button" class="sm secondary" data-addbal="${escapeHtml(u.id)}" data-kind="credits">+ Credit</button>
+                <div class="action-row">
+                  <button type="button" class="success sm" data-submitfix="${escapeHtml(r.id)}">Tuma Marekebisho (Hamisha PENDING)</button>
+                  <button type="button" class="secondary sm" data-cancelfix="1">Ghairi</button>
                 </div>
-              </div>
-            </div>`;
-        }).join("");
-
-        container.querySelectorAll("[data-toggleuser]").forEach((btn) => {
-          btn.addEventListener("click", () => toggleUserApproval(btn.getAttribute("data-toggleuser")));
-        });
-        container.querySelectorAll("[data-addbal]").forEach((btn) => {
-          btn.addEventListener("click", () => addUserBalance(btn.getAttribute("data-addbal"), btn.getAttribute("data-kind")));
-        });
-      }
-
-      function toggleUserApproval(userId) {
-        const db = getDB();
-        const u = db.users.find((x) => x.id === userId);
-        if (!u) return;
-        u.status = u.status === "APPROVED" ? "PENDING" : "APPROVED";
-        saveDB(db, { user: u });
-        renderAdminUsers();
-        setBanner("adminFeedback", "Hali ya akaunti ya " + u.name + " imebadilishwa kuwa " + u.status + ".", "ok");
-      }
-
-      function addUserBalance(userId, kind) {
-        const db = getDB();
-        const u = db.users.find((x) => x.id === userId);
-        if (!u) return;
-        if (kind === "tzs") {
-          const val = parseInt(document.getElementById("addTzs-" + userId).value, 10);
-          if (!val || val <= 0) {
-            setBanner("adminFeedback", "Weka kiasi sahihi cha TZS.", "warn");
-            return;
+              </div>`;
           }
-          u.tzsBalance = Number(u.tzsBalance || 0) + val;
+          bodyHtml += `
+            <div class="alert alert-reject" style="margin-top:8px; margin-bottom:0;">
+              <b>Sababu ya Kukataliwa (REJECTED):</b> ${escapeHtml(r.rejectReason || "Taarifa hazikukidhi vigezo.")}
+              <div class="action-row"><button type="button" class="sm" data-openfix="${escapeHtml(r.id)}">Fanya Marekebisho</button></div>
+              ${fixPanelHtml}
+            </div>`;
         } else {
-          const val = parseInt(document.getElementById("addCred-" + userId).value, 10);
-          if (!val || val <= 0) {
-            setBanner("adminFeedback", "Weka idadi sahihi ya Credits.", "warn");
-            return;
-          }
-          u.credits = Number(u.credits || 0) + val;
+          bodyHtml += "<small style='color:#b45309;'>PENDING — Inasubiri Admin ku-Approve au ku-Reject...</small>";
         }
-        saveDB(db, { user: u });
-        renderAdminUsers();
-        setBanner("adminFeedback", "Salio/Credit imeongezwa kwa " + u.name + ".", "ok");
+
+        return `<div class="req-item"><div class="req-header"><strong>${escapeHtml(titles[r.type] || r.type)}</strong><span class="badge ${getStatusBadgeClass(r.status)}">${escapeHtml(r.status)}</span></div>${bodyHtml}</div>`;
+      }).join("");
+
+      container.querySelectorAll("[data-copykey]").forEach((btn) => btn.addEventListener("click", () => copyByKey(btn.getAttribute("data-copykey"), btn)));
+      container.querySelectorAll("[data-openfix]").forEach((btn) => btn.addEventListener("click", () => openCorrectionForm(btn.getAttribute("data-openfix"))));
+      container.querySelectorAll("[data-submitfix]").forEach((btn) => btn.addEventListener("click", () => submitCorrectedRequest(btn.getAttribute("data-submitfix"))));
+      container.querySelectorAll("[data-cancelfix]").forEach((btn) => btn.addEventListener("click", cancelCorrectionForm));
+    }
+
+    function openAdminTab(tabId) {
+      document.querySelectorAll(".admin-tab").forEach((el) => el.classList.add("hidden"));
+      document.getElementById(tabId).classList.remove("hidden");
+      document.querySelectorAll("[data-admintab]").forEach((b) => b.classList.toggle("active", b.getAttribute("data-admintab") === tabId));
+      updateAdminCounts();
+      if (tabId === "admUsers") renderAdminUsers();
+      if (tabId === "admRequests") renderAdminRequests();
+    }
+
+    function renderAdminUsers() {
+      const db = getDB();
+      const users = db.users.filter((u) => u.role !== "admin");
+      const container = document.getElementById("adminUsersList");
+      if (users.length === 0) {
+        container.innerHTML = "<p style='color:#64748b;'>Hakuna mteja aliyejisajili bado.</p>";
+        return;
       }
-
-      function renderAdminRequests() {
-        const db = getDB();
-        const container = document.getElementById("adminRequestsList");
-        if (db.requests.length === 0) {
-          container.innerHTML = "<p style='color:#64748b;'>Hakuna maombi yoyote kwa sasa.</p>";
-          return;
-        }
-
-        const titles = {
-          SIM_INFO: "SACHI NIDA KWA NAMBA MITANDAO YOTEE (TZS 150)",
-          PHOTO_ONLY: "KUONA PICHA YANGU YA NAMBA YA NIDA (TZS 200)",
-          REG_NUMBERS: "CHEKI NAMBA ZILIZO SAJILIWA KWA NIDA YANGU NAMBA NI ZA YAS (1 Credit)"
-        };
-
-        container.innerHTML = db.requests.map((r) => {
-          const isPending = r.status === "PENDING";
-          let actionForm = "";
-
-          if (isPending) {
-            let approveFields = "";
-            if (r.type === "SIM_INFO") {
-              approveFields = `
-                <div class="grid-2" style="margin-top:8px;">
-                  <input type="text" id="ansNames-${escapeHtml(r.id)}" placeholder="Majina Matatu ya Usajili" />
-                  <input type="text" id="ansNida-${escapeHtml(r.id)}" placeholder="Namba ya NIDA" />
-                  <select id="ansNet-${escapeHtml(r.id)}">
-                    <option value="Vodacom">Vodacom</option>
-                    <option value="Yas">Yas (Tigo)</option>
-                    <option value="Halotel">Halotel</option>
-                    <option value="Airtel">Airtel</option>
-                    <option value="TTCL">TTCL</option>
-                  </select>
-                  <button type="button" class="success" data-appsim="${escapeHtml(r.id)}">Approve Ombi</button>
-                </div>`;
-            } else if (r.type === "PHOTO_ONLY") {
-              approveFields = `
-                <div style="margin-top:8px;">
-                  <div class="form-group">
-                    <label>Majina ya Mteja (kulingana na NIDA ${escapeHtml(r.queryValue)}):</label>
-                    <input type="text" id="ansPhotoNames-${escapeHtml(r.id)}" placeholder="Weka Majina Kamili" />
-                  </div>
-                  <div class="form-group">
-                    <label>Pakia Picha ya Kitambulisho:</label>
-                    <input type="file" id="ansFile-${escapeHtml(r.id)}" accept="image/*" />
-                  </div>
-                  <button type="button" class="success" data-appphoto="${escapeHtml(r.id)}">Weka Majina & Picha, kisha Approve</button>
-                </div>`;
-            } else if (r.type === "REG_NUMBERS") {
-              approveFields = `
-                <div style="margin-top:8px;">
-                  <label>Weka Namba Zote za Usajili za Yas (mfano namba 7, moja kwa kila mstari):</label>
-                  <textarea id="ansNums-${escapeHtml(r.id)}" rows="4" placeholder="0712111111
-0655222222..."></textarea>
-                  <button type="button" class="success" style="margin-top:8px;" data-appreg="${escapeHtml(r.id)}">Approve Ombi</button>
-                </div>`;
-            }
-
-            actionForm = `
-              ${approveFields}
-              <div class="reject-box">
-                <label>Sababu ya Reject (mfano: mteja amekosea taarifa au mtandao/network haiko sawa):</label>
-                <input type="text" id="rejReason-${escapeHtml(r.id)}" placeholder="Andika sababu ya kukataa ombi..." />
-                <button type="button" class="danger" style="margin-top:8px;" data-rejreq="${escapeHtml(r.id)}">Reject & Rejesha Salio/Credit</button>
-              </div>`;
-          } else if (r.status === "APPROVED") {
-            actionForm = "<div style='color:#15803d; font-size:13px; font-weight:700; margin-top:6px;'>APPROVED — Salio/Credit lililokatwa mwanzo limebaki vile vile.</div>";
-          } else if (r.status === "REJECTED") {
-            actionForm = `
-              <div style="color:#b91c1c; font-size:13px; font-weight:700; margin-top:6px;">
-                REJECTED — Sababu: ${escapeHtml(r.rejectReason || "-")} (Salio/Credit limerejeshwa).
-              </div>`;
-          }
-
-          const corrBadge = r.correctedAt
-            ? " <span class='badge badge-admin'>LILIREKEBISHWA</span>"
-            : "";
-
-          return `
-            <div class="req-item">
-              <div class="req-header">
-                <div><b>${escapeHtml(titles[r.type] || r.type)}</b>${corrBadge} — Mteja: ${escapeHtml(r.userName)} (${escapeHtml(r.userPhone)})</div>
-                <span class="badge ${getStatusBadgeClass(r.status)}">${escapeHtml(r.status)}</span>
+      container.innerHTML = users.map((u) => {
+        const isApp = u.status === "APPROVED";
+        return `
+          <div class="req-item">
+            <div class="req-header">
+              <div><strong>${escapeHtml(u.name)}</strong> (${escapeHtml(u.phone)})</div>
+              <span class="badge ${isApp ? "badge-approved" : "badge-pending"}">${escapeHtml(u.status)}</span>
+            </div>
+            <div style="font-size:13px; margin-bottom:10px;">Salio: <b>TZS ${Number(u.tzsBalance || 0).toLocaleString()}</b> | Credits: <b>${Number(u.credits || 0)}</b></div>
+            <div class="grid-2">
+              <div><button type="button" class="sm ${isApp ? "danger" : "success"}" data-toggleuser="${escapeHtml(u.id)}">${isApp ? "Rudisha PENDING" : "Approve Akaunti"}</button></div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <input type="number" id="addTzs-${escapeHtml(u.id)}" placeholder="Weka TZS" style="width:110px; padding:6px;" />
+                <button type="button" class="sm" data-addbal="${escapeHtml(u.id)}" data-kind="tzs">+ TZS</button>
+                <input type="number" id="addCred-${escapeHtml(u.id)}" placeholder="Credits" style="width:90px; padding:6px;" />
+                <button type="button" class="sm secondary" data-addbal="${escapeHtml(u.id)}" data-kind="credits">+ Credit</button>
               </div>
-              <div style="font-size:13px;">Alichojaza Mteja: <b>${escapeHtml(r.queryValue)}</b> | <small>${escapeHtml(formatChargeNote(r))}</small></div>
-              ${actionForm}
-            </div>`;
-        }).join("");
+            </div>
+          </div>`;
+      }).join("");
+      container.querySelectorAll("[data-toggleuser]").forEach((btn) => btn.addEventListener("click", () => toggleUserApproval(btn.getAttribute("data-toggleuser"))));
+      container.querySelectorAll("[data-addbal]").forEach((btn) => btn.addEventListener("click", () => addUserBalance(btn.getAttribute("data-addbal"), btn.getAttribute("data-kind"))));
+    }
 
-        container.querySelectorAll("[data-appsim]").forEach((btn) => {
-          btn.addEventListener("click", () => approveSimInfo(btn.getAttribute("data-appsim")));
-        });
-        container.querySelectorAll("[data-appphoto]").forEach((btn) => {
-          btn.addEventListener("click", () => approvePhotoOnly(btn.getAttribute("data-appphoto")));
-        });
-        container.querySelectorAll("[data-appreg]").forEach((btn) => {
-          btn.addEventListener("click", () => approveRegNumbers(btn.getAttribute("data-appreg")));
-        });
-        container.querySelectorAll("[data-rejreq]").forEach((btn) => {
-          btn.addEventListener("click", () => rejectRequest(btn.getAttribute("data-rejreq")));
-        });
+    function toggleUserApproval(userId) {
+      const db = getDB();
+      const u = db.users.find((x) => x.id === userId);
+      if (!u) return;
+      u.status = u.status === "APPROVED" ? "PENDING" : "APPROVED";
+      u.updatedAt = Date.now();
+      saveDB(db, { user: u });
+      renderAdminUsers();
+      setBanner("adminFeedback", "Hali ya akaunti ya " + u.name + " imebadilishwa kuwa " + u.status + ".", "ok");
+    }
+
+    function addUserBalance(userId, kind) {
+      const db = getDB();
+      const u = db.users.find((x) => x.id === userId);
+      if (!u) return;
+      if (kind === "tzs") {
+        const val = parseInt(document.getElementById("addTzs-" + userId).value, 10);
+        if (!val || val <= 0) return setBanner("adminFeedback", "Weka kiasi sahihi cha TZS.", "warn");
+        u.tzsBalance = Number(u.tzsBalance || 0) + val;
+      } else {
+        const val = parseInt(document.getElementById("addCred-" + userId).value, 10);
+        if (!val || val <= 0) return setBanner("adminFeedback", "Weka idadi sahihi ya Credits.", "warn");
+        u.credits = Number(u.credits || 0) + val;
       }
+      u.updatedAt = Date.now();
+      saveDB(db, { user: u });
+      renderAdminUsers();
+      setBanner("adminFeedback", "Salio/Credit imeongezwa kwa " + u.name + ".", "ok");
+    }
 
-      function approveSimInfo(reqId) {
+    function renderAdminRequests() {
+      const db = getDB();
+      const container = document.getElementById("adminRequestsList");
+      if (db.requests.length === 0) {
+        container.innerHTML = "<p style='color:#64748b;'>Hakuna maombi yoyote kwa sasa.</p>";
+        return;
+      }
+      const titles = {
+        SIM_INFO: "SACHI NIDA KWA NAMBA MITANDAO YOTEE (TZS 150)",
+        PHOTO_ONLY: "KUONA PICHA YANGU YA NAMBA YA NIDA (TZS 200)",
+        REG_NUMBERS: "CHEKI NAMBA ZILIZO SAJILIWA KWA NIDA YANGU NAMBA NI ZA YAS (1 Credit)"
+      };
+      container.innerHTML = db.requests.map((r) => {
+        const isPending = r.status === "PENDING";
+        let actionForm = "";
+        if (isPending) {
+          let approveFields = "";
+          if (r.type === "SIM_INFO") {
+            approveFields = `<div class="grid-2" style="margin-top:8px;"><input type="text" id="ansNames-${escapeHtml(r.id)}" placeholder="Majina Matatu" /><input type="text" id="ansNida-${escapeHtml(r.id)}" placeholder="Namba ya NIDA" /><select id="ansNet-${escapeHtml(r.id)}"><option value="Vodacom">Vodacom</option><option value="Yas">Yas (Tigo)</option><option value="Halotel">Halotel</option><option value="Airtel">Airtel</option><option value="TTCL">TTCL</option></select><button type="button" class="success" data-appsim="${escapeHtml(r.id)}">Approve Ombi</button></div>`;
+          } else if (r.type === "PHOTO_ONLY") {
+            approveFields = `<div style="margin-top:8px;"><input type="text" id="ansPhotoNames-${escapeHtml(r.id)}" placeholder="Weka Majina Kamili" style="margin-bottom:8px;" /><input type="file" id="ansFile-${escapeHtml(r.id)}" accept="image/*" style="margin-bottom:8px;" /><button type="button" class="success" data-appphoto="${escapeHtml(r.id)}">Weka Majina & Picha, kisha Approve</button></div>`;
+          } else if (r.type === "REG_NUMBERS") {
+            approveFields = `<div style="margin-top:8px;"><textarea id="ansNums-${escapeHtml(r.id)}" rows="4" placeholder="0712111111..."></textarea><button type="button" class="success" style="margin-top:8px;" data-appreg="${escapeHtml(r.id)}">Approve Ombi</button></div>`;
+          }
+          actionForm = `${approveFields}<div class="reject-box"><input type="text" id="rejReason-${escapeHtml(r.id)}" placeholder="Sababu ya Reject..." /><button type="button" class="danger" style="margin-top:8px;" data-rejreq="${escapeHtml(r.id)}">Reject & Rejesha Salio/Credit</button></div>`;
+        }
+        return `<div class="req-item"><div class="req-header"><div><b>${escapeHtml(titles[r.type] || r.type)}</b> — Mteja: ${escapeHtml(r.userName)} (${escapeHtml(r.userPhone)})</div><span class="badge ${getStatusBadgeClass(r.status)}">${escapeHtml(r.status)}</span></div><div style="font-size:13px;">Alichojaza Mteja: <b>${escapeHtml(r.queryValue)}</b></div>${actionForm}</div>`;
+      }).join("");
+      container.querySelectorAll("[data-appsim]").forEach((btn) => btn.addEventListener("click", () => approveSimInfo(btn.getAttribute("data-appsim"))));
+      container.querySelectorAll("[data-appphoto]").forEach((btn) => btn.addEventListener("click", () => approvePhotoOnly(btn.getAttribute("data-appphoto"))));
+      container.querySelectorAll("[data-appreg]").forEach((btn) => btn.addEventListener("click", () => approveRegNumbers(btn.getAttribute("data-appreg"))));
+      container.querySelectorAll("[data-rejreq]").forEach((btn) => btn.addEventListener("click", () => rejectRequest(btn.getAttribute("data-rejreq"))));
+    }
+
+    function approveSimInfo(reqId) {
+      const db = getDB();
+      const item = db.requests.find((r) => r.id === reqId);
+      if (!item || item.status !== "PENDING") return;
+      const fullNames = document.getElementById("ansNames-" + reqId).value.trim();
+      const nidaNumber = document.getElementById("ansNida-" + reqId).value.trim();
+      const network = document.getElementById("ansNet-" + reqId).value;
+      if (!fullNames || !nidaNumber) return setBanner("adminFeedback", "Jaza majina na NIDA.", "warn");
+      item.status = "APPROVED";
+      item.response = { fullNames, nidaNumber, network };
+      saveDB(db, { request: item });
+      renderAdminRequests();
+      setBanner("adminFeedback", "Ombi limeidhinishwa.", "ok");
+    }
+
+    function approvePhotoOnly(reqId) {
+      const fullNames = document.getElementById("ansPhotoNames-" + reqId).value.trim();
+      const fileInput = document.getElementById("ansFile-" + reqId);
+      if (!fullNames || !fileInput.files || !fileInput.files[0]) return setBanner("adminFeedback", "Weka majina na picha.", "warn");
+      const reader = new FileReader();
+      reader.onload = function (evt) {
         const db = getDB();
         const item = db.requests.find((r) => r.id === reqId);
         if (!item || item.status !== "PENDING") return;
-        const fullNames = document.getElementById("ansNames-" + reqId).value.trim();
-        const nidaNumber = document.getElementById("ansNida-" + reqId).value.trim();
-        const network = document.getElementById("ansNet-" + reqId).value;
-
-        if (!fullNames || !nidaNumber) {
-          setBanner("adminFeedback", "Jaza majina matatu na namba ya NIDA.", "warn");
-          return;
-        }
-
         item.status = "APPROVED";
-        item.response = { fullNames, nidaNumber, network };
+        item.response = { fullNames, photoData: evt.target.result };
         saveDB(db, { request: item });
         renderAdminRequests();
-        setBanner("adminFeedback", "Ombi limeidhinishwa. Salio lililokatwa mwanzo limebaki vile vile.", "ok");
+        setBanner("adminFeedback", "Majina na picha vimewekwa na ku-approved.", "ok");
+      };
+      reader.readAsDataURL(fileInput.files[0]);
+    }
+
+    function approveRegNumbers(reqId) {
+      const db = getDB();
+      const item = db.requests.find((r) => r.id === reqId);
+      if (!item || item.status !== "PENDING") return;
+      const numbersList = document.getElementById("ansNums-" + reqId).value.trim();
+      if (!numbersList) return setBanner("adminFeedback", "Weka namba za Yas.", "warn");
+      item.status = "APPROVED";
+      item.response = { numbersList };
+      saveDB(db, { request: item });
+      renderAdminRequests();
+      setBanner("adminFeedback", "Namba zimewekwa na ombi limeidhinishwa.", "ok");
+    }
+
+    function rejectRequest(reqId) {
+      const db = getDB();
+      const item = db.requests.find((r) => r.id === reqId);
+      if (!item || item.status !== "PENDING") return;
+      const reason = document.getElementById("rejReason-" + reqId).value.trim();
+      if (!reason) return setBanner("adminFeedback", "Andika sababu ya reject.", "warn");
+      const user = db.users.find((u) => u.id === item.userId);
+      if (user && !item.refunded) {
+        if (Number(item.chargedCredits || 0) > 0) user.credits = Number(user.credits || 0) + Number(item.chargedCredits);
+        if (Number(item.chargedTzs || 0) > 0) user.tzsBalance = Number(user.tzsBalance || 0) + Number(item.chargedTzs);
+        user.updatedAt = Date.now();
+        item.refunded = true;
       }
+      item.status = "REJECTED";
+      item.rejectReason = reason;
+      saveDB(db, { user, request: item });
+      renderAdminRequests();
+      renderAdminUsers();
+      setBanner("adminFeedback", "Ombi limekataliwa na salio/credit imerejeshwa.", "ok");
+    }
 
-      function approvePhotoOnly(reqId) {
-        const fullNames = document.getElementById("ansPhotoNames-" + reqId).value.trim();
-        const fileInput = document.getElementById("ansFile-" + reqId);
+    function bindEvents() {
+      attachNumericGuards();
+      document.getElementById("tabLoginBtn").addEventListener("click", () => switchAuthTab("login"));
+      document.getElementById("tabRegBtn").addEventListener("click", () => switchAuthTab("register"));
+      document.getElementById("loginForm").addEventListener("submit", handleLogin);
+      document.getElementById("registerForm").addEventListener("submit", handleRegister);
+      document.getElementById("logoutBtn").addEventListener("click", logout);
 
-        if (!fullNames) {
-          setBanner("adminFeedback", "Weka majina ya mteja kwanza.", "warn");
-          return;
-        }
-        if (!fileInput.files || !fileInput.files[0]) {
-          setBanner("adminFeedback", "Chagua picha ya kitambulisho kwanza.", "warn");
-          return;
-        }
-
-        const reader = new FileReader();
-        reader.onload = function (evt) {
-          const db = getDB();
-          const item = db.requests.find((r) => r.id === reqId);
-          if (!item || item.status !== "PENDING") return;
-
-          item.status = "APPROVED";
-          item.response = { fullNames, photoData: evt.target.result };
-          saveDB(db, { request: item });
-          renderAdminRequests();
-          setBanner("adminFeedback", "Majina na picha vimewekwa, ombi limeidhinishwa. Salio lililokatwa mwanzo limebaki vile vile.", "ok");
-        };
-        reader.readAsDataURL(fileInput.files[0]);
-      }
-
-      function approveRegNumbers(reqId) {
-        const db = getDB();
-        const item = db.requests.find((r) => r.id === reqId);
-        if (!item || item.status !== "PENDING") return;
-        const numbersList = document.getElementById("ansNums-" + reqId).value.trim();
-
-        if (!numbersList) {
-          setBanner("adminFeedback", "Weka namba zilizosajiliwa kwanza.", "warn");
-          return;
-        }
-
-        item.status = "APPROVED";
-        item.response = { numbersList };
-        saveDB(db, { request: item });
-        renderAdminRequests();
-        setBanner("adminFeedback", "Namba zimewekwa, ombi limeidhinishwa. Credit iliyokatwa mwanzo imebaki vile vile.", "ok");
-      }
-
-      function rejectRequest(reqId) {
-        const db = getDB();
-        const item = db.requests.find((r) => r.id === reqId);
-        if (!item || item.status !== "PENDING") return;
-
-        const reason = document.getElementById("rejReason-" + reqId).value.trim();
-        if (!reason) {
-          setBanner("adminFeedback", "Andika sababu ya ku-reject ombi (mfano taarifa zimekosewa au net haiko sawa).", "warn");
-          return;
-        }
-
-        const user = db.users.find((u) => u.id === item.userId);
-        if (user && !item.refunded) {
-          if (Number(item.chargedCredits || 0) > 0) {
-            user.credits = Number(user.credits || 0) + Number(item.chargedCredits);
-          }
-          if (Number(item.chargedTzs || 0) > 0) {
-            user.tzsBalance = Number(user.tzsBalance || 0) + Number(item.chargedTzs);
-          }
-          item.refunded = true;
-        }
-
-        item.status = "REJECTED";
-        item.rejectReason = reason;
-        saveDB(db, { user, request: item });
-        renderAdminRequests();
+      document.getElementById("admRefreshBtn").addEventListener("click", async () => {
+        try {
+          const [usersSnap, reqsSnap] = await Promise.all([getDocs(usersCol), getDocs(requestsCol)]);
+          const uList = [];
+          usersSnap.forEach((d) => { if (d.exists()) uList.push({ id: d.id, ...d.data() }); });
+          const rList = [];
+          reqsSnap.forEach((d) => { if (d.exists()) rList.push({ id: d.id, ...d.data() }); });
+          appState = normalizeDB({
+            users: mergeUsersList(uList, appState.users),
+            requests: mergeRequestsList(rList, appState.requests)
+          }, appState);
+          writeLocalCache(appState);
+        } catch (err) {}
+        updateAdminCounts();
         renderAdminUsers();
-        setBanner("adminFeedback", "Ombi limekataliwa (REJECTED) na salio/credit ya mteja imerejeshwa.", "ok");
+        renderAdminRequests();
+        setBanner("adminFeedback", "Orodha imesasishwa bila kufuta rekodi zilizopo.", "ok");
+      });
+
+      document.querySelectorAll("[data-usertab]").forEach((btn) => btn.addEventListener("click", () => openUserTab(btn.getAttribute("data-usertab"))));
+      document.querySelectorAll("[data-filter]").forEach((btn) => btn.addEventListener("click", () => setHistoryFilter(btn.getAttribute("data-filter"))));
+      document.querySelectorAll("[data-admintab]").forEach((btn) => btn.addEventListener("click", () => openAdminTab(btn.getAttribute("data-admintab"))));
+
+      document.getElementById("formSimInfo").addEventListener("submit", (e) => submitServiceRequest(e, "SIM_INFO"));
+      document.getElementById("formPhotoOnly").addEventListener("submit", (e) => submitServiceRequest(e, "PHOTO_ONLY"));
+      document.getElementById("formRegNumbers").addEventListener("submit", (e) => submitServiceRequest(e, "REG_NUMBERS"));
+      document.getElementById("btnBuyCredits").addEventListener("click", () => requestTopup("Credits"));
+      document.getElementById("btnBuyTzs").addEventListener("click", () => requestTopup("Salio TZS"));
+
+      window.addEventListener("storage", (ev) => {
+        if (ev.key === DB_KEY && currentUserId) {
+          loadPersistedDB();
+          renderApp();
+        }
+      });
+    }
+
+    async function initFirestoreSync() {
+      const base = createDefaultDB();
+      await syncUserToFirestore(base.users[0]);
+
+      try {
+        const [usersSnap, reqsSnap] = await Promise.all([getDocs(usersCol), getDocs(requestsCol)]);
+        const cloudUsers = [];
+        usersSnap.forEach((d) => { if (d.exists()) cloudUsers.push({ id: d.id, ...d.data() }); });
+        const cloudReqs = [];
+        reqsSnap.forEach((d) => { if (d.exists()) cloudReqs.push({ id: d.id, ...d.data() }); });
+
+        appState = normalizeDB({
+          users: mergeUsersList(cloudUsers, appState.users),
+          requests: mergeRequestsList(cloudReqs, appState.requests)
+        }, appState);
+        writeLocalCache(appState);
+        renderApp();
+
+        if (cloudUsers.length === 0 && appState.users.length > 0) {
+          saveDB(appState, { syncAllUsers: true });
+        }
+        if (cloudReqs.length === 0 && appState.requests.length > 0) {
+          saveDB(appState, { syncAllRequests: true });
+        }
+      } catch (err) {
+        console.error("Firestore init error:", err);
       }
 
-      function bindEvents() {
-        attachNumericGuards();
-        document.getElementById("tabLoginBtn").addEventListener("click", () => switchAuthTab("login"));
-        document.getElementById("tabRegBtn").addEventListener("click", () => switchAuthTab("register"));
-        document.getElementById("loginForm").addEventListener("submit", handleLogin);
-        document.getElementById("registerForm").addEventListener("submit", handleRegister);
-        document.getElementById("logoutBtn").addEventListener("click", logout);
+      onSnapshot(usersCol, (snap) => {
+        const list = [];
+        snap.forEach((d) => { if (d.exists()) list.push({ id: d.id, ...d.data() }); });
+        if (list.length > 0) {
+          appState = normalizeDB({
+            users: mergeUsersList(list, appState.users),
+            requests: appState.requests
+          }, appState);
+          writeLocalCache(appState);
+          renderApp();
+        }
+      });
 
-        document.getElementById("admRefreshBtn").addEventListener("click", async () => {
-          try {
-            const [usersSnap, reqsSnap] = await Promise.all([getDocs(usersCol), getDocs(requestsCol)]);
-            const uList = [];
-            usersSnap.forEach((d) => { if (d.exists()) uList.push({ id: d.id, ...d.data() }); });
-            const rList = [];
-            reqsSnap.forEach((d) => { if (d.exists()) rList.push({ id: d.id, ...d.data() }); });
-            rList.sort((a, b) => String(b.id || "").localeCompare(String(a.id || "")));
-            const nextState = normalizeDB({
-              users: uList.length > 0 ? uList : appState.users,
-              requests: rList
-            });
-            appState = nextState;
-            memoryDB = nextState;
-            writeLocalCache(nextState);
-          } catch (err) {
-            // Keep current state
-          }
-          updateAdminCounts();
-          renderAdminUsers();
-          renderAdminRequests();
-          setBanner("adminFeedback", "Orodha ya wateja na maombi imesasishwa kutoka Firestore.", "ok");
-        });
+      onSnapshot(requestsCol, (snap) => {
+        const list = [];
+        snap.forEach((d) => { if (d.exists()) list.push({ id: d.id, ...d.data() }); });
+        if (list.length > 0 || appState.requests.length > 0) {
+          appState = normalizeDB({
+            users: appState.users,
+            requests: mergeRequestsList(list, appState.requests)
+          }, appState);
+          writeLocalCache(appState);
+          renderApp();
+        }
+      });
+    }
 
-        document.querySelectorAll("[data-usertab]").forEach((btn) => {
-          btn.addEventListener("click", () => openUserTab(btn.getAttribute("data-usertab")));
-        });
-
-        document.querySelectorAll("[data-filter]").forEach((btn) => {
-          btn.addEventListener("click", () => setHistoryFilter(btn.getAttribute("data-filter")));
-        });
-
-        document.querySelectorAll("[data-admintab]").forEach((btn) => {
-          btn.addEventListener("click", () => openAdminTab(btn.getAttribute("data-admintab")));
-        });
-
-        document.getElementById("formSimInfo").addEventListener("submit", (e) => submitServiceRequest(e, "SIM_INFO"));
-        document.getElementById("formPhotoOnly").addEventListener("submit", (e) => submitServiceRequest(e, "PHOTO_ONLY"));
-        document.getElementById("formRegNumbers").addEventListener("submit", (e) => submitServiceRequest(e, "REG_NUMBERS"));
-
-        document.getElementById("btnBuyCredits").addEventListener("click", () => requestTopup("Credits"));
-        document.getElementById("btnBuyTzs").addEventListener("click", () => requestTopup("Salio TZS"));
-
-        window.addEventListener("storage", (ev) => {
-          if (ev.key === DB_KEY && currentUserId) {
-            loadPersistedDB();
-            renderApp();
-          }
-        });
-      }
-
-      loadPersistedDB();
-      writeLocalCache(appState);
-      bindEvents();
-      renderApp();
-      initFirestoreSync();
-    })();
+    loadPersistedDB();
+    writeLocalCache(appState);
+    bindEvents();
+    renderApp();
+    initFirestoreSync();
   </script>
 </body>
 </html>
