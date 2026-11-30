@@ -1,1429 +1,1512 @@
 <!DOCTYPE html>
 <html lang="sw">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>JOMBAY ENTERPRISES - Mfumo wa Uwakala</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-        body { font-family: 'Inter', sans-serif; }
-        @media print {
-            body * { visibility: hidden; }
-            #printableArea, #printableArea * { visibility: visible; }
-            #printableArea { position: absolute; left: 0; top: 0; width: 100%; }
-            .no-print { display: none !important; }
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MR OG ONLINE - Portal ya Huduma</title>
+  <style>
+    * { box-sizing: border-box; font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif; }
+    body { margin: 0; background: #0f172a; color: #1e293b; min-height: 100vh; }
+    .container { max-width: 980px; margin: 0 auto; padding: 16px; }
+    .card { background: #fff; border-radius: 14px; padding: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); margin-bottom: 16px; }
+    h1, h2, h3 { margin-top: 0; color: #0f172a; }
+    .brand-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; background: #1e293b; color: #fff; padding: 16px 20px; border-radius: 14px; margin-bottom: 16px; }
+    .brand-header h1 { color: #fff; font-size: 20px; margin: 0; }
+    .badge { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; display: inline-block; }
+    .badge-pending { background: #fef3c7; color: #b45309; }
+    .badge-approved { background: #dcfce7; color: #15803d; }
+    .badge-rejected { background: #fee2e2; color: #b91c1c; }
+    .badge-admin { background: #dbeafe; color: #1d4ed8; }
+    .price-banner { background: #0f172a; color: #f8fafc; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; font-size: 13px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .price-tag { background: #2563eb; color: #fff; padding: 4px 10px; border-radius: 6px; font-size: 13px; }
+    .form-group { margin-bottom: 12px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; color: #334155; }
+    input, select, textarea { width: 100%; padding: 11px 12px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: #fff; color: #0f172a; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: #2563eb; }
+    button { background: #2563eb; color: #fff; border: none; padding: 11px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 14px; touch-action: manipulation; }
+    button:hover { background: #1d4ed8; }
+    button.secondary { background: #475569; }
+    button.success { background: #16a34a; }
+    button.danger { background: #dc2626; }
+    button.sm { padding: 6px 10px; font-size: 12px; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .tab-btn { background: #e2e8f0; color: #1e293b; }
+    .tab-btn.active { background: #2563eb; color: #fff; }
+    .wallet-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .wallet-box { background: #f8fafc; border: 1px solid #e2e8f0; padding: 14px; border-radius: 10px; }
+    .wallet-box small { color: #64748b; display: block; font-size: 12px; }
+    .wallet-box strong { font-size: 19px; color: #0f172a; }
+    .alert { padding: 12px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 14px; }
+    .alert-warn { background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; }
+    .alert-info { background: #eff6ff; border: 1px solid #93c5fd; color: #1e40af; }
+    .alert-reject { background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; }
+    .alert-ok { background: #f0fdf4; border: 1px solid #86efac; color: #166534; }
+    .hidden { display: none; }
+    .req-item { border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; margin-bottom: 12px; background: #f8fafc; }
+    .req-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px; }
+    .preview-img { max-width: 100%; max-height: 260px; border-radius: 8px; border: 1px solid #cbd5e1; margin-top: 8px; display: block; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .number-list { background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px; margin-top: 6px; white-space: pre-line; font-weight: 600; }
+    .choice-card { border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 14px; background: #f8fafc; }
+    .action-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .btn-download { display: inline-block; background: #16a34a; color: #fff; text-decoration: none; padding: 7px 12px; border-radius: 7px; font-size: 12px; font-weight: 700; }
+    .btn-wa { display: inline-block; background: #16a34a; color: #fff; text-decoration: none; padding: 8px 13px; border-radius: 8px; font-size: 13px; font-weight: 700; margin-top: 8px; }
+    .btn-wa:hover { background: #15803d; }
+    .reject-box { margin-top: 12px; padding-top: 12px; border-top: 1px dashed #cbd5e1; }
+    .fix-panel { background: #fff; border: 1.5px solid #2563eb; border-radius: 10px; padding: 12px; margin-top: 10px; }
+  </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen">
-
-    <div class="max-w-4xl mx-auto pb-12">
-
-        <!-- HEADER -->
-        <header class="bg-blue-900 text-white p-4 shadow-md sticky top-0 z-40 flex justify-between items-center no-print">
-            <div class="flex items-center gap-3">
-                <button type="button" id="globalBackBtn" onclick="goBackHome()" class="hidden bg-blue-800 hover:bg-blue-700 text-white px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1">
-                    ← Rudi Nyuma
-                </button>
-                <div>
-                    <h1 class="font-bold text-xl text-yellow-400">JOMBAY ENTERPRISES</h1>
-                    <p class="text-xs text-blue-200">Mfumo wa Usimamizi wa Uwakala</p>
-                </div>
-            </div>
-            <div class="flex items-center gap-3">
-                <a href="https://wa.me/255699230406?text=Habari%20IT%20msaidizi,%20nahitaji%20msaada%20kwenye%20mfumo%20wa%20uwakala." target="_blank" class="bg-green-600 hover:bg-green-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 shadow">
-                    💬 Wasiliana na IT (WhatsApp)
-                </a>
-                <div id="userInfoHeader" class="hidden text-right">
-                    <span id="userBadge" class="bg-blue-800 text-yellow-300 text-xs px-2 py-1 rounded font-semibold block"></span>
-                    <button type="button" onclick="logout()" class="text-xs text-red-300 underline mt-1">Ondoka</button>
-                </div>
-            </div>
-        </header>
-
-        <main class="p-4 space-y-6">
-
-            <!-- STATUS BANNER -->
-            <div id="syncStatusBar" class="hidden max-w-4xl mx-auto text-xs px-3 py-2 rounded-lg bg-blue-50 border border-blue-200 text-blue-900 flex justify-between items-center no-print">
-                <span id="syncStatusText">Mfumo uko tayari — kumbukumbu zinahifadhiwa salama</span>
-                <button type="button" onclick="syncAllFromSheet(true)" class="underline font-bold text-blue-800">Sasisha Data</button>
-            </div>
-
-            <!-- FAIDA NA FAQ -->
-            <div id="landingInfoSection" class="max-w-md mx-auto space-y-4 no-print">
-                <details class="bg-blue-900 text-white rounded-xl shadow-md border border-blue-800 overflow-hidden">
-                    <summary class="p-4 font-bold text-sm text-yellow-300 cursor-pointer flex justify-between items-center bg-blue-900 hover:bg-blue-800">
-                        <span>🌟 Faida za WakalaSmartRekodi (JOMBAY ENTERPRISES)</span>
-                        <span class="text-xs bg-blue-800 px-2 py-1 rounded text-white">Bonyeza kuona</span>
-                    </summary>
-                    <div class="p-4 bg-blue-950 text-xs space-y-2 border-t border-blue-800">
-                        <p><b>• Uhifadhi Salama:</b> Taarifa zako za asubuhi, jioni na miamala zinahifadhiwa kwa usalama na hazipotei.</p>
-                        <p><b>• Auto-Commission:</b> Mfumo unakokotoa asilimia (%) za kamisheni za kutuma na kutoa kwa kila mtandao kiotomatiki.</p>
-                        <p><b>• Uchambuzi wa Salio:</b> Mfumo unakupa taarifa ya haraka kama mtaji umepungua au kuongezeka.</p>
-                        <p><b>• Urahisi wa Ku-print:</b> Tazama kumbukumbu za leo au za nyuma na uchapishe ripoti ya siku kwa urahisi.</p>
-                    </div>
-                </details>
-            </div>
-
-            <!-- 1. LOGIN -->
-            <div id="loginCard" class="max-w-md mx-auto bg-white rounded-xl shadow-md p-6 border">
-                <h2 class="text-2xl font-bold text-slate-800 text-center mb-4">Ingia Kwenye Akaunti</h2>
-                <div class="space-y-4">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Username</label>
-                        <input type="text" id="loginUsername" class="w-full border rounded-lg p-2.5 text-sm outline-none" placeholder="Username">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
-                        <input type="password" id="loginPassword" class="w-full border rounded-lg p-2.5 text-sm outline-none" placeholder="Password">
-                    </div>
-                    <button type="button" id="loginBtn" onclick="handleLogin()" class="w-full bg-blue-900 hover:bg-blue-800 text-white font-semibold py-2.5 rounded-lg">Ingia (Login)</button>
-
-                    <div class="flex justify-between items-center pt-2 text-xs">
-                        <button type="button" id="openRegisterBtn" onclick="showRegisterForm()" class="font-bold text-blue-900 underline">Sajili Akaunti Mpya</button>
-                        <button type="button" id="openForgotBtn" onclick="showForgotPasswordForm()" class="font-bold text-red-600 underline">Umesahau Password?</button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 2. FORGOT PASSWORD -->
-            <div id="forgotPasswordCard" class="hidden max-w-md mx-auto bg-white rounded-xl shadow-md p-6 border">
-                <div class="flex justify-between items-center mb-4">
-                    <h2 class="text-xl font-bold text-slate-800">Badili Password Yako</h2>
-                    <button type="button" onclick="showLoginForm()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-1 rounded text-xs font-semibold">← Rudi Login</button>
-                </div>
-                <div class="space-y-4">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Weka Username Yako</label>
-                        <input type="text" id="forgotUsername" class="w-full border rounded-lg p-2.5 text-sm outline-none" placeholder="Username">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Weka Namba ya Simu Uliyojisajili nayo</label>
-                        <input type="tel" id="forgotPhone" class="w-full border rounded-lg p-2.5 text-sm outline-none" placeholder="07XXXXXXXX">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Password Mpya</label>
-                        <input type="password" id="forgotNewPassword" class="w-full border rounded-lg p-2.5 text-sm outline-none" placeholder="Password mpya">
-                    </div>
-                    <button type="button" id="resetPassBtn" onclick="handleResetPassword()" class="w-full bg-blue-900 hover:bg-blue-800 text-white font-bold py-2.5 rounded-lg">Thibitisha na Badili Password</button>
-                </div>
-            </div>
-
-            <!-- 3. REGISTER -->
-            <div id="registerCard" class="hidden max-w-md mx-auto bg-white rounded-xl shadow-md p-6 border">
-                <div class="flex justify-between items-center mb-4">
-                    <h2 class="text-2xl font-bold text-slate-800">Usajili wa Wakala</h2>
-                    <button type="button" onclick="showLoginForm()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-1 rounded text-xs font-semibold">← Rudi Kwenye Login</button>
-                </div>
-                <div class="space-y-4">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Username</label>
-                        <input type="text" id="regUsername" class="w-full border rounded-lg p-2.5 text-sm outline-none" placeholder="Weka username yako">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Email</label>
-                        <input type="email" id="regEmail" class="w-full border rounded-lg p-2.5 text-sm outline-none" placeholder="Weka barua pepe">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Namba ya Simu</label>
-                        <input type="tel" id="regPhone" class="w-full border rounded-lg p-2.5 text-sm outline-none" placeholder="07XXXXXXXX">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Aina ya Akaunti</label>
-                        <select id="regAccountType" class="w-full border rounded-lg p-2.5 text-sm bg-white font-semibold text-blue-900">
-                            <option value="regular">Wakala wa Kawaida (Regular)</option>
-                            <option value="super">Wakala Mkuu (Super Agent)</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
-                        <input type="password" id="regPassword" class="w-full border rounded-lg p-2.5 text-sm outline-none" placeholder="Neno la siri">
-                    </div>
-                    <button type="button" id="registerBtn" onclick="handleRegisterSubmit()" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 rounded-lg">Kamilisha Usajili</button>
-                    <div class="text-center pt-2">
-                        <button type="button" onclick="showLoginForm()" class="text-xs text-slate-500 underline">Unayo akaunti? Ingia</button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 4. DASHBOARD -->
-            <div id="dashboardSection" class="hidden space-y-6">
-
-                <!-- MAIN TABS -->
-                <div class="flex flex-wrap justify-between items-center bg-white rounded-t-lg px-2 pt-2 border-b shadow-sm no-print">
-                    <div class="flex flex-wrap gap-2">
-                        <button type="button" id="mainTabNew" onclick="switchMainTab('new')" class="px-4 py-2 text-sm font-semibold text-blue-900 border-b-2 border-blue-900">Shughuli za Siku</button>
-                        <button type="button" id="mainTabHistory" onclick="switchMainTab('history')" class="px-4 py-2 text-sm font-semibold text-slate-500">Kumbukumbu Zote</button>
-                        <button type="button" id="mainTabAdmin" onclick="switchMainTab('admin')" class="hidden px-4 py-2 text-sm font-semibold text-amber-600">Admin Panel</button>
-                    </div>
-                </div>
-
-                <!-- VIEW NEW -->
-                <div id="viewNew" class="space-y-6">
-                    <div class="bg-white p-4 rounded-xl shadow-sm border grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-500 mb-1">Tarehe</label>
-                            <input type="date" id="entryDate" onchange="autoSelectDayOfWeek()" class="w-full border rounded-lg p-2 text-sm font-semibold outline-none">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-500 mb-1">Siku ya Juma</label>
-                            <select id="entryDayOfWeek" class="w-full border rounded-lg p-2 text-sm font-semibold bg-white outline-none">
-                                <option value="Jumatatu">Jumatatu</option>
-                                <option value="Jumanne">Jumanne</option>
-                                <option value="Jumatano">Jumatano</option>
-                                <option value="Alhamisi">Alhamisi</option>
-                                <option value="Ijumaa">Ijumaa</option>
-                                <option value="Jumamosi">Jumamosi</option>
-                                <option value="Jumapili">Jumapili</option>
-                            </select>
-                        </div>
-                        <div class="text-right">
-                            <span class="text-xs text-slate-500 block">Akaunti:</span>
-                            <span id="activeUserLabel" class="font-bold text-blue-900"></span>
-                        </div>
-                    </div>
-
-                    <!-- 3 SUB TABS -->
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-2 bg-slate-200 p-1.5 rounded-xl no-print">
-                        <button type="button" id="subTab1" onclick="switchSubTab(1)" class="py-2.5 px-3 rounded-lg font-bold text-xs bg-blue-900 text-white shadow">1. Mtaji wa Asubuhi</button>
-                        <button type="button" id="subTab2" onclick="switchSubTab(2)" class="py-2.5 px-3 rounded-lg font-bold text-xs bg-white text-slate-600 shadow">2. Funga Hesabu Jioni</button>
-                        <button type="button" id="subTab3" onclick="switchSubTab(3)" class="py-2.5 px-3 rounded-lg font-bold text-xs bg-white text-slate-600 shadow">3. Miamala (Tuma & Toa Auto)</button>
-                    </div>
-
-                    <!-- SEHEMU YA 1: MTAJI WA ASUBUHI -->
-                    <div id="section1" class="space-y-6">
-                        <div class="bg-white rounded-xl shadow-sm border p-4">
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">Cash Taslimu (Asubuhi)</label>
-                            <input type="number" id="cashMorning" oninput="refreshMorningTotalPreview()" placeholder="0" class="w-full border rounded-lg p-2.5 text-sm font-bold outline-none">
-                        </div>
-                        <div id="morningFloatContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
-                        <div class="bg-blue-900 text-white rounded-xl p-4 flex justify-between items-center shadow-sm">
-                            <div>
-                                <div class="text-xs text-blue-200">Jumla Kuu ya Mtaji wa Asubuhi (Cash + Mitandao)</div>
-                                <div class="text-[11px] text-yellow-300">Inajumuisha mitandao yote iliyoingizwa asubuhi</div>
-                            </div>
-                            <div id="morningTotalDisplay" class="text-lg font-bold text-yellow-300">0 TSH</div>
-                        </div>
-                        <button type="button" id="saveMorningBtn" onclick="saveMorningEntry()" class="w-full bg-blue-900 hover:bg-blue-800 text-white font-bold py-3.5 rounded-lg">Hifadhi Mtaji wa Asubuhi</button>
-                    </div>
-
-                    <!-- SEHEMU YA 2: FUNGA HESABU JIONI -->
-                    <div id="section2" class="hidden space-y-6">
-                        <div class="bg-white rounded-xl shadow-md border p-5 space-y-4">
-                            <div class="bg-indigo-900 text-white p-3 rounded-lg font-bold text-sm">Funga Hesabu za Jioni (Cash & Float Zilizobaki)</div>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-600 mb-1">Cash ya Usiku Mkononi (TSH)</label>
-                                <input type="number" id="cashNight" oninput="refreshEveningLivePreview()" placeholder="0" class="w-full border rounded-lg p-2.5 text-sm font-bold">
-                            </div>
-                            <div id="eveningFloatContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2"></div>
-                            <div class="bg-indigo-950 text-white rounded-xl p-4 flex justify-between items-center">
-                                <div>
-                                    <div class="text-xs text-indigo-200">Jumla Kuu ya Hesabu ya Jioni (Cash + Mitandao)</div>
-                                    <div class="text-[11px] text-yellow-300">Inalinganishwa moja kwa moja na Total ya Asubuhi</div>
-                                </div>
-                                <div id="eveningTotalDisplay" class="text-lg font-bold text-yellow-300">0 TSH</div>
-                            </div>
-                            <div id="eveningVarianceBox" class="hidden p-3.5 rounded-xl border text-xs font-semibold space-y-1"></div>
-                        </div>
-                        <button type="button" id="saveEveningBtn" onclick="saveEveningEntry()" class="w-full bg-yellow-400 hover:bg-yellow-500 text-blue-950 font-bold py-3.5 rounded-lg text-base">Kamilisha na Hifadhi Funga Siku</button>
-                    </div>
-
-                    <!-- SEHEMU YA 3: MIAMALA -->
-                    <div id="section3" class="hidden space-y-6">
-                        <div class="bg-white rounded-xl shadow-md border-2 border-blue-900 p-5 space-y-4">
-                            <div class="bg-blue-900 text-white p-3 rounded-lg font-bold text-sm flex justify-between items-center">
-                                <span>Miamala Unazotuma na Kutoa (Auto Commission)</span>
-                                <span class="bg-green-600 text-white px-2.5 py-1 rounded text-xs">Total Commission: <b id="totalCommissionBadge">0 TSH</b></span>
-                            </div>
-
-                            <div class="bg-green-50 border border-green-300 rounded-xl p-3.5 flex justify-between items-center">
-                                <div>
-                                    <div class="text-xs font-bold text-green-900">Jumla ya Kamisheni (Total Commission)</div>
-                                    <div class="text-[11px] text-green-700">Jumla ya kamisheni zote za miamala ya siku iliyochaguliwa</div>
-                                </div>
-                                <div id="totalCommissionDisplay" class="text-base font-extrabold text-green-800">0 TSH</div>
-                            </div>
-
-                            <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Mtandao</label>
-                                    <select id="txNetworkSelect" onchange="updateCommissionPreview()" class="w-full border rounded-lg p-2.5 text-sm bg-white font-semibold text-blue-900"></select>
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Aina ya Muamala</label>
-                                    <select id="txTypeSelect" onchange="updateCommissionPreview()" class="w-full border rounded-lg p-2.5 text-sm bg-white font-semibold">
-                                        <option value="withdraw">Kutoa (Withdraw)</option>
-                                        <option value="send">Kutuma (Send)</option>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Kiasi cha Pesa (TSH)</label>
-                                    <input type="number" id="txAmountInput" oninput="updateCommissionPreview()" placeholder="0" class="w-full border rounded-lg p-2.5 text-sm font-bold">
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Kamisheni (Auto %)</label>
-                                    <input type="number" id="txCommissionInput" placeholder="0" class="w-full border border-green-300 bg-green-50 rounded-lg p-2.5 text-sm font-bold text-green-800">
-                                </div>
-                            </div>
-                            <button type="button" id="addTxBtn" onclick="addTransactionItem()" class="w-full bg-blue-900 hover:bg-blue-800 text-white font-bold py-2.5 rounded-lg text-sm">Ongeza na Hifadhi Muamala</button>
-                            <div id="transactionsListContainer" class="p-3 divide-y border rounded-lg">
-                                <p class="text-xs text-slate-400 text-center py-2">Hakuna muamala bado.</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- VIEW HISTORY -->
-                <div id="viewHistory" class="hidden space-y-4">
-                    <div class="bg-white p-4 rounded-xl border space-y-3 no-print">
-                        <div class="flex flex-wrap justify-between items-center gap-2">
-                            <h3 id="historyHeadingTitle" class="font-bold text-slate-800">Kumbukumbu Zote Zisizofutika</h3>
-                            <div class="flex flex-wrap gap-2">
-                                <button type="button" id="filterTodayBtn" onclick="setHistoryFilter('today')" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-3 py-1.5 rounded text-xs font-bold">Kumbukumbu za Leo</button>
-                                <button type="button" id="filterAllBtn" onclick="setHistoryFilter('all')" class="bg-blue-900 text-white px-3 py-1.5 rounded text-xs font-bold">Kumbukumbu Zote</button>
-                                <button type="button" onclick="syncAllFromSheet(true)" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-3 py-1.5 rounded text-xs font-semibold">Refresh</button>
-                                <button type="button" onclick="switchMainTab('new')" class="bg-blue-900 text-white px-3 py-1.5 rounded text-xs font-semibold">← Rudi Shughuli za Siku</button>
-                            </div>
-                        </div>
-                        <p id="historyFilterHint" class="text-xs text-slate-500">Bonyeza kumbukumbu yoyote kuona Statement kamili ya kila mtandao, Total Commission na Total ya Asubuhi na Jioni.</p>
-                    </div>
-                    <div id="historyContainer" class="space-y-3">
-                        <p class="text-xs text-slate-500 text-center py-4">Bado hakuna kumbukumbu zilizohifadhiwa.</p>
-                    </div>
-                </div>
-
-                <!-- VIEW ADMIN -->
-                <div id="viewAdmin" class="hidden space-y-6">
-                    <div class="bg-amber-50 border p-4 rounded-xl font-bold text-amber-900 flex justify-between items-center">
-                        <span>Admin Panel - Fufua Akaunti, Futa Kumbukumbu & Orodha ya Watumiaji</span>
-                        <button type="button" onclick="switchMainTab('new')" class="bg-slate-200 text-slate-800 px-3 py-1 rounded text-xs font-semibold">← Rudi Nyumbani</button>
-                    </div>
-
-                    <div class="bg-white rounded-xl border p-4 space-y-3">
-                        <div>
-                            <h4 class="font-bold text-sm text-slate-800">Usimamizi wa Akaunti (Fufua Akaunti Iliyokufa / Kuzimwa)</h4>
-                            <p class="text-xs text-slate-500">Akaunti ikifufuliwa, mtumiaji anaingia kama kawaida na anakuta kumbukumbu zake zote za zamani zikiwa salama.</p>
-                        </div>
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-left text-xs">
-                                <thead>
-                                    <tr class="bg-slate-100">
-                                        <th class="p-2.5">Username</th>
-                                        <th class="p-2.5">Aina</th>
-                                        <th class="p-2.5">Simu</th>
-                                        <th class="p-2.5">Kumbukumbu</th>
-                                        <th class="p-2.5">Hali (Status)</th>
-                                        <th class="p-2.5 text-right">Hatua</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="adminAccountsManagementBody"></tbody>
-                            </table>
-                        </div>
-                    </div>
-
-                    <div class="bg-white rounded-xl border p-4 space-y-4">
-                        <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-3">
-                            <div>
-                                <h4 class="font-bold text-sm text-slate-800">Futa Kumbukumbu ya User</h4>
-                                <p class="text-xs text-slate-500">Chagua user na ubonyeze <b>Futa</b> kwenye kumbukumbu iliyowekwa kwa makosa.</p>
-                            </div>
-                            <div class="flex flex-wrap gap-2 items-center">
-                                <select id="adminUserFilterSelect" onchange="renderAdminEntriesList()" class="border rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-white outline-none">
-                                    <option value="ALL">Watumiaji Wote (All Users)</option>
-                                </select>
-                                <input type="text" id="adminSearchInput" oninput="renderAdminEntriesList()" placeholder="Tafuta user au tarehe..." class="border rounded-lg px-2.5 py-1.5 text-xs outline-none">
-                            </div>
-                        </div>
-                        <div id="adminEntriesContainer" class="space-y-2.5">
-                            <p class="text-xs text-slate-500 text-center py-4">Hakuna kumbukumbu za kuonyesha.</p>
-                        </div>
-                    </div>
-
-                    <div class="bg-white rounded-xl border overflow-x-auto">
-                        <table class="w-full text-left text-sm">
-                            <thead>
-                                <tr class="bg-slate-100 text-xs">
-                                    <th class="p-3">Username</th>
-                                    <th class="p-3">Aina ya Akaunti</th>
-                                    <th class="p-3">Namba ya Simu</th>
-                                    <th class="p-3">Password</th>
-                                </tr>
-                            </thead>
-                            <tbody id="adminUsersTable"></tbody>
-                        </table>
-                    </div>
-                </div>
-
-            </div>
-        </main>
-    </div>
-
-    <!-- MODAL YA STATEMENT YA KINA -->
-    <div id="detailModal" class="fixed inset-0 bg-slate-900/60 hidden flex items-center justify-center p-4 z-50">
-        <div class="bg-white rounded-xl shadow-xl max-w-3xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
-            <div class="flex justify-between items-center border-b pb-3 no-print">
-                <h3 class="font-bold text-lg" id="modalTitle">Statement ya Siku</h3>
-                <div class="flex gap-2">
-                    <button type="button" onclick="window.print()" class="bg-green-700 text-white px-3 py-1.5 rounded text-xs font-bold">Chapisha Statement (Print)</button>
-                    <button type="button" onclick="closeModal()" class="text-slate-500 font-bold px-2">Funga X</button>
-                </div>
-            </div>
-            <div id="printableArea">
-                <div id="modalBody" class="space-y-4 text-xs"></div>
-            </div>
+<body>
+  <div class="container">
+    <!-- HEADER -->
+    <div class="brand-header">
+      <div>
+        <h1>MR OG ONLINE</h1>
+        <small style="color:#94a3b8;">Mfumo wa Huduma za Usajili &amp; NIDA</small>
+      </div>
+      <div id="userHeaderInfo" class="hidden" style="text-align:right;">
+        <div id="headerUserName" style="font-weight:700; font-size:15px;"></div>
+        <div style="margin-top:4px;">
+          <span id="headerUserStatus" class="badge"></span>
+          <button type="button" id="logoutBtn" class="sm danger" style="margin-left:8px;">Toka</button>
         </div>
+      </div>
     </div>
 
-    <script>
-        const API_URL = "https://script.google.com/macros/s/AKfycbxnAWCtE32FJhVUfowX28b39NrvoHAsh1bdwwz2QTUWZK8m1iv1O-8IO2Las5AJ-ro/exec";
-        const STORAGE_KEYS = {
-            ENTRIES: "jombay_saved_entries_v5",
-            TX: "jombay_saved_tx_v5",
-            USERS: "jombay_saved_users_v5",
-            SESSION: "jombay_saved_session_v5"
+    <!-- AUTH SECTION -->
+    <div id="authSection" class="card" style="max-width:440px; margin: 24px auto;">
+      <div class="tabs">
+        <button type="button" class="tab-btn active" id="tabLoginBtn">Ingia (Login)</button>
+        <button type="button" class="tab-btn" id="tabRegBtn">Jisajili (Register)</button>
+      </div>
+
+      <div id="authFeedback" class="alert alert-info hidden"></div>
+
+      <form id="loginForm" novalidate>
+        <div class="form-group">
+          <label for="loginPhone">Namba ya Simu (Tarakimu 10)</label>
+          <input type="tel" id="loginPhone" maxlength="10" inputmode="numeric" placeholder="Mfano: 0754000000 au 0699230406" />
+        </div>
+        <div class="form-group">
+          <label for="loginPass">Nenosiri (Password)</label>
+          <input type="password" id="loginPass" placeholder="Weka nenosiri" />
+        </div>
+        <button type="submit" id="loginSubmitBtn" style="width:100%;">Ingia Kwenye Akaunti</button>
+      </form>
+
+      <form id="registerForm" class="hidden" novalidate>
+        <div class="form-group">
+          <label for="regName">Majina Yako Kamili (Majina 3)</label>
+          <input type="text" id="regName" placeholder="Mfano: Juma Ali Hassan" />
+        </div>
+        <div class="form-group">
+          <label for="regPhone">Namba ya Simu (Tarakimu 10)</label>
+          <input type="tel" id="regPhone" maxlength="10" inputmode="numeric" placeholder="Mfano: 0712345678" />
+        </div>
+        <div class="form-group">
+          <label for="regPass">Tengeneza Nenosiri</label>
+          <input type="password" id="regPass" placeholder="Weka nenosiri" />
+        </div>
+        <button type="submit" id="regSubmitBtn" style="width:100%;">Kamilisha Usajili</button>
+      </form>
+    </div>
+
+    <!-- USER DASHBOARD -->
+    <div id="userDashboard" class="hidden">
+      <div id="userFeedback" class="alert alert-ok hidden"></div>
+
+      <!-- PENDING BANNER -->
+      <div id="pendingNotice" class="alert alert-warn hidden">
+        <b>Akaunti Yako Inasubiri Idhini (PENDING):</b><br />
+        Huwezi kutuma maombi yoyote kwa sasa mpaka akaunti yako idhinishwe na Admin (<b>0699230406</b>).<br />
+        <a id="pendingTopWaLink" href="#" target="_blank" rel="noopener noreferrer" class="btn-wa">Omba Approved WhatsApp</a>
+      </div>
+
+      <!-- DYNAMIC ACTION APPROVAL LINK BOX -->
+      <div id="actionApprovalBox" class="alert alert-warn hidden">
+        <b>Akaunti Yako Bado Hajapewa Approved:</b><br />
+        Bofya linki hapa chini kumtumia Admin ujumbe wa kuomba approved:<br />
+        <a id="actionWaLink" href="#" target="_blank" rel="noopener noreferrer" class="btn-wa">Bofya Hapa: naomba appoved nimejissajili mda huu</a>
+      </div>
+
+      <!-- WALLET & ACCOUNT SUMMARY -->
+      <div class="wallet-bar">
+        <div class="wallet-box">
+          <small>Jina la Akaunti</small>
+          <strong id="dashUserName" style="font-size:16px;">-</strong>
+          <div style="margin-top:4px;"><span id="dashStatusBadge" class="badge"></span></div>
+        </div>
+        <div class="wallet-box">
+          <small>Salio la Fedha (TZS)</small>
+          <strong id="dashTzsBalance">TZS 0</strong>
+          <small>NIDA: TZS 150 | Picha: TZS 200 (Hukatwa ukituma)</small>
+        </div>
+        <div class="wallet-box">
+          <small>Salio la Credits</small>
+          <strong id="dashCredits">0 Credits</strong>
+          <small>Namba Yas: 1 Credit (Hukatwa ukituma)</small>
+        </div>
+      </div>
+
+      <!-- NAVIGATION TABS -->
+      <div class="tabs">
+        <button type="button" class="tab-btn active" data-usertab="tabSimInfo">SACHI NIDA KWA NAMBA MITANDAO YOTEE</button>
+        <button type="button" class="tab-btn" data-usertab="tabPhotoOnly">KUONA PICHA YANGU YA NAMBA YA NIDA</button>
+        <button type="button" class="tab-btn" data-usertab="tabRegNumbers">CHEKI NAMBA ZILIZO SAJILIWA KWA NIDA YANGU NAMBA NI ZA YAS</button>
+        <button type="button" class="tab-btn" data-usertab="tabBuyTopup">NUNUA CREDIT / SALIO</button>
+        <button type="button" class="tab-btn" data-usertab="tabHistory">FUATILIA MAOMBI YANGU</button>
+      </div>
+
+      <!-- 1. SACHI NIDA KWA NAMBA MITANDAO YOTEE -->
+      <div id="tabSimInfo" class="card user-tab">
+        <div class="price-banner">
+          <span>SACHI NIDA KWA NAMBA MITANDAO YOTEE</span>
+          <span class="price-tag">BEI: TZS 150</span>
+        </div>
+        <p style="font-size:13px; color:#475569;">
+          Ingiza namba ya simu (tarakimu 10) kupata majina matatu ya usajili, namba ya NIDA, na mtandao husika.
+          <b>TZS 150</b> hukatwa mara tu unapotuma ombi. Ukipata <b>APPROVED</b> salio linabaki vile vile lililokatwa mwanzo;
+          ukiwa <b>REJECTED</b> unarejeshewa <b>TZS 150</b> yako.
+        </p>
+        <form id="formSimInfo" novalidate>
+          <div class="form-group">
+            <label for="inpSimInfo">Namba ya Simu (Tarakimu 10)</label>
+            <input type="tel" id="inpSimInfo" maxlength="10" inputmode="numeric" placeholder="Mfano: 0754123456" />
+          </div>
+          <button type="submit">Tuma Ombi (Kata TZS 150)</button>
+        </form>
+      </div>
+
+      <!-- 2. KUONA PICHA YANGU YA NAMBA YA NIDA -->
+      <div id="tabPhotoOnly" class="card user-tab hidden">
+        <div class="price-banner">
+          <span>KUONA PICHA YANGU YA NAMBA YA NIDA</span>
+          <span class="price-tag">BEI: TZS 200</span>
+        </div>
+        <p style="font-size:13px; color:#475569;">
+          Jaza <b>Namba ya NIDA</b> (mwisho tarakimu 20). <b>TZS 200</b> hukatwa mara tu unapotuma ombi.
+          Admin akiweka <b>Majina</b> na <b>Picha</b> na ku-approve, salio linabaki vile vile lililokatwa mwanzo;
+          ukiwa <b>REJECTED</b> unarejeshewa <b>TZS 200</b> yako.
+        </p>
+        <form id="formPhotoOnly" novalidate>
+          <div class="form-group">
+            <label for="inpPhotoOnly">Namba ya NIDA (Mwisho Tarakimu 20)</label>
+            <input type="text" id="inpPhotoOnly" maxlength="20" inputmode="numeric" placeholder="Mfano: 19950814512040001245" />
+          </div>
+          <button type="submit">Tuma Ombi la Picha (Kata TZS 200)</button>
+        </form>
+      </div>
+
+      <!-- 3. CHEKI NAMBA ZILIZO SAJILIWA KWA NIDA YANGU NAMBA NI ZA YAS -->
+      <div id="tabRegNumbers" class="card user-tab hidden">
+        <div class="price-banner">
+          <span>CHEKI NAMBA ZILIZO SAJILIWA KWA NIDA YANGU NAMBA NI ZA YAS</span>
+          <span class="price-tag">BEI: 1 CREDIT</span>
+        </div>
+        <div class="alert alert-info">
+          <b>MAELEZO MUHIMU KABLA YA KUTUMA:</b><br />
+          Kuona namba ulizosajili utaona za <b>mtandao mmoja pekee ambao ni Yas (zamani ilikuwa inaitwa Tigo)</b>.
+          <b>1 Credit</b> hukatwa mara tu unapotuma ombi. Admin aki-approve, credit iliyokatwa mwanzo inabaki vile vile;
+          maombi yakiwa <b>REJECTED</b> unarejeshewa <b>1 Credit</b> yako.
+        </div>
+        <form id="formRegNumbers" novalidate>
+          <div class="form-group">
+            <label for="inpNidaNumbers">Namba ya NIDA Pekee (Mwisho Tarakimu 20)</label>
+            <input type="text" id="inpNidaNumbers" maxlength="20" inputmode="numeric" placeholder="Weka namba yako ya NIDA (mwisho 20)" />
+          </div>
+          <div class="form-group" style="display:flex; align-items:center; gap:8px;">
+            <input type="checkbox" id="acceptYasRule" style="width:auto;" />
+            <label for="acceptYasRule" style="margin:0;">Ninakubali kuona namba za mtandao wa Yas (zamani Tigo) pekee na kukatwa 1 Credit ninapotuma ombi.</label>
+          </div>
+          <button type="submit">Kubali &amp; Tuma Ombi (Kata 1 Credit)</button>
+        </form>
+      </div>
+
+      <!-- 4. NUNUA CREDIT / SALIO -->
+      <div id="tabBuyTopup" class="card user-tab hidden">
+        <h3>NUNUA CREDIT / SALIO</h3>
+        <p style="font-size:13px; color:#475569;">
+          Chagua unanunua za shingapi kisha tuma ombi moja kwa moja WhatsApp kwa Admin <b>0699230406</b>.
+        </p>
+        <div class="grid-2">
+          <div class="choice-card">
+            <h4>Nunua Credits</h4>
+            <p style="font-size:13px; color:#475569;">
+              Unanunua za shingapi? Chagua kiasi hapa chini:
+            </p>
+            <div class="form-group">
+              <label for="buyCreditAmount">Unanunua Credits za Shingapi?</label>
+              <select id="buyCreditAmount">
+                <option value="TZS 1,000">TZS 1,000</option>
+                <option value="TZS 2,000">TZS 2,000</option>
+                <option value="TZS 3,000">TZS 3,000</option>
+                <option value="TZS 4,000">TZS 4,000</option>
+                <option value="TZS 5,000">TZS 5,000</option>
+              </select>
+            </div>
+            <button type="button" id="btnBuyCredits" class="success">Omba Kuongezewa Credits (WhatsApp)</button>
+          </div>
+
+          <div class="choice-card">
+            <h4>Nunua Salio (TZS)</h4>
+            <p style="font-size:13px; color:#475569;">
+              Unanunua salio la shingapi? Chagua kiasi hapa chini:
+            </p>
+            <div class="form-group">
+              <label for="buyTzsAmount">Unanunua Salio (TZS) la Shingapi?</label>
+              <select id="buyTzsAmount">
+                <option value="TZS 1,000">TZS 1,000</option>
+                <option value="TZS 2,000">TZS 2,000</option>
+                <option value="TZS 3,000">TZS 3,000</option>
+                <option value="TZS 4,000">TZS 4,000</option>
+                <option value="TZS 5,000">TZS 5,000</option>
+                <option value="TZS 10,000">TZS 10,000</option>
+              </select>
+            </div>
+            <button type="button" id="btnBuyTzs">Omba Kuongezewa Salio (TZS)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. FUATILIA MAOMBI YANGU -->
+      <div id="tabHistory" class="card user-tab hidden">
+        <h3>FUATILIA MAOMBI YANGU</h3>
+        <div class="tabs" style="margin-bottom:14px;">
+          <button type="button" class="tab-btn active" data-filter="PENDING">PENDING</button>
+          <button type="button" class="tab-btn" data-filter="APPROVED">APPROVED</button>
+          <button type="button" class="tab-btn" data-filter="REJECTED">REJECTED</button>
+        </div>
+        <div id="userRequestsList"></div>
+      </div>
+    </div>
+
+    <!-- ADMIN DASHBOARD -->
+    <div id="adminDashboard" class="hidden">
+      <div id="adminFeedback" class="alert alert-ok hidden"></div>
+
+      <div class="wallet-bar">
+        <div class="wallet-box">
+          <small>Wateja Waliojisajili</small>
+          <strong id="admTotalUsers">0</strong>
+        </div>
+        <div class="wallet-box">
+          <small>Maombi ya Wateja</small>
+          <strong id="admTotalRequests">0</strong>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button type="button" class="tab-btn active" data-admintab="admUsers">Wateja &amp; Salio (Users)</button>
+        <button type="button" class="tab-btn" data-admintab="admRequests">Maombi ya Wateja (Requests)</button>
+        <button type="button" class="tab-btn secondary" id="admRefreshBtn">Sasisha Orodha</button>
+      </div>
+
+      <div id="admUsers" class="card admin-tab">
+        <h3>Usimamizi wa Wateja (Approve &amp; Ongeza Salio / Credits)</h3>
+        <div id="adminUsersList"></div>
+      </div>
+
+      <div id="admRequests" class="card admin-tab hidden">
+        <h3>Maombi ya Wateja (Approve au Reject pamoja na Sababu)</h3>
+        <div id="adminRequestsList"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const DB_KEY = "mrog_portal_shared_db_v17";
+      const WIN_NAME_PREFIX = "MROG_DB_V17:";
+      const ADMIN_WA_NUMBER = "255699230406";
+      const APPROVAL_MSG = "naomba appoved nimejissajili mda huu";
+      const PHONE_LEN = 10;
+      const NIDA_MAX_LEN = 20;
+
+      function createDefaultDB() {
+        return {
+          users: [
+            {
+              id: "admin-1",
+              name: "MR OG ADMIN",
+              phone: "0699230406",
+              pass: "admin123",
+              role: "admin",
+              status: "APPROVED",
+              tzsBalance: 0,
+              credits: 0
+            }
+          ],
+          requests: []
+        };
+      }
+
+      let memoryDB = createDefaultDB();
+      let appState = createDefaultDB();
+      let currentHistoryFilter = "PENDING";
+      let currentUserId = null;
+      let activeCorrectionReqId = null;
+      const copyPayloads = Object.create(null);
+
+      function escapeHtml(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function digitsOnly(val, maxLen) {
+        const cleaned = String(val ?? "").replace(/\D+/g, "");
+        return typeof maxLen === "number" ? cleaned.slice(0, maxLen) : cleaned;
+      }
+
+      function isValidPhone10(val) {
+        return /^\d{10}$/.test(String(val ?? ""));
+      }
+
+      function attachNumericGuards() {
+        const phoneInputs = [
+          document.getElementById("loginPhone"),
+          document.getElementById("regPhone"),
+          document.getElementById("inpSimInfo")
+        ];
+        phoneInputs.forEach((inp) => {
+          if (!inp) return;
+          inp.setAttribute("maxlength", String(PHONE_LEN));
+          inp.setAttribute("inputmode", "numeric");
+          inp.addEventListener("input", () => {
+            inp.value = digitsOnly(inp.value, PHONE_LEN);
+          });
+        });
+
+        const nidaInputs = [
+          document.getElementById("inpPhotoOnly"),
+          document.getElementById("inpNidaNumbers")
+        ];
+        nidaInputs.forEach((inp) => {
+          if (!inp) return;
+          inp.setAttribute("maxlength", String(NIDA_MAX_LEN));
+          inp.setAttribute("inputmode", "numeric");
+          inp.addEventListener("input", () => {
+            inp.value = digitsOnly(inp.value, NIDA_MAX_LEN);
+          });
+        });
+      }
+
+      function normalizeDB(parsed) {
+        const base = createDefaultDB();
+        if (!parsed || typeof parsed !== "object") return base;
+        const users = Array.isArray(parsed.users) && parsed.users.length > 0 ? parsed.users : base.users;
+        const hasAdmin = users.some((u) => u && String(u.phone) === "0699230406");
+        const finalUsers = hasAdmin ? users : base.users.concat(users);
+        const reqList = Array.isArray(parsed.requests) ? parsed.requests : [];
+        return { users: finalUsers, requests: reqList };
+      }
+
+      function loadPersistedDB() {
+        let fromLocal = null;
+        let fromSession = null;
+        let fromWinName = null;
+
+        try {
+          if (window.localStorage) {
+            const raw = window.localStorage.getItem(DB_KEY);
+            if (raw) fromLocal = JSON.parse(raw);
+          }
+        } catch (err) {
+          // Ignore storage error
+        }
+
+        try {
+          if (window.sessionStorage) {
+            const raw = window.sessionStorage.getItem(DB_KEY);
+            if (raw) fromSession = JSON.parse(raw);
+          }
+        } catch (err) {
+          // Ignore storage error
+        }
+
+        try {
+          if (typeof window.name === "string" && window.name.indexOf(WIN_NAME_PREFIX) === 0) {
+            const raw = window.name.slice(WIN_NAME_PREFIX.length);
+            if (raw) fromWinName = JSON.parse(raw);
+          }
+        } catch (err) {
+          // Ignore window.name error
+        }
+
+        const candidate = fromLocal || fromSession || fromWinName || memoryDB || appState;
+        appState = normalizeDB(candidate);
+        memoryDB = appState;
+        return appState;
+      }
+
+      function getDB() {
+        return loadPersistedDB();
+      }
+
+      function saveDB(db) {
+        const normalized = normalizeDB(db);
+        appState = normalized;
+        memoryDB = normalized;
+        const serialized = JSON.stringify(normalized);
+
+        try {
+          if (window.localStorage) {
+            window.localStorage.setItem(DB_KEY, serialized);
+          }
+        } catch (err) {
+          // Ignore storage error
+        }
+
+        try {
+          if (window.sessionStorage) {
+            window.sessionStorage.setItem(DB_KEY, serialized);
+          }
+        } catch (err) {
+          // Ignore storage error
+        }
+
+        try {
+          if (serialized.length < 400000) {
+            window.name = WIN_NAME_PREFIX + serialized;
+          }
+        } catch (err) {
+          // Ignore window.name error
+        }
+      }
+
+      function setBanner(elId, msg, type = "info") {
+        const el = document.getElementById(elId);
+        if (!el) return;
+        if (!msg) {
+          el.classList.add("hidden");
+          el.textContent = "";
+          return;
+        }
+        el.className = "alert alert-" + type;
+        el.textContent = msg;
+        el.classList.remove("hidden");
+      }
+
+      function getApprovalWaUrl() {
+        return "https://wa.me/" + ADMIN_WA_NUMBER + "?text=" + encodeURIComponent(APPROVAL_MSG);
+      }
+
+      function showPendingApprovalPrompt() {
+        const url = getApprovalWaUrl();
+        const link = document.getElementById("actionWaLink");
+        if (link) link.href = url;
+        const box = document.getElementById("actionApprovalBox");
+        if (box) box.classList.remove("hidden");
+        try {
+          window.open(url, "_blank", "noopener,noreferrer");
+        } catch (err) {
+          // Ignore popup restrictions
+        }
+      }
+
+      function switchAuthTab(tab) {
+        const loginForm = document.getElementById("loginForm");
+        const registerForm = document.getElementById("registerForm");
+        const loginBtn = document.getElementById("tabLoginBtn");
+        const regBtn = document.getElementById("tabRegBtn");
+
+        if (tab === "register") {
+          loginForm.classList.add("hidden");
+          registerForm.classList.remove("hidden");
+          loginBtn.classList.remove("active");
+          regBtn.classList.add("active");
+          setBanner("authFeedback", "Fomu ya Jisajili imefunguka. Namba ya simu ni tarakimu 10 pekee.", "info");
+        } else {
+          registerForm.classList.add("hidden");
+          loginForm.classList.remove("hidden");
+          regBtn.classList.remove("active");
+          loginBtn.classList.add("active");
+          setBanner("authFeedback", "Fomu ya Ingia imefunguka. Weka namba ya simu (tarakimu 10) na nenosiri.", "info");
+        }
+      }
+
+      function handleRegister(e) {
+        if (e && typeof e.preventDefault === "function") e.preventDefault();
+        try {
+          const nameEl = document.getElementById("regName");
+          const phoneEl = document.getElementById("regPhone");
+          const passEl = document.getElementById("regPass");
+
+          const name = String(nameEl ? nameEl.value : "").trim();
+          const phone = digitsOnly(phoneEl ? phoneEl.value : "", PHONE_LEN);
+          if (phoneEl) phoneEl.value = phone;
+          const pass = String(passEl ? passEl.value : "").trim();
+
+          if (!name || !phone || !pass) {
+            setBanner("authFeedback", "Tafadhali jaza Majina Yako Kamili, Namba ya Simu, na Nenosiri.", "warn");
+            return;
+          }
+          if (!isValidPhone10(phone)) {
+            setBanner("authFeedback", "Namba ya simu lazima iwe tarakimu 10 pekee (mfano: 0712345678).", "warn");
+            return;
+          }
+
+          const db = getDB();
+          if (db.users.some((u) => String(u.phone) === phone)) {
+            setBanner("authFeedback", "Namba hii ya simu tayari imesajiliwa. Tumia Ingia (Login).", "warn");
+            return;
+          }
+
+          const newUser = {
+            id: "user-" + Date.now(),
+            name,
+            phone,
+            pass,
+            role: "user",
+            status: "PENDING",
+            tzsBalance: 0,
+            credits: 0
+          };
+
+          db.users.push(newUser);
+          saveDB(db);
+          currentUserId = newUser.id;
+          activeCorrectionReqId = null;
+          if (nameEl) nameEl.value = "";
+          if (phoneEl) phoneEl.value = "";
+          if (passEl) passEl.value = "";
+          renderApp("Usajili umekamilika! Akaunti yako iko PENDING.", "ok");
+        } catch (err) {
+          setBanner("authFeedback", "Imeshindikana kukamilisha usajili: " + (err && err.message ? err.message : "jaribu tena"), "warn");
+        }
+      }
+
+      function handleLogin(e) {
+        if (e && typeof e.preventDefault === "function") e.preventDefault();
+        try {
+          const phoneEl = document.getElementById("loginPhone");
+          const passEl = document.getElementById("loginPass");
+
+          const phone = digitsOnly(phoneEl ? phoneEl.value : "", PHONE_LEN);
+          if (phoneEl) phoneEl.value = phone;
+          const pass = String(passEl ? passEl.value : "").trim();
+
+          if (!phone || !pass) {
+            setBanner("authFeedback", "Tafadhali weka Namba ya Simu na Nenosiri.", "warn");
+            return;
+          }
+          if (!isValidPhone10(phone)) {
+            setBanner("authFeedback", "Namba ya simu lazima iwe tarakimu 10 pekee.", "warn");
+            return;
+          }
+
+          const db = getDB();
+          const user = db.users.find((u) => String(u.phone) === phone && String(u.pass) === pass);
+          if (!user) {
+            setBanner("authFeedback", "Namba ya simu au nenosiri si sahihi.", "warn");
+            return;
+          }
+
+          currentUserId = user.id;
+          activeCorrectionReqId = null;
+          if (phoneEl) phoneEl.value = "";
+          if (passEl) passEl.value = "";
+          renderApp("Karibu, umeingia kwenye akaunti yako.", "ok");
+        } catch (err) {
+          setBanner("authFeedback", "Imeshindikana kuingia: " + (err && err.message ? err.message : "jaribu tena"), "warn");
+        }
+      }
+
+      function logout() {
+        currentUserId = null;
+        activeCorrectionReqId = null;
+        renderApp();
+        switchAuthTab("login");
+      }
+
+      function getStatusBadgeClass(status) {
+        if (status === "APPROVED") return "badge-approved";
+        if (status === "REJECTED") return "badge-rejected";
+        return "badge-pending";
+      }
+
+      function renderApp(feedbackMsg = "", feedbackType = "ok") {
+        const authSec = document.getElementById("authSection");
+        const userDash = document.getElementById("userDashboard");
+        const adminDash = document.getElementById("adminDashboard");
+        const headerInfo = document.getElementById("userHeaderInfo");
+
+        const db = getDB();
+        const currentUser = currentUserId ? db.users.find((u) => u.id === currentUserId) : null;
+
+        if (!currentUser) {
+          currentUserId = null;
+          authSec.classList.remove("hidden");
+          userDash.classList.add("hidden");
+          adminDash.classList.add("hidden");
+          headerInfo.classList.add("hidden");
+          setBanner("userFeedback", "");
+          setBanner("adminFeedback", "");
+          return;
+        }
+
+        authSec.classList.add("hidden");
+        headerInfo.classList.remove("hidden");
+        document.getElementById("headerUserName").textContent = currentUser.name;
+
+        const headerBadge = document.getElementById("headerUserStatus");
+        if (currentUser.role === "admin") {
+          headerBadge.textContent = "ADMIN";
+          headerBadge.className = "badge badge-admin";
+          userDash.classList.add("hidden");
+          adminDash.classList.remove("hidden");
+          setBanner("adminFeedback", feedbackMsg, feedbackType);
+          updateAdminCounts();
+          renderAdminUsers();
+          renderAdminRequests();
+        } else {
+          adminDash.classList.add("hidden");
+          userDash.classList.remove("hidden");
+          setBanner("userFeedback", feedbackMsg, feedbackType);
+
+          const isApproved = currentUser.status === "APPROVED";
+          headerBadge.textContent = currentUser.status;
+          headerBadge.className = "badge " + (isApproved ? "badge-approved" : "badge-pending");
+
+          document.getElementById("dashUserName").textContent = currentUser.name;
+          const dashBadge = document.getElementById("dashStatusBadge");
+          dashBadge.textContent = currentUser.status;
+          dashBadge.className = "badge " + (isApproved ? "badge-approved" : "badge-pending");
+
+          const waUrl = getApprovalWaUrl();
+          document.getElementById("pendingTopWaLink").href = waUrl;
+          document.getElementById("actionWaLink").href = waUrl;
+          document.getElementById("pendingNotice").classList.toggle("hidden", isApproved);
+          if (isApproved) {
+            document.getElementById("actionApprovalBox").classList.add("hidden");
+          }
+
+          document.getElementById("dashTzsBalance").textContent = "TZS " + Number(currentUser.tzsBalance || 0).toLocaleString();
+          document.getElementById("dashCredits").textContent = Number(currentUser.credits || 0) + " Credits";
+
+          renderUserRequests();
+        }
+      }
+
+      function updateAdminCounts() {
+        const db = getDB();
+        const nonAdminUsers = db.users.filter((u) => u.role !== "admin");
+        const uEl = document.getElementById("admTotalUsers");
+        const rEl = document.getElementById("admTotalRequests");
+        if (uEl) uEl.textContent = String(nonAdminUsers.length);
+        if (rEl) rEl.textContent = String(db.requests.length);
+      }
+
+      function openUserTab(tabId) {
+        document.querySelectorAll(".user-tab").forEach((el) => el.classList.add("hidden"));
+        document.getElementById(tabId).classList.remove("hidden");
+        document.querySelectorAll("[data-usertab]").forEach((b) => {
+          b.classList.toggle("active", b.getAttribute("data-usertab") === tabId);
+        });
+        if (tabId === "tabHistory") renderUserRequests();
+      }
+
+      function setHistoryFilter(statusFilter) {
+        currentHistoryFilter = statusFilter;
+        activeCorrectionReqId = null;
+        document.querySelectorAll("[data-filter]").forEach((b) => {
+          b.classList.toggle("active", b.getAttribute("data-filter") === statusFilter);
+        });
+        renderUserRequests();
+      }
+
+      function requestTopup(kind) {
+        const db = getDB();
+        const user = db.users.find((u) => u.id === currentUserId);
+        if (!user || user.status !== "APPROVED") {
+          showPendingApprovalPrompt();
+          return;
+        }
+
+        const amount = kind === "Credits"
+          ? document.getElementById("buyCreditAmount").value
+          : document.getElementById("buyTzsAmount").value;
+
+        const labelText = kind === "Credits" ? "Credits" : "Salio (TZS)";
+        const message = "Habari Admin MR OG ONLINE, nahitaji " + labelText + " ya " + amount + " kwenye akaunti yangu (" + user.name + " - " + user.phone + ").";
+        const waUrl = "https://wa.me/" + ADMIN_WA_NUMBER + "?text=" + encodeURIComponent(message);
+        try {
+          window.open(waUrl, "_blank", "noopener,noreferrer");
+        } catch (err) {
+          // Ignore popup restrictions
+        }
+      }
+
+      function chargeUserForRequest(user, type) {
+        if (type === "SIM_INFO") {
+          const chargedTzs = 150;
+          if (Number(user.tzsBalance || 0) < chargedTzs) {
+            setBanner("userFeedback", "Salio lako la TZS halitoshi! Unahitaji angalau TZS 150.", "warn");
+            return null;
+          }
+          user.tzsBalance = Number(user.tzsBalance || 0) - chargedTzs;
+          return { chargedTzs, chargedCredits: 0 };
+        }
+        if (type === "PHOTO_ONLY") {
+          const chargedTzs = 200;
+          if (Number(user.tzsBalance || 0) < chargedTzs) {
+            setBanner("userFeedback", "Salio lako la TZS halitoshi! Unahitaji angalau TZS 200.", "warn");
+            return null;
+          }
+          user.tzsBalance = Number(user.tzsBalance || 0) - chargedTzs;
+          return { chargedTzs, chargedCredits: 0 };
+        }
+        if (type === "REG_NUMBERS") {
+          const chargedCredits = 1;
+          if (Number(user.credits || 0) < chargedCredits) {
+            setBanner("userFeedback", "Hauna Credit ya kutosha! Unahitaji angalau 1 Credit.", "warn");
+            return null;
+          }
+          user.credits = Number(user.credits || 0) - chargedCredits;
+          return { chargedTzs: 0, chargedCredits };
+        }
+        return { chargedTzs: 0, chargedCredits: 0 };
+      }
+
+      function submitServiceRequest(e, type) {
+        if (e && typeof e.preventDefault === "function") e.preventDefault();
+        try {
+          const db = getDB();
+          const user = db.users.find((u) => u.id === currentUserId);
+
+          if (!user || user.status !== "APPROVED") {
+            showPendingApprovalPrompt();
+            return;
+          }
+
+          let inputVal = "";
+
+          if (type === "SIM_INFO") {
+            const rawVal = document.getElementById("inpSimInfo").value.trim();
+            if (!rawVal) {
+              setBanner("userFeedback", "Weka namba ya simu kwanza.", "warn");
+              return;
+            }
+            if (!/^\d+$/.test(rawVal)) {
+              setBanner("userFeedback", "Namba ya simu iruhusu tarakimu 0-9 pekee.", "warn");
+              return;
+            }
+            if (rawVal.length !== PHONE_LEN) {
+              setBanner("userFeedback", "Namba ya simu lazima iwe tarakimu 10 pekee (umeweka " + rawVal.length + ").", "warn");
+              return;
+            }
+            inputVal = rawVal;
+          } else if (type === "PHOTO_ONLY") {
+            const rawVal = document.getElementById("inpPhotoOnly").value.trim();
+            if (!rawVal) {
+              setBanner("userFeedback", "Weka namba ya NIDA kwanza.", "warn");
+              return;
+            }
+            if (!/^\d+$/.test(rawVal)) {
+              setBanner("userFeedback", "Namba ya NIDA iruhusu tarakimu 0-9 pekee.", "warn");
+              return;
+            }
+            if (rawVal.length > NIDA_MAX_LEN) {
+              setBanner("userFeedback", "Imekataliwa! Mwisho wa kujaza namba ya NIDA ni tarakimu 20 pekee.", "warn");
+              return;
+            }
+            inputVal = rawVal;
+          } else if (type === "REG_NUMBERS") {
+            const rawVal = document.getElementById("inpNidaNumbers").value.trim();
+            const accepted = document.getElementById("acceptYasRule").checked;
+            if (!rawVal) {
+              setBanner("userFeedback", "Weka namba yako ya NIDA kwanza.", "warn");
+              return;
+            }
+            if (!/^\d+$/.test(rawVal)) {
+              setBanner("userFeedback", "Namba ya NIDA iruhusu tarakimu 0-9 pekee.", "warn");
+              return;
+            }
+            if (rawVal.length > NIDA_MAX_LEN) {
+              setBanner("userFeedback", "Imekataliwa! Mwisho wa kujaza namba ya NIDA ni tarakimu 20 pekee.", "warn");
+              return;
+            }
+            if (!accepted) {
+              setBanner("userFeedback", "Tafadhali weka tiki kukubali masharti ya namba za Yas pekee.", "warn");
+              return;
+            }
+            inputVal = rawVal;
+          }
+
+          const charge = chargeUserForRequest(user, type);
+          if (!charge) return;
+
+          const newReq = {
+            id: "req-" + Date.now(),
+            userId: user.id,
+            userName: user.name,
+            userPhone: user.phone,
+            type,
+            queryValue: inputVal,
+            chargedTzs: charge.chargedTzs,
+            chargedCredits: charge.chargedCredits,
+            refunded: false,
+            rejectReason: "",
+            correctedAt: "",
+            status: "PENDING",
+            createdAt: new Date().toLocaleString(),
+            response: null
+          };
+
+          db.requests.unshift(newReq);
+          saveDB(db);
+
+          if (type === "SIM_INFO") document.getElementById("inpSimInfo").value = "";
+          if (type === "PHOTO_ONLY") document.getElementById("inpPhotoOnly").value = "";
+          if (type === "REG_NUMBERS") {
+            document.getElementById("inpNidaNumbers").value = "";
+            document.getElementById("acceptYasRule").checked = false;
+          }
+
+          const chargeMsg = charge.chargedCredits > 0
+            ? charge.chargedCredits + " Credit imekatwa"
+            : "TZS " + charge.chargedTzs + " zimekatwa";
+          renderApp("Ombi limetumwa kwenye PENDING na " + chargeMsg + ". Likiwa APPROVED salio linabaki hivyo hivyo; likiwa REJECTED unarejeshewa.", "ok");
+        } catch (err) {
+          setBanner("userFeedback", "Imeshindikana kutuma ombi: " + (err && err.message ? err.message : "jaribu tena"), "warn");
+        }
+      }
+
+      function openCorrectionForm(reqId) {
+        activeCorrectionReqId = reqId;
+        renderUserRequests();
+        const fixInp = document.getElementById("fixInput-" + reqId);
+        if (fixInp) {
+          const isPhone = fixInp.getAttribute("data-fixkind") === "phone";
+          const maxLen = isPhone ? PHONE_LEN : NIDA_MAX_LEN;
+          fixInp.addEventListener("input", () => {
+            fixInp.value = digitsOnly(fixInp.value, maxLen);
+          });
+        }
+      }
+
+      function cancelCorrectionForm() {
+        activeCorrectionReqId = null;
+        renderUserRequests();
+      }
+
+      function submitCorrectedRequest(oldReqId) {
+        const db = getDB();
+        const user = db.users.find((u) => u.id === currentUserId);
+        if (!user || user.status !== "APPROVED") {
+          showPendingApprovalPrompt();
+          return;
+        }
+
+        const targetReq = db.requests.find((r) => r.id === oldReqId && r.userId === user.id);
+        if (!targetReq) return;
+
+        const fixInput = document.getElementById("fixInput-" + oldReqId);
+        const rawVal = fixInput ? fixInput.value.trim() : "";
+        if (!rawVal) {
+          setBanner("userFeedback", "Weka taarifa mpya zilizorekebishwa kabla ya kutuma.", "warn");
+          return;
+        }
+        if (!/^\d+$/.test(rawVal)) {
+          setBanner("userFeedback", "Ruhusu tarakimu 0-9 pekee.", "warn");
+          return;
+        }
+
+        if (targetReq.type === "SIM_INFO") {
+          if (rawVal.length !== PHONE_LEN) {
+            setBanner("userFeedback", "Namba ya simu lazima iwe tarakimu 10 pekee.", "warn");
+            return;
+          }
+        } else {
+          if (rawVal.length > NIDA_MAX_LEN) {
+            setBanner("userFeedback", "Imekataliwa! Mwisho wa kujaza namba ya NIDA ni tarakimu 20 pekee.", "warn");
+            return;
+          }
+        }
+
+        if (targetReq.type === "REG_NUMBERS") {
+          const chk = document.getElementById("fixYasCheck-" + oldReqId);
+          if (!chk || !chk.checked) {
+            setBanner("userFeedback", "Weka tiki kukubali masharti ya namba za Yas pekee.", "warn");
+            return;
+          }
+        }
+
+        const charge = chargeUserForRequest(user, targetReq.type);
+        if (!charge) return;
+
+        targetReq.queryValue = rawVal;
+        targetReq.chargedTzs = charge.chargedTzs;
+        targetReq.chargedCredits = charge.chargedCredits;
+        targetReq.refunded = false;
+        targetReq.rejectReason = "";
+        targetReq.response = null;
+        targetReq.status = "PENDING";
+        targetReq.correctedAt = new Date().toLocaleString();
+
+        saveDB(db);
+
+        activeCorrectionReqId = null;
+        currentHistoryFilter = "PENDING";
+        document.querySelectorAll("[data-filter]").forEach((b) => {
+          b.classList.toggle("active", b.getAttribute("data-filter") === "PENDING");
+        });
+
+        const chargeMsg = charge.chargedCredits > 0
+          ? charge.chargedCredits + " Credit imekatwa"
+          : "TZS " + charge.chargedTzs + " zimekatwa";
+        renderApp("Ombi limehamia moja kwa moja kwenye PENDING na kufutika REJECTED (" + chargeMsg + ").", "ok");
+      }
+
+      function registerCopyPayload(key, text) {
+        copyPayloads[key] = String(text ?? "");
+        return key;
+      }
+
+      function copyByKey(key, btn) {
+        const text = copyPayloads[key] || "";
+        const done = () => {
+          if (!btn) return;
+          const old = btn.textContent;
+          btn.textContent = "Imenakiliwa!";
+          setTimeout(() => { btn.textContent = old; }, 1400);
         };
 
-        const NETWORKS_CONFIG = [
-            { id: 'airtel', name: 'Airtel Money', sendRate: 0.005, withdrawRate: 0.01 },
-            { id: 'voda', name: 'Vodacom M-Pesa', sendRate: 0.006, withdrawRate: 0.012 },
-            { id: 'yas', name: 'Mixx by Yas', sendRate: 0.005, withdrawRate: 0.01 },
-            { id: 'halo', name: 'HaloPesa', sendRate: 0.005, withdrawRate: 0.01 },
-            { id: 'crdb', name: 'CRDB Wakala', sendRate: 0.004, withdrawRate: 0.008 },
-            { id: 'nmb', name: 'NMB Wakala', sendRate: 0.004, withdrawRate: 0.008 },
-            { id: 'nbc', name: 'NBC Kiganjani', sendRate: 0.004, withdrawRate: 0.008 }
-        ];
-
-        let currentUser = null;
-        let cachedUsers = [];
-        let activeTransactionsToday = [];
-        let cachedEntries = [];
-        let cachedTransactions = [];
-        let pendingEntryKeys = new Set();
-        let currentHistoryMode = 'all';
-
-        function formatTSH(num) {
-            return (Number(num) || 0).toLocaleString('en-US') + ' TSH';
+        try {
+          const temp = document.createElement("textarea");
+          temp.value = text;
+          temp.setAttribute("readonly", "");
+          temp.style.position = "fixed";
+          temp.style.top = "0";
+          temp.style.left = "0";
+          temp.style.opacity = "0";
+          document.body.appendChild(temp);
+          temp.focus();
+          temp.select();
+          temp.setSelectionRange(0, text.length);
+          const ok = document.execCommand("copy");
+          document.body.removeChild(temp);
+          if (ok) {
+            done();
+            return;
+          }
+        } catch (err) {
+          // Fallback below
         }
 
-        function todayISO() {
-            return new Date().toISOString().slice(0, 10);
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          navigator.clipboard.writeText(text).then(done).catch(done);
+        } else {
+          done();
+        }
+      }
+
+      function formatChargeNote(r) {
+        if (Number(r.chargedCredits || 0) > 0) {
+          return "Makato ya awali: " + r.chargedCredits + " Credit";
+        }
+        return "Makato ya awali: TZS " + Number(r.chargedTzs || 0).toLocaleString();
+      }
+
+      function getFieldLabelForType(type) {
+        if (type === "SIM_INFO") return "Rekebisha Namba ya Simu (Tarakimu 10)";
+        if (type === "REG_NUMBERS") return "Rekebisha Namba ya NIDA (Yas Pekee, Mwisho 20)";
+        return "Rekebisha Namba ya NIDA (Mwisho Tarakimu 20)";
+      }
+
+      function renderUserRequests() {
+        const db = getDB();
+        const filteredReqs = db.requests.filter(
+          (r) => r.userId === currentUserId && r.status === currentHistoryFilter
+        );
+        const container = document.getElementById("userRequestsList");
+
+        if (filteredReqs.length === 0) {
+          container.innerHTML = "<p style='color:#64748b;'>Hakuna maombi yaliyo " + escapeHtml(currentHistoryFilter) + " kwa sasa.</p>";
+          return;
         }
 
-        function setSyncStatus(msg) {
-            const bar = document.getElementById('syncStatusBar');
-            const txt = document.getElementById('syncStatusText');
-            if (bar && txt) {
-                txt.textContent = msg;
-                bar.classList.remove('hidden');
+        const titles = {
+          SIM_INFO: "SACHI NIDA KWA NAMBA MITANDAO YOTEE (TZS 150)",
+          PHOTO_ONLY: "KUONA PICHA YANGU YA NAMBA YA NIDA (TZS 200)",
+          REG_NUMBERS: "CHEKI NAMBA ZILIZO SAJILIWA KWA NIDA YANGU NAMBA NI ZA YAS (1 Credit)"
+        };
+
+        container.innerHTML = filteredReqs.map((r) => {
+          const isApproved = r.status === "APPROVED";
+          const isRejected = r.status === "REJECTED";
+          const correctionNote = r.correctedAt
+            ? "<div style='font-size:12px; color:#1d4ed8; font-weight:700; margin-bottom:4px;'>Limehamishiwa PENDING baada ya marekebisho (" + escapeHtml(r.correctedAt) + ").</div>"
+            : "";
+
+          let bodyHtml = `
+            ${correctionNote}
+            <p style="margin:4px 0; font-size:13px;">Ulichojaza: <b>${escapeHtml(r.queryValue)}</b></p>
+            <div style="font-size:12px; color:#475569; margin-bottom:6px;">${escapeHtml(formatChargeNote(r))}</div>
+          `;
+
+          if (isApproved && r.response) {
+            if (r.type === "SIM_INFO") {
+              const copyKey = registerCopyPayload(
+                "sim-" + r.id,
+                "Namba: " + r.queryValue + "\nMajina: " + r.response.fullNames + "\nNIDA: " + r.response.nidaNumber + "\nMtandao: " + r.response.network
+              );
+              bodyHtml += `
+                <div style="background:#fff; padding:10px; border-radius:8px; border:1px solid #cbd5e1; margin-top:8px; font-size:13px;">
+                  <div><b>Namba ya Simu:</b> ${escapeHtml(r.queryValue)}</div>
+                  <div><b>Majina Matatu:</b> ${escapeHtml(r.response.fullNames)}</div>
+                  <div><b>Namba ya NIDA:</b> ${escapeHtml(r.response.nidaNumber)}</div>
+                  <div><b>Mtandao Husika:</b> ${escapeHtml(r.response.network)}</div>
+                  <div style="color:#15803d; font-size:12px; margin-top:6px;"><b>APPROVED:</b> Salio lililokatwa mwanzo limebaki vile vile.</div>
+                  <div class="action-row">
+                    <button type="button" class="sm secondary" data-copykey="${escapeHtml(copyKey)}">Copy Taarifa</button>
+                  </div>
+                </div>`;
+            } else if (r.type === "PHOTO_ONLY") {
+              const copyKey = registerCopyPayload(
+                "photo-" + r.id,
+                "Majina: " + r.response.fullNames + "\nNIDA: " + r.queryValue
+              );
+              const safeFileName = String(r.queryValue || "picha").replace(/[^a-zA-Z0-9_-]/g, "_");
+              bodyHtml += `
+                <div style="background:#fff; padding:12px; border-radius:8px; border:1px solid #cbd5e1; margin-top:8px; font-size:13px;">
+                  <div><b>Majina:</b> ${escapeHtml(r.response.fullNames)}</div>
+                  <div><b>Namba ya NIDA:</b> ${escapeHtml(r.queryValue)}</div>
+                  <div style="margin-top:8px;">
+                    <b>Picha ya Kitambulisho:</b>
+                    <img src="${r.response.photoData}" class="preview-img" alt="Picha ya Kitambulisho" />
+                  </div>
+                  <div style="color:#15803d; font-size:12px; margin-top:6px;"><b>APPROVED:</b> Salio lililokatwa mwanzo limebaki vile vile.</div>
+                  <div class="action-row">
+                    <a class="btn-download" href="${r.response.photoData}" download="NIDA_${escapeHtml(safeFileName)}.png">Pakua Picha (Download)</a>
+                    <button type="button" class="sm secondary" data-copykey="${escapeHtml(copyKey)}">Copy Majina &amp; NIDA</button>
+                  </div>
+                </div>`;
+            } else if (r.type === "REG_NUMBERS") {
+              const copyKey = registerCopyPayload(
+                "reg-" + r.id,
+                "NIDA: " + r.queryValue + "\nNamba za Yas:\n" + r.response.numbersList
+              );
+              bodyHtml += `
+                <div style="margin-top:8px;">
+                  <small style="color:#15803d; font-weight:700;">Namba Zilizosajiliwa (Yas Pekee) Kwa NIDA ${escapeHtml(r.queryValue)}:</small>
+                  <div class="number-list">${escapeHtml(r.response.numbersList)}</div>
+                  <div style="color:#15803d; font-size:12px; margin-top:6px;"><b>APPROVED:</b> Credit iliyokatwa mwanzo imebaki vile vile.</div>
+                  <div class="action-row">
+                    <button type="button" class="sm secondary" data-copykey="${escapeHtml(copyKey)}">Copy Namba Zote</button>
+                  </div>
+                </div>`;
             }
-        }
+          } else if (isRejected) {
+            const refundText = Number(r.chargedCredits || 0) > 0
+              ? r.chargedCredits + " Credit imerejeshwa kwenye salio lako."
+              : "TZS " + Number(r.chargedTzs || 0).toLocaleString() + " zimerejeshwa kwenye salio lako.";
 
-        function readLocalArray(key) {
-            try {
-                const raw = localStorage.getItem(key);
-                const parsed = raw ? JSON.parse(raw) : [];
-                return Array.isArray(parsed) ? parsed : [];
-            } catch (e) {
-                return [];
+            let fixPanelHtml = "";
+            if (activeCorrectionReqId === r.id) {
+              const isPhoneField = r.type === "SIM_INFO";
+              const maxLenAttr = isPhoneField ? PHONE_LEN : NIDA_MAX_LEN;
+              const fixKindAttr = isPhoneField ? "phone" : "nida";
+              const prefillDigits = digitsOnly(r.queryValue, maxLenAttr);
+
+              const yasCheckHtml = r.type === "REG_NUMBERS"
+                ? `
+                  <div class="form-group" style="display:flex; align-items:center; gap:8px;">
+                    <input type="checkbox" id="fixYasCheck-${escapeHtml(r.id)}" style="width:auto;" checked />
+                    <label for="fixYasCheck-${escapeHtml(r.id)}" style="margin:0;">Ninakubali kuona namba za mtandao wa Yas pekee na kukatwa 1 Credit.</label>
+                  </div>`
+                : "";
+
+              fixPanelHtml = `
+                <div class="fix-panel">
+                  <div style="font-size:12px; color:#991b1b; font-weight:700; margin-bottom:8px;">
+                    Rekebisha kulingana na sababu ya reject: ${escapeHtml(r.rejectReason || "-")}
+                  </div>
+                  <div class="form-group">
+                    <label for="fixInput-${escapeHtml(r.id)}">${escapeHtml(getFieldLabelForType(r.type))}</label>
+                    <input type="text" id="fixInput-${escapeHtml(r.id)}" data-fixkind="${fixKindAttr}" maxlength="${maxLenAttr}" inputmode="numeric" value="${escapeHtml(prefillDigits)}" />
+                  </div>
+                  ${yasCheckHtml}
+                  <div class="action-row">
+                    <button type="button" class="success sm" data-submitfix="${escapeHtml(r.id)}">Tuma Marekebisho (Hamisha PENDING)</button>
+                    <button type="button" class="secondary sm" data-cancelfix="1">Ghairi</button>
+                  </div>
+                </div>`;
             }
-        }
 
-        function writeLocalArray(key, arr) {
-            try {
-                localStorage.setItem(key, JSON.stringify(Array.isArray(arr) ? arr : []));
-            } catch (e) {}
-        }
-
-        function normalizeStatus(rawStatus) {
-            const s = String(rawStatus || 'active').trim().toLowerCase();
-            if (s === 'inactive' || s === 'suspended' || s === 'closed' || s === 'dead') {
-                return 'inactive';
-            }
-            return 'active';
-        }
-
-        function normalizeUserObj(u) {
-            if (!u || typeof u !== 'object') return null;
-            const username = String(u.username || u.user || u.name || '').trim();
-            if (!username) return null;
-            const roleStr = String(u.role || '').trim();
-            const acctStr = String(u.accountType || u.account_type || (roleStr === 'admin' ? 'admin' : 'regular')).trim();
-            return {
-                username,
-                email: String(u.email || '').trim(),
-                phone: String(u.phone || u.simu || '').trim(),
-                accountType: acctStr || 'regular',
-                password: String(u.password ?? u.pass ?? '').trim(),
-                role: roleStr,
-                status: normalizeStatus(u.status)
-            };
-        }
-
-        function mergeUsersSafely(remoteList, localList) {
-            const map = new Map();
-            (Array.isArray(localList) ? localList : []).forEach(u => {
-                const norm = normalizeUserObj(u);
-                if (norm) map.set(norm.username.toLowerCase(), norm);
-            });
-            (Array.isArray(remoteList) ? remoteList : []).forEach(u => {
-                const norm = normalizeUserObj(u);
-                if (!norm) return;
-                const key = norm.username.toLowerCase();
-                const existing = map.get(key);
-                map.set(key, {
-                    ...existing,
-                    ...norm,
-                    password: norm.password || (existing ? existing.password : ''),
-                    phone: norm.phone || (existing ? existing.phone : ''),
-                    email: norm.email || (existing ? existing.email : ''),
-                    accountType: norm.accountType || (existing ? existing.accountType : 'regular'),
-                    status: norm.status || (existing ? existing.status : 'active')
-                });
-            });
-            return Array.from(map.values());
-        }
-
-        function isUserAdmin(u) {
-            if (!u) return false;
-            const acct = String(u.accountType || '').toLowerCase();
-            const role = String(u.role || '').toLowerCase();
-            const uname = String(u.username || '').toLowerCase();
-            return acct === 'admin' || role === 'admin' || uname === 'admin';
-        }
-
-        function getEntryKey(e) {
-            const u = String(e.username || e.user || '').trim().toLowerCase();
-            const d = String(e.date || e.entryDate || '').trim();
-            return `${u}__${d}`;
-        }
-
-        function normalizeEntryObj(raw) {
-            if (!raw || typeof raw !== 'object') return null;
-            const username = String(raw.username || raw.user || '').trim();
-            const date = String(raw.date || raw.entryDate || '').trim();
-            if (!username && !date) return null;
-            const morningFloats = raw.morningFloats && typeof raw.morningFloats === 'object' ? raw.morningFloats : {};
-            const eveningFloats = raw.eveningFloats && typeof raw.eveningFloats === 'object' ? raw.eveningFloats : {};
-            const cashMorning = Number(raw.cashMorning ?? raw.morningCash ?? 0) || 0;
-            const cashNight = Number(raw.cashNight ?? raw.eveningCash ?? 0) || 0;
-            const morningTotal = Number(raw.morningTotal) || (cashMorning + Object.values(morningFloats).reduce((a, b) => a + (Number(b) || 0), 0));
-            const eveningTotal = Number(raw.eveningTotal) || (cashNight + Object.values(eveningFloats).reduce((a, b) => a + (Number(b) || 0), 0));
-            const commissionTotal = Number(raw.commissionTotal ?? raw.totalCommission ?? 0) || 0;
-            return {
-                username,
-                date,
-                dayOfWeek: String(raw.dayOfWeek || raw.day || '').trim(),
-                cashMorning,
-                morningFloats,
-                morningTotal,
-                cashNight,
-                eveningFloats,
-                eveningTotal,
-                commissionTotal,
-                updatedAt: raw.updatedAt || raw.timestamp || new Date().toISOString()
-            };
-        }
-
-        function mergeEntriesSafely(remoteList, localList) {
-            const map = new Map();
-            (Array.isArray(localList) ? localList : []).forEach(item => {
-                const norm = normalizeEntryObj(item);
-                if (!norm) return;
-                const key = getEntryKey(norm);
-                if (pendingEntryKeys.has(key)) {
-                    map.set(key, norm);
-                }
-            });
-            (Array.isArray(remoteList) ? remoteList : []).forEach(item => {
-                const norm = normalizeEntryObj(item);
-                if (!norm) return;
-                const key = getEntryKey(norm);
-                const localItem = map.get(key);
-                if (!localItem) {
-                    map.set(key, norm);
-                } else {
-                    map.set(key, {
-                        ...norm,
-                        cashMorning: norm.cashMorning || localItem.cashMorning,
-                        morningFloats: Object.keys(norm.morningFloats).length ? norm.morningFloats : localItem.morningFloats,
-                        morningTotal: norm.morningTotal || localItem.morningTotal,
-                        cashNight: norm.cashNight || localItem.cashNight,
-                        eveningFloats: Object.keys(norm.eveningFloats).length ? norm.eveningFloats : localItem.eveningFloats,
-                        eveningTotal: norm.eveningTotal || localItem.eveningTotal,
-                        commissionTotal: Math.max(norm.commissionTotal, localItem.commissionTotal)
-                    });
-                }
-            });
-            return Array.from(map.values()).sort((a, b) => String(b.date).localeCompare(String(a.date)));
-        }
-
-        function normalizeTxObj(t) {
-            if (!t || typeof t !== 'object') return null;
-            return {
-                id: t.id || ('tx_' + Math.random().toString(36).slice(2, 9)),
-                username: String(t.username || t.user || (currentUser ? currentUser.username : '')).trim(),
-                date: String(t.date || todayISO()).trim(),
-                networkId: String(t.networkId || '').trim(),
-                networkName: String(t.networkName || t.network || '').trim(),
-                type: String(t.type || 'withdraw').trim(),
-                amount: Number(t.amount || 0) || 0,
-                commission: Number(t.commission || 0) || 0,
-                createdAt: t.createdAt || t.timestamp || new Date().toISOString()
-            };
-        }
-
-        function mergeTxSafely(remoteList, localList) {
-            const map = new Map();
-            (Array.isArray(localList) ? localList : []).forEach(t => {
-                const norm = normalizeTxObj(t);
-                if (norm) map.set(String(norm.id), norm);
-            });
-            (Array.isArray(remoteList) ? remoteList : []).forEach(t => {
-                const norm = normalizeTxObj(t);
-                if (norm) map.set(String(norm.id), norm);
-            });
-            return Array.from(map.values());
-        }
-
-        async function apiGet(paramsObj) {
-            const url = new URL(API_URL);
-            Object.entries(paramsObj || {}).forEach(([k, v]) => {
-                if (v !== undefined && v !== null) url.searchParams.set(k, String(v));
-            });
-            url.searchParams.set('_t', String(Date.now()));
-            const res = await fetch(url.toString(), { method: 'GET', cache: 'no-store' });
-            const text = await res.text();
-            try {
-                return JSON.parse(text);
-            } catch (e) {
-                return { ok: false, error: 'Invalid JSON response from server' };
-            }
-        }
-
-        async function apiPost(payload) {
-            const res = await fetch(API_URL, {
-                method: 'POST',
-                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                body: JSON.stringify(payload || {})
-            });
-            const text = await res.text();
-            try {
-                return JSON.parse(text);
-            } catch (e) {
-                return { ok: false, error: 'Invalid JSON response from server' };
-            }
-        }
-
-        function initFloatInputs() {
-            const mCont = document.getElementById('morningFloatContainer');
-            const eCont = document.getElementById('eveningFloatContainer');
-            const txSelect = document.getElementById('txNetworkSelect');
-
-            mCont.innerHTML = NETWORKS_CONFIG.map(net => `
-                <div class="bg-white rounded-xl border p-3 shadow-sm">
-                    <label class="block text-xs font-bold text-blue-900 mb-1">${net.name} (Float Asubuhi)</label>
-                    <input type="number" id="m_float_${net.id}" oninput="refreshMorningTotalPreview()" placeholder="0" class="w-full border rounded-lg p-2 text-sm font-semibold outline-none">
+            bodyHtml += `
+              <div class="alert alert-reject" style="margin-top:8px; margin-bottom:0;">
+                <b>Sababu ya Kukataliwa (REJECTED):</b> ${escapeHtml(r.rejectReason || "Taarifa hazikukidhi vigezo.")}<br />
+                <b>Marejesho:</b> ${escapeHtml(refundText)}
+                <div class="action-row">
+                  <button type="button" class="sm" data-openfix="${escapeHtml(r.id)}">Fanya Marekebisho</button>
                 </div>
-            `).join('');
+                ${fixPanelHtml}
+              </div>`;
+          } else {
+            bodyHtml += "<small style='color:#b45309;'>PENDING — Salio/Credit imeshakatwa; inasubiri Admin ku-Approve au ku-Reject...</small>";
+          }
 
-            eCont.innerHTML = NETWORKS_CONFIG.map(net => `
-                <div class="bg-slate-50 rounded-xl border p-3">
-                    <label class="block text-xs font-bold text-indigo-900 mb-1">${net.name} (Float Jioni)</label>
-                    <input type="number" id="e_float_${net.id}" oninput="refreshEveningLivePreview()" placeholder="0" class="w-full border rounded-lg p-2 text-sm font-semibold bg-white outline-none">
+          return `
+            <div class="req-item">
+              <div class="req-header">
+                <strong>${escapeHtml(titles[r.type] || r.type)}</strong>
+                <span class="badge ${getStatusBadgeClass(r.status)}">${escapeHtml(r.status)}</span>
+              </div>
+              ${bodyHtml}
+            </div>`;
+        }).join("");
+
+        container.querySelectorAll("[data-copykey]").forEach((btn) => {
+          btn.addEventListener("click", () => copyByKey(btn.getAttribute("data-copykey"), btn));
+        });
+        container.querySelectorAll("[data-openfix]").forEach((btn) => {
+          btn.addEventListener("click", () => openCorrectionForm(btn.getAttribute("data-openfix")));
+        });
+        container.querySelectorAll("[data-submitfix]").forEach((btn) => {
+          btn.addEventListener("click", () => submitCorrectedRequest(btn.getAttribute("data-submitfix")));
+        });
+        container.querySelectorAll("[data-cancelfix]").forEach((btn) => {
+          btn.addEventListener("click", cancelCorrectionForm);
+        });
+      }
+
+      function openAdminTab(tabId) {
+        document.querySelectorAll(".admin-tab").forEach((el) => el.classList.add("hidden"));
+        document.getElementById(tabId).classList.remove("hidden");
+        document.querySelectorAll("[data-admintab]").forEach((b) => {
+          b.classList.toggle("active", b.getAttribute("data-admintab") === tabId);
+        });
+        updateAdminCounts();
+        if (tabId === "admUsers") renderAdminUsers();
+        if (tabId === "admRequests") renderAdminRequests();
+      }
+
+      function renderAdminUsers() {
+        const db = getDB();
+        const users = db.users.filter((u) => u.role !== "admin");
+        const container = document.getElementById("adminUsersList");
+
+        if (users.length === 0) {
+          container.innerHTML = "<p style='color:#64748b;'>Hakuna mteja aliyejisajili bado.</p>";
+          return;
+        }
+
+        container.innerHTML = users.map((u) => {
+          const isApp = u.status === "APPROVED";
+          return `
+            <div class="req-item">
+              <div class="req-header">
+                <div><strong>${escapeHtml(u.name)}</strong> (${escapeHtml(u.phone)})</div>
+                <span class="badge ${isApp ? "badge-approved" : "badge-pending"}">${escapeHtml(u.status)}</span>
+              </div>
+              <div style="font-size:13px; margin-bottom:10px;">
+                Salio la Fedha: <b>TZS ${Number(u.tzsBalance || 0).toLocaleString()}</b> | Credits: <b>${Number(u.credits || 0)}</b>
+              </div>
+              <div class="grid-2">
+                <div>
+                  <button type="button" class="sm ${isApp ? "danger" : "success"}" data-toggleuser="${escapeHtml(u.id)}">
+                    ${isApp ? "Rudisha PENDING" : "Approve Akaunti"}
+                  </button>
                 </div>
-            `).join('');
-
-            txSelect.innerHTML = NETWORKS_CONFIG.map(net => `
-                <option value="${net.id}">${net.name}</option>
-            `).join('');
-        }
-
-        function autoSelectDayOfWeek() {
-            const val = document.getElementById('entryDate').value;
-            if (!val) return;
-            const d = new Date(val + 'T00:00:00');
-            if (isNaN(d.getTime())) return;
-            const days = ['Jumapili', 'Jumatatu', 'Jumanne', 'Jumatano', 'Alhamisi', 'Ijumaa', 'Jumamosi'];
-            document.getElementById('entryDayOfWeek').value = days[d.getDay()];
-            loadCurrentDayFormValues();
-        }
-
-        function computeMorningTotalFromInputs() {
-            let total = Number(document.getElementById('cashMorning').value) || 0;
-            NETWORKS_CONFIG.forEach(net => {
-                const el = document.getElementById('m_float_' + net.id);
-                if (el) total += Number(el.value) || 0;
-            });
-            return total;
-        }
-
-        function computeEveningTotalFromInputs() {
-            let total = Number(document.getElementById('cashNight').value) || 0;
-            NETWORKS_CONFIG.forEach(net => {
-                const el = document.getElementById('e_float_' + net.id);
-                if (el) total += Number(el.value) || 0;
-            });
-            return total;
-        }
-
-        function refreshMorningTotalPreview() {
-            const total = computeMorningTotalFromInputs();
-            document.getElementById('morningTotalDisplay').textContent = formatTSH(total);
-            refreshEveningLivePreview();
-        }
-
-        function refreshEveningLivePreview() {
-            const eTotal = computeEveningTotalFromInputs();
-            document.getElementById('eveningTotalDisplay').textContent = formatTSH(eTotal);
-
-            const mTotal = computeMorningTotalFromInputs();
-            const box = document.getElementById('eveningVarianceBox');
-            if (mTotal > 0 || eTotal > 0) {
-                const diff = eTotal - mTotal;
-                box.classList.remove('hidden');
-                if (diff > 0) {
-                    box.className = "p-3.5 rounded-xl border border-green-300 bg-green-50 text-green-900 text-xs font-semibold space-y-1";
-                    box.innerHTML = `<div>Mtaji wa Asubuhi: <b>${formatTSH(mTotal)}</b> | Hesabu ya Jioni: <b>${formatTSH(eTotal)}</b></div><div>Ziada / Ongezeko la Salio: <b>+${formatTSH(diff)}</b></div>`;
-                } else if (diff < 0) {
-                    box.className = "p-3.5 rounded-xl border border-red-300 bg-red-50 text-red-900 text-xs font-semibold space-y-1";
-                    box.innerHTML = `<div>Mtaji wa Asubuhi: <b>${formatTSH(mTotal)}</b> | Hesabu ya Jioni: <b>${formatTSH(eTotal)}</b></div><div>Upungufu wa Salio: <b>${formatTSH(diff)}</b></div>`;
-                } else {
-                    box.className = "p-3.5 rounded-xl border border-blue-300 bg-blue-50 text-blue-900 text-xs font-semibold space-y-1";
-                    box.innerHTML = `<div>Mtaji wa Asubuhi: <b>${formatTSH(mTotal)}</b> | Hesabu ya Jioni: <b>${formatTSH(eTotal)}</b></div><div>Salio limelingana kabisa (0 TSH)</div>`;
-                }
-            } else {
-                box.classList.add('hidden');
-            }
-        }
-
-        function updateCommissionPreview() {
-            const netId = document.getElementById('txNetworkSelect').value;
-            const type = document.getElementById('txTypeSelect').value;
-            const amount = Number(document.getElementById('txAmountInput').value) || 0;
-            const net = NETWORKS_CONFIG.find(n => n.id === netId) || NETWORKS_CONFIG[0];
-            const rate = type === 'send' ? net.sendRate : net.withdrawRate;
-            const calc = Math.round(amount * rate);
-            document.getElementById('txCommissionInput').value = amount > 0 ? calc : 0;
-        }
-
-        function loadCurrentDayFormValues() {
-            if (!currentUser) return;
-            const dateVal = document.getElementById('entryDate').value || todayISO();
-            const existing = cachedEntries.find(e => String(e.username).toLowerCase() === String(currentUser.username).toLowerCase() && e.date === dateVal);
-
-            document.getElementById('cashMorning').value = existing && existing.cashMorning ? existing.cashMorning : '';
-            NETWORKS_CONFIG.forEach(net => {
-                const el = document.getElementById('m_float_' + net.id);
-                if (el) el.value = existing && existing.morningFloats && existing.morningFloats[net.id] ? existing.morningFloats[net.id] : '';
-            });
-
-            document.getElementById('cashNight').value = existing && existing.cashNight ? existing.cashNight : '';
-            NETWORKS_CONFIG.forEach(net => {
-                const el = document.getElementById('e_float_' + net.id);
-                if (el) el.value = existing && existing.eveningFloats && existing.eveningFloats[net.id] ? existing.eveningFloats[net.id] : '';
-            });
-
-            activeTransactionsToday = cachedTransactions.filter(t =>
-                String(t.username).toLowerCase() === String(currentUser.username).toLowerCase() &&
-                t.date === dateVal
-            );
-
-            refreshMorningTotalPreview();
-            refreshEveningLivePreview();
-            renderTransactionsForDay();
-        }
-
-        function renderTransactionsForDay() {
-            const cont = document.getElementById('transactionsListContainer');
-            const totalComm = activeTransactionsToday.reduce((sum, item) => sum + (Number(item.commission) || 0), 0);
-            document.getElementById('totalCommissionBadge').textContent = formatTSH(totalComm);
-            document.getElementById('totalCommissionDisplay').textContent = formatTSH(totalComm);
-
-            if (!activeTransactionsToday.length) {
-                cont.innerHTML = `<p class="text-xs text-slate-400 text-center py-2">Hakuna muamala bado.</p>`;
-                return;
-            }
-
-            cont.innerHTML = activeTransactionsToday.map((tx, idx) => `
-                <div class="py-2 flex justify-between items-center text-xs">
-                    <div>
-                        <span class="font-bold text-blue-900">${tx.networkName}</span>
-                        <span class="ml-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold">${tx.type === 'send' ? 'Kutuma' : 'Kutoa'}</span>
-                        <div class="text-slate-600 mt-0.5">Kiasi: <b>${formatTSH(tx.amount)}</b> | Kamisheni: <b class="text-green-700">${formatTSH(tx.commission)}</b></div>
-                    </div>
-                    <button type="button" onclick="removeTransactionItem(${idx})" class="text-red-600 font-bold text-xs underline">Ondoa</button>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <input type="number" id="addTzs-${escapeHtml(u.id)}" placeholder="Weka TZS" style="width:110px; padding:6px;" />
+                  <button type="button" class="sm" data-addbal="${escapeHtml(u.id)}" data-kind="tzs">+ TZS</button>
+                  <input type="number" id="addCred-${escapeHtml(u.id)}" placeholder="Credits" style="width:90px; padding:6px;" />
+                  <button type="button" class="sm secondary" data-addbal="${escapeHtml(u.id)}" data-kind="credits">+ Credit</button>
                 </div>
-            `).join('');
+              </div>
+            </div>`;
+        }).join("");
+
+        container.querySelectorAll("[data-toggleuser]").forEach((btn) => {
+          btn.addEventListener("click", () => toggleUserApproval(btn.getAttribute("data-toggleuser")));
+        });
+        container.querySelectorAll("[data-addbal]").forEach((btn) => {
+          btn.addEventListener("click", () => addUserBalance(btn.getAttribute("data-addbal"), btn.getAttribute("data-kind")));
+        });
+      }
+
+      function toggleUserApproval(userId) {
+        const db = getDB();
+        const u = db.users.find((x) => x.id === userId);
+        if (!u) return;
+        u.status = u.status === "APPROVED" ? "PENDING" : "APPROVED";
+        saveDB(db);
+        renderAdminUsers();
+        setBanner("adminFeedback", "Hali ya akaunti ya " + u.name + " imebadilishwa kuwa " + u.status + ".", "ok");
+      }
+
+      function addUserBalance(userId, kind) {
+        const db = getDB();
+        const u = db.users.find((x) => x.id === userId);
+        if (!u) return;
+        if (kind === "tzs") {
+          const val = parseInt(document.getElementById("addTzs-" + userId).value, 10);
+          if (!val || val <= 0) {
+            setBanner("adminFeedback", "Weka kiasi sahihi cha TZS.", "warn");
+            return;
+          }
+          u.tzsBalance = Number(u.tzsBalance || 0) + val;
+        } else {
+          const val = parseInt(document.getElementById("addCred-" + userId).value, 10);
+          if (!val || val <= 0) {
+            setBanner("adminFeedback", "Weka idadi sahihi ya Credits.", "warn");
+            return;
+          }
+          u.credits = Number(u.credits || 0) + val;
+        }
+        saveDB(db);
+        renderAdminUsers();
+        setBanner("adminFeedback", "Salio/Credit imeongezwa kwa " + u.name + ".", "ok");
+      }
+
+      function renderAdminRequests() {
+        const db = getDB();
+        const container = document.getElementById("adminRequestsList");
+        if (db.requests.length === 0) {
+          container.innerHTML = "<p style='color:#64748b;'>Hakuna maombi yoyote kwa sasa.</p>";
+          return;
         }
 
-        async function addTransactionItem() {
-            if (!currentUser) return;
-            const netId = document.getElementById('txNetworkSelect').value;
-            const type = document.getElementById('txTypeSelect').value;
-            const amount = Number(document.getElementById('txAmountInput').value) || 0;
-            const commission = Number(document.getElementById('txCommissionInput').value) || 0;
-            if (amount <= 0) {
-                alert('Weka kiasi halali cha muamala.');
-                return;
-            }
-            const net = NETWORKS_CONFIG.find(n => n.id === netId) || NETWORKS_CONFIG[0];
-            const dateVal = document.getElementById('entryDate').value || todayISO();
+        const titles = {
+          SIM_INFO: "SACHI NIDA KWA NAMBA MITANDAO YOTEE (TZS 150)",
+          PHOTO_ONLY: "KUONA PICHA YANGU YA NAMBA YA NIDA (TZS 200)",
+          REG_NUMBERS: "CHEKI NAMBA ZILIZO SAJILIWA KWA NIDA YANGU NAMBA NI ZA YAS (1 Credit)"
+        };
 
-            const txObj = normalizeTxObj({
-                id: 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-                username: currentUser.username,
-                date: dateVal,
-                networkId: net.id,
-                networkName: net.name,
-                type,
-                amount,
-                commission,
-                createdAt: new Date().toISOString()
-            });
+        container.innerHTML = db.requests.map((r) => {
+          const isPending = r.status === "PENDING";
+          let actionForm = "";
 
-            activeTransactionsToday.push(txObj);
-            cachedTransactions = mergeTxSafely([txObj], cachedTransactions);
-            writeLocalArray(STORAGE_KEYS.TX, cachedTransactions);
-            renderTransactionsForDay();
-
-            document.getElementById('txAmountInput').value = '';
-            document.getElementById('txCommissionInput').value = '';
-
-            await upsertDayEntry({ commissionDelta: commission, saveKind: 'tx' });
-            await apiPost({ action: 'addTransaction', transaction: txObj });
-        }
-
-        async function removeTransactionItem(index) {
-            const removed = activeTransactionsToday[index];
-            if (!removed) return;
-            activeTransactionsToday.splice(index, 1);
-            cachedTransactions = cachedTransactions.filter(t => String(t.id) !== String(removed.id));
-            writeLocalArray(STORAGE_KEYS.TX, cachedTransactions);
-            renderTransactionsForDay();
-            await upsertDayEntry({ recalculateCommission: true, saveKind: 'tx_remove' });
-        }
-
-        async function upsertDayEntry(options = {}) {
-            if (!currentUser) return;
-            const dateVal = document.getElementById('entryDate').value || todayISO();
-            const dayOfWeek = document.getElementById('entryDayOfWeek').value;
-            const key = `${String(currentUser.username).toLowerCase()}__${dateVal}`;
-
-            const existing = cachedEntries.find(e => getEntryKey(e) === key) || {
-                username: currentUser.username,
-                date: dateVal,
-                dayOfWeek,
-                cashMorning: 0,
-                morningFloats: {},
-                morningTotal: 0,
-                cashNight: 0,
-                eveningFloats: {},
-                eveningTotal: 0,
-                commissionTotal: 0
-            };
-
-            const morningFloats = {};
-            NETWORKS_CONFIG.forEach(net => {
-                const el = document.getElementById('m_float_' + net.id);
-                morningFloats[net.id] = el ? (Number(el.value) || 0) : (existing.morningFloats[net.id] || 0);
-            });
-
-            const eveningFloats = {};
-            NETWORKS_CONFIG.forEach(net => {
-                const el = document.getElementById('e_float_' + net.id);
-                eveningFloats[net.id] = el ? (Number(el.value) || 0) : (existing.eveningFloats[net.id] || 0);
-            });
-
-            const cashMorning = document.getElementById('cashMorning').value !== ''
-                ? (Number(document.getElementById('cashMorning').value) || 0)
-                : existing.cashMorning;
-
-            const cashNight = document.getElementById('cashNight').value !== ''
-                ? (Number(document.getElementById('cashNight').value) || 0)
-                : existing.cashNight;
-
-            const mTotal = options.saveKind === 'morning'
-                ? computeMorningTotalFromInputs()
-                : (existing.morningTotal || computeMorningTotalFromInputs());
-
-            const eTotal = options.saveKind === 'evening'
-                ? computeEveningTotalFromInputs()
-                : (existing.eveningTotal || computeEveningTotalFromInputs());
-
-            const dayTxComm = activeTransactionsToday.reduce((sum, t) => sum + (Number(t.commission) || 0), 0);
-            const commissionTotal = dayTxComm > 0 ? dayTxComm : (existing.commissionTotal || 0);
-
-            const entryObj = normalizeEntryObj({
-                ...existing,
-                username: currentUser.username,
-                date: dateVal,
-                dayOfWeek,
-                cashMorning,
-                morningFloats,
-                morningTotal: mTotal,
-                cashNight,
-                eveningFloats,
-                eveningTotal: eTotal,
-                commissionTotal,
-                updatedAt: new Date().toISOString()
-            });
-
-            pendingEntryKeys.add(key);
-            cachedEntries = mergeEntriesSafely([entryObj], cachedEntries);
-            writeLocalArray(STORAGE_KEYS.ENTRIES, cachedEntries);
-            renderHistory();
-            renderAdminEntriesList();
-
-            try {
-                const res = await apiPost({ action: 'saveEntry', entry: entryObj });
-                if (res && res.ok) {
-                    setSyncStatus('Kumbukumbu zimehifadhiwa kwenye Google Sheet.');
-                } else {
-                    setSyncStatus('Imehifadhiwa ndani ya kifaa; itasawazishwa na Sheet.');
-                }
-            } catch (e) {
-                setSyncStatus('Imehifadhiwa ndani ya kifaa; itasawazishwa na Sheet.');
-            }
-        }
-
-        async function saveMorningEntry() {
-            await upsertDayEntry({ saveKind: 'morning' });
-            alert('Mtaji wa asubuhi umehifadhiwa vizuri.');
-        }
-
-        async function saveEveningEntry() {
-            await upsertDayEntry({ saveKind: 'evening' });
-            alert('Funga hesabu ya jioni imehifadhiwa vizuri.');
-        }
-
-        function switchMainTab(tabName) {
-            const vNew = document.getElementById('viewNew');
-            const vHist = document.getElementById('viewHistory');
-            const vAdmin = document.getElementById('viewAdmin');
-            const tNew = document.getElementById('mainTabNew');
-            const tHist = document.getElementById('mainTabHistory');
-            const tAdmin = document.getElementById('mainTabAdmin');
-
-            vNew.classList.add('hidden');
-            vHist.classList.add('hidden');
-            vAdmin.classList.add('hidden');
-
-            tNew.className = "px-4 py-2 text-sm font-semibold text-slate-500";
-            tHist.className = "px-4 py-2 text-sm font-semibold text-slate-500";
-            tAdmin.className = isUserAdmin(currentUser) ? "px-4 py-2 text-sm font-semibold text-amber-600" : "hidden";
-
-            if (tabName === 'history') {
-                vHist.classList.remove('hidden');
-                tHist.className = "px-4 py-2 text-sm font-semibold text-blue-900 border-b-2 border-blue-900";
-                renderHistory();
-            } else if (tabName === 'admin' && isUserAdmin(currentUser)) {
-                vAdmin.classList.remove('hidden');
-                tAdmin.className = "px-4 py-2 text-sm font-semibold text-amber-700 border-b-2 border-amber-600";
-                renderAdminPanel();
-            } else {
-                vNew.classList.remove('hidden');
-                tNew.className = "px-4 py-2 text-sm font-semibold text-blue-900 border-b-2 border-blue-900";
-            }
-        }
-
-        function switchSubTab(num) {
-            [1, 2, 3].forEach(i => {
-                document.getElementById('section' + i).classList.toggle('hidden', i !== num);
-                const btn = document.getElementById('subTab' + i);
-                if (i === num) {
-                    btn.className = "py-2.5 px-3 rounded-lg font-bold text-xs bg-blue-900 text-white shadow";
-                } else {
-                    btn.className = "py-2.5 px-3 rounded-lg font-bold text-xs bg-white text-slate-600 shadow";
-                }
-            });
-        }
-
-        function setHistoryFilter(mode) {
-            currentHistoryMode = mode;
-            const btnToday = document.getElementById('filterTodayBtn');
-            const btnAll = document.getElementById('filterAllBtn');
-            if (mode === 'today') {
-                btnToday.className = "bg-blue-900 text-white px-3 py-1.5 rounded text-xs font-bold";
-                btnAll.className = "bg-slate-200 hover:bg-slate-300 text-slate-800 px-3 py-1.5 rounded text-xs font-bold";
-            } else {
-                btnAll.className = "bg-blue-900 text-white px-3 py-1.5 rounded text-xs font-bold";
-                btnToday.className = "bg-slate-200 hover:bg-slate-300 text-slate-800 px-3 py-1.5 rounded text-xs font-bold";
-            }
-            renderHistory();
-        }
-
-        function getVisibleEntriesForCurrentUser() {
-            if (!currentUser) return [];
-            const admin = isUserAdmin(currentUser);
-            let list = admin
-                ? cachedEntries.slice()
-                : cachedEntries.filter(e => String(e.username).toLowerCase() === String(currentUser.username).toLowerCase());
-
-            if (currentHistoryMode === 'today') {
-                const t = todayISO();
-                list = list.filter(e => e.date === t);
-            }
-            return list;
-        }
-
-        function renderHistory() {
-            const cont = document.getElementById('historyContainer');
-            const list = getVisibleEntriesForCurrentUser();
-            if (!list.length) {
-                cont.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">Bado hakuna kumbukumbu zilizohifadhiwa.</p>`;
-                return;
+          if (isPending) {
+            let approveFields = "";
+            if (r.type === "SIM_INFO") {
+              approveFields = `
+                <div class="grid-2" style="margin-top:8px;">
+                  <input type="text" id="ansNames-${escapeHtml(r.id)}" placeholder="Majina Matatu ya Usajili" />
+                  <input type="text" id="ansNida-${escapeHtml(r.id)}" placeholder="Namba ya NIDA" />
+                  <select id="ansNet-${escapeHtml(r.id)}">
+                    <option value="Vodacom">Vodacom</option>
+                    <option value="Yas">Yas (Tigo)</option>
+                    <option value="Halotel">Halotel</option>
+                    <option value="Airtel">Airtel</option>
+                    <option value="TTCL">TTCL</option>
+                  </select>
+                  <button type="button" class="success" data-appsim="${escapeHtml(r.id)}">Approve Ombi</button>
+                </div>`;
+            } else if (r.type === "PHOTO_ONLY") {
+              approveFields = `
+                <div style="margin-top:8px;">
+                  <div class="form-group">
+                    <label>Majina ya Mteja (kulingana na NIDA ${escapeHtml(r.queryValue)}):</label>
+                    <input type="text" id="ansPhotoNames-${escapeHtml(r.id)}" placeholder="Weka Majina Kamili" />
+                  </div>
+                  <div class="form-group">
+                    <label>Pakia Picha ya Kitambulisho:</label>
+                    <input type="file" id="ansFile-${escapeHtml(r.id)}" accept="image/*" />
+                  </div>
+                  <button type="button" class="success" data-appphoto="${escapeHtml(r.id)}">Weka Majina &amp; Picha, kisha Approve</button>
+                </div>`;
+            } else if (r.type === "REG_NUMBERS") {
+              approveFields = `
+                <div style="margin-top:8px;">
+                  <label>Weka Namba Zote za Usajili za Yas (mfano namba 7, moja kwa kila mstari):</label>
+                  <textarea id="ansNums-${escapeHtml(r.id)}" rows="4" placeholder="0712111111&#10;0655222222..."></textarea>
+                  <button type="button" class="success" style="margin-top:8px;" data-appreg="${escapeHtml(r.id)}">Approve Ombi</button>
+                </div>`;
             }
 
-            cont.innerHTML = list.map((e) => {
-                const diff = (Number(e.eveningTotal) || 0) - (Number(e.morningTotal) || 0);
-                const diffLabel = diff >= 0 ? `+${formatTSH(diff)}` : formatTSH(diff);
-                return `
-                    <div onclick="openEntryStatement('${encodeURIComponent(getEntryKey(e))}')" class="bg-white p-4 rounded-xl border shadow-sm hover:border-blue-400 cursor-pointer transition space-y-2">
-                        <div class="flex justify-between items-center">
-                            <div>
-                                <span class="font-bold text-sm text-blue-900">${e.date || '-'}</span>
-                                <span class="text-xs text-slate-500 ml-2">${e.dayOfWeek || ''}</span>
-                                <span class="ml-2 text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold">${e.username}</span>
-                            </div>
-                            <span class="text-xs font-bold text-green-700">Commission: ${formatTSH(e.commissionTotal)}</span>
-                        </div>
-                        <div class="grid grid-cols-3 gap-2 text-xs pt-1 border-t">
-                            <div>Mtaji Asubuhi: <b>${formatTSH(e.morningTotal)}</b></div>
-                            <div>Hesabu Jioni: <b>${formatTSH(e.eveningTotal)}</b></div>
-                            <div>Tofauti: <b class="${diff < 0 ? 'text-red-600' : 'text-blue-900'}">${diffLabel}</b></div>
-                        </div>
-                    </div>
-                `;
-            }).join('');
+            actionForm = `
+              ${approveFields}
+              <div class="reject-box">
+                <label>Sababu ya Reject (mfano: mteja amekosea taarifa au mtandao/network haiko sawa):</label>
+                <input type="text" id="rejReason-${escapeHtml(r.id)}" placeholder="Andika sababu ya kukataa ombi..." />
+                <button type="button" class="danger" style="margin-top:8px;" data-rejreq="${escapeHtml(r.id)}">Reject &amp; Rejesha Salio/Credit</button>
+              </div>`;
+          } else if (r.status === "APPROVED") {
+            actionForm = "<div style='color:#15803d; font-size:13px; font-weight:700; margin-top:6px;'>APPROVED — Salio/Credit lililokatwa mwanzo limebaki vile vile.</div>";
+          } else if (r.status === "REJECTED") {
+            actionForm = `
+              <div style="color:#b91c1c; font-size:13px; font-weight:700; margin-top:6px;">
+                REJECTED — Sababu: ${escapeHtml(r.rejectReason || "-")} (Salio/Credit limerejeshwa).
+              </div>`;
+          }
+
+          const corrBadge = r.correctedAt
+            ? " <span class='badge badge-admin'>LILIREKEBISHWA</span>"
+            : "";
+
+          return `
+            <div class="req-item">
+              <div class="req-header">
+                <div><b>${escapeHtml(titles[r.type] || r.type)}</b>${corrBadge} — Mteja: ${escapeHtml(r.userName)} (${escapeHtml(r.userPhone)})</div>
+                <span class="badge ${getStatusBadgeClass(r.status)}">${escapeHtml(r.status)}</span>
+              </div>
+              <div style="font-size:13px;">Alichojaza Mteja: <b>${escapeHtml(r.queryValue)}</b> | <small>${escapeHtml(formatChargeNote(r))}</small></div>
+              ${actionForm}
+            </div>`;
+        }).join("");
+
+        container.querySelectorAll("[data-appsim]").forEach((btn) => {
+          btn.addEventListener("click", () => approveSimInfo(btn.getAttribute("data-appsim")));
+        });
+        container.querySelectorAll("[data-appphoto]").forEach((btn) => {
+          btn.addEventListener("click", () => approvePhotoOnly(btn.getAttribute("data-appphoto")));
+        });
+        container.querySelectorAll("[data-appreg]").forEach((btn) => {
+          btn.addEventListener("click", () => approveRegNumbers(btn.getAttribute("data-appreg")));
+        });
+        container.querySelectorAll("[data-rejreq]").forEach((btn) => {
+          btn.addEventListener("click", () => rejectRequest(btn.getAttribute("data-rejreq")));
+        });
+      }
+
+      function approveSimInfo(reqId) {
+        const db = getDB();
+        const item = db.requests.find((r) => r.id === reqId);
+        if (!item || item.status !== "PENDING") return;
+        const fullNames = document.getElementById("ansNames-" + reqId).value.trim();
+        const nidaNumber = document.getElementById("ansNida-" + reqId).value.trim();
+        const network = document.getElementById("ansNet-" + reqId).value;
+
+        if (!fullNames || !nidaNumber) {
+          setBanner("adminFeedback", "Jaza majina matatu na namba ya NIDA.", "warn");
+          return;
         }
 
-        function openEntryStatement(encodedKey) {
-            const key = decodeURIComponent(encodedKey);
-            const entry = cachedEntries.find(e => getEntryKey(e) === key);
-            if (!entry) return;
+        item.status = "APPROVED";
+        item.response = { fullNames, nidaNumber, network };
+        saveDB(db);
+        renderAdminRequests();
+        setBanner("adminFeedback", "Ombi limeidhinishwa. Salio lililokatwa mwanzo limebaki vile vile.", "ok");
+      }
 
-            document.getElementById('modalTitle').textContent = `Statement — ${entry.username} (${entry.date})`;
-            const rowsHtml = NETWORKS_CONFIG.map(net => {
-                const mVal = Number(entry.morningFloats && entry.morningFloats[net.id]) || 0;
-                const eVal = Number(entry.eveningFloats && entry.eveningFloats[net.id]) || 0;
-                return `
-                    <tr class="border-b">
-                        <td class="p-2 font-semibold">${net.name}</td>
-                        <td class="p-2">${formatTSH(mVal)}</td>
-                        <td class="p-2">${formatTSH(eVal)}</td>
-                        <td class="p-2">${formatTSH(eVal - mVal)}</td>
-                    </tr>
-                `;
-            }).join('');
+      function approvePhotoOnly(reqId) {
+        const fullNames = document.getElementById("ansPhotoNames-" + reqId).value.trim();
+        const fileInput = document.getElementById("ansFile-" + reqId);
 
-            document.getElementById('modalBody').innerHTML = `
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-2 bg-slate-50 p-3 rounded-lg border">
-                    <div><span class="text-slate-500 block">Mtumiaji</span><b>${entry.username}</b></div>
-                    <div><span class="text-slate-500 block">Tarehe</span><b>${entry.date} (${entry.dayOfWeek || ''})</b></div>
-                    <div><span class="text-slate-500 block">Total Asubuhi</span><b class="text-blue-900">${formatTSH(entry.morningTotal)}</b></div>
-                    <div><span class="text-slate-500 block">Total Jioni</span><b class="text-indigo-900">${formatTSH(entry.eveningTotal)}</b></div>
-                </div>
-                <div class="overflow-x-auto border rounded-lg">
-                    <table class="w-full text-left">
-                        <thead class="bg-slate-100">
-                            <tr>
-                                <th class="p-2">Mtandao</th>
-                                <th class="p-2">Asubuhi</th>
-                                <th class="p-2">Jioni</th>
-                                <th class="p-2">Tofauti</th>
-                            </tr>
-                        </thead>
-                        <tbody>${rowsHtml}</tbody>
-                    </table>
-                </div>
-                <div class="flex justify-between items-center bg-green-50 border border-green-200 p-3 rounded-lg">
-                    <span class="font-bold text-green-900">Jumla ya Kamisheni ya Siku:</span>
-                    <span class="font-extrabold text-green-800 text-sm">${formatTSH(entry.commissionTotal)}</span>
-                </div>
-            `;
-            document.getElementById('detailModal').classList.remove('hidden');
+        if (!fullNames) {
+          setBanner("adminFeedback", "Weka majina ya mteja kwanza.", "warn");
+          return;
+        }
+        if (!fileInput.files || !fileInput.files[0]) {
+          setBanner("adminFeedback", "Chagua picha ya kitambulisho kwanza.", "warn");
+          return;
         }
 
-        function closeModal() {
-            document.getElementById('detailModal').classList.add('hidden');
+        const reader = new FileReader();
+        reader.onload = function (evt) {
+          const db = getDB();
+          const item = db.requests.find((r) => r.id === reqId);
+          if (!item || item.status !== "PENDING") return;
+
+          item.status = "APPROVED";
+          item.response = { fullNames, photoData: evt.target.result };
+          saveDB(db);
+          renderAdminRequests();
+          setBanner("adminFeedback", "Majina na picha vimewekwa, ombi limeidhinishwa. Salio lililokatwa mwanzo limebaki vile vile.", "ok");
+        };
+        reader.readAsDataURL(fileInput.files[0]);
+      }
+
+      function approveRegNumbers(reqId) {
+        const db = getDB();
+        const item = db.requests.find((r) => r.id === reqId);
+        if (!item || item.status !== "PENDING") return;
+        const numbersList = document.getElementById("ansNums-" + reqId).value.trim();
+
+        if (!numbersList) {
+          setBanner("adminFeedback", "Weka namba zilizosajiliwa kwanza.", "warn");
+          return;
         }
 
-        function renderAdminPanel() {
-            if (!isUserAdmin(currentUser)) return;
-            const accBody = document.getElementById('adminAccountsManagementBody');
-            const usersTable = document.getElementById('adminUsersTable');
-            const filterSelect = document.getElementById('adminUserFilterSelect');
+        item.status = "APPROVED";
+        item.response = { numbersList };
+        saveDB(db);
+        renderAdminRequests();
+        setBanner("adminFeedback", "Namba zimewekwa, ombi limeidhinishwa. Credit iliyokatwa mwanzo imebaki vile vile.", "ok");
+      }
 
-            const currentFilter = filterSelect.value || 'ALL';
-            filterSelect.innerHTML = `<option value="ALL">Watumiaji Wote (All Users)</option>` + cachedUsers.map(u => `
-                <option value="${u.username}">${u.username}</option>
-            `).join('');
-            if ([...filterSelect.options].some(o => o.value === currentFilter)) {
-                filterSelect.value = currentFilter;
-            }
+      function rejectRequest(reqId) {
+        const db = getDB();
+        const item = db.requests.find((r) => r.id === reqId);
+        if (!item || item.status !== "PENDING") return;
 
-            accBody.innerHTML = cachedUsers.map(u => {
-                const count = cachedEntries.filter(e => String(e.username).toLowerCase() === u.username.toLowerCase()).length;
-                const isActive = normalizeStatus(u.status) === 'active';
-                return `
-                    <tr class="border-b">
-                        <td class="p-2.5 font-bold">${u.username}</td>
-                        <td class="p-2.5">${u.accountType}</td>
-                        <td class="p-2.5">${u.phone || '-'}</td>
-                        <td class="p-2.5">${count}</td>
-                        <td class="p-2.5">
-                            <span class="px-2 py-0.5 rounded text-[11px] font-bold ${isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">
-                                ${isActive ? 'Active' : 'Inactive'}
-                            </span>
-                        </td>
-                        <td class="p-2.5 text-right">
-                            <button type="button" onclick="toggleUserStatus('${u.username}', '${isActive ? 'inactive' : 'active'}')" class="px-2.5 py-1 rounded text-[11px] font-bold ${isActive ? 'bg-red-100 text-red-700 hover:bg-red-200' : 'bg-green-600 text-white hover:bg-green-700'}">
-                                ${isActive ? 'Zima' : 'Fufua'}
-                            </button>
-                        </td>
-                    </tr>
-                `;
-            }).join('');
-
-            usersTable.innerHTML = cachedUsers.map(u => `
-                <tr class="border-b">
-                    <td class="p-3 font-semibold">${u.username}</td>
-                    <td class="p-3">${u.accountType}</td>
-                    <td class="p-3">${u.phone || '-'}</td>
-                    <td class="p-3 font-mono text-xs">${u.password || '-'}</td>
-                </tr>
-            `).join('');
-
-            renderAdminEntriesList();
+        const reason = document.getElementById("rejReason-" + reqId).value.trim();
+        if (!reason) {
+          setBanner("adminFeedback", "Andika sababu ya ku-reject ombi (mfano taarifa zimekosewa au net haiko sawa).", "warn");
+          return;
         }
 
-        async function toggleUserStatus(username, newStatus) {
-            const res = await apiPost({ action: 'setUserStatus', username, status: newStatus });
-            if (res && res.ok) {
-                await syncAllFromSheet(false);
-            } else {
-                alert('Imeshindwa kubadili hali ya akaunti.');
-            }
+        const user = db.users.find((u) => u.id === item.userId);
+        if (user && !item.refunded) {
+          if (Number(item.chargedCredits || 0) > 0) {
+            user.credits = Number(user.credits || 0) + Number(item.chargedCredits);
+          }
+          if (Number(item.chargedTzs || 0) > 0) {
+            user.tzsBalance = Number(user.tzsBalance || 0) + Number(item.chargedTzs);
+          }
+          item.refunded = true;
         }
 
-        function renderAdminEntriesList() {
-            const cont = document.getElementById('adminEntriesContainer');
-            if (!cont) return;
-            const userFilter = (document.getElementById('adminUserFilterSelect')?.value || 'ALL');
-            const query = (document.getElementById('adminSearchInput')?.value || '').trim().toLowerCase();
+        item.status = "REJECTED";
+        item.rejectReason = reason;
+        saveDB(db);
+        renderAdminRequests();
+        renderAdminUsers();
+        setBanner("adminFeedback", "Ombi limekataliwa (REJECTED) na salio/credit ya mteja imerejeshwa.", "ok");
+      }
 
-            const filtered = cachedEntries.filter(e => {
-                const matchUser = userFilter === 'ALL' || String(e.username).toLowerCase() === userFilter.toLowerCase();
-                const matchQuery = !query ||
-                    String(e.username).toLowerCase().includes(query) ||
-                    String(e.date).toLowerCase().includes(query) ||
-                    String(e.dayOfWeek).toLowerCase().includes(query);
-                return matchUser && matchQuery;
-            });
+      function bindEvents() {
+        attachNumericGuards();
+        document.getElementById("tabLoginBtn").addEventListener("click", () => switchAuthTab("login"));
+        document.getElementById("tabRegBtn").addEventListener("click", () => switchAuthTab("register"));
+        document.getElementById("loginForm").addEventListener("submit", handleLogin);
+        document.getElementById("registerForm").addEventListener("submit", handleRegister);
+        document.getElementById("logoutBtn").addEventListener("click", logout);
 
-            if (!filtered.length) {
-                cont.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">Hakuna kumbukumbu za kuonyesha.</p>`;
-                return;
-            }
+        document.getElementById("admRefreshBtn").addEventListener("click", () => {
+          updateAdminCounts();
+          renderAdminUsers();
+          renderAdminRequests();
+          setBanner("adminFeedback", "Orodha ya wateja na maombi imesasishwa.", "ok");
+        });
 
-            cont.innerHTML = filtered.map(e => `
-                <div class="flex justify-between items-center p-3 rounded-lg border bg-slate-50 text-xs">
-                    <div>
-                        <b class="text-blue-900">${e.username}</b> — <b>${e.date}</b> (${e.dayOfWeek || ''})
-                        <div class="text-slate-600 mt-0.5">Asubuhi: <b>${formatTSH(e.morningTotal)}</b> | Jioni: <b>${formatTSH(e.eveningTotal)}</b> | Comm: <b>${formatTSH(e.commissionTotal)}</b></div>
-                    </div>
-                    <button type="button" onclick="deleteEntryByAdmin('${encodeURIComponent(getEntryKey(e))}')" class="bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded font-bold">Futa</button>
-                </div>
-            `).join('');
-        }
+        document.querySelectorAll("[data-usertab]").forEach((btn) => {
+          btn.addEventListener("click", () => openUserTab(btn.getAttribute("data-usertab")));
+        });
 
-        async function deleteEntryByAdmin(encodedKey) {
-            const key = decodeURIComponent(encodedKey);
-            const target = cachedEntries.find(e => getEntryKey(e) === key);
-            if (!target) return;
-            if (!confirm(`Una uhakika unataka kufuta kumbukumbu ya ${target.username} ya tarehe ${target.date}?`)) return;
+        document.querySelectorAll("[data-filter]").forEach((btn) => {
+          btn.addEventListener("click", () => setHistoryFilter(btn.getAttribute("data-filter")));
+        });
 
-            cachedEntries = cachedEntries.filter(e => getEntryKey(e) !== key);
-            pendingEntryKeys.delete(key);
-            writeLocalArray(STORAGE_KEYS.ENTRIES, cachedEntries);
-            renderAdminEntriesList();
-            renderHistory();
-            renderAdminPanel();
+        document.querySelectorAll("[data-admintab]").forEach((btn) => {
+          btn.addEventListener("click", () => openAdminTab(btn.getAttribute("data-admintab")));
+        });
 
-            await apiPost({ action: 'deleteEntry', username: target.username, date: target.date });
-        }
+        document.getElementById("formSimInfo").addEventListener("submit", (e) => submitServiceRequest(e, "SIM_INFO"));
+        document.getElementById("formPhotoOnly").addEventListener("submit", (e) => submitServiceRequest(e, "PHOTO_ONLY"));
+        document.getElementById("formRegNumbers").addEventListener("submit", (e) => submitServiceRequest(e, "REG_NUMBERS"));
 
-        function showLoginForm() {
-            document.getElementById('loginCard').classList.remove('hidden');
-            document.getElementById('registerCard').classList.add('hidden');
-            document.getElementById('forgotPasswordCard').classList.add('hidden');
-            document.getElementById('landingInfoSection').classList.remove('hidden');
-            document.getElementById('globalBackBtn').classList.add('hidden');
-        }
+        document.getElementById("btnBuyCredits").addEventListener("click", () => requestTopup("Credits"));
+        document.getElementById("btnBuyTzs").addEventListener("click", () => requestTopup("Salio TZS"));
 
-        function showRegisterForm() {
-            document.getElementById('loginCard').classList.add('hidden');
-            document.getElementById('registerCard').classList.remove('hidden');
-            document.getElementById('forgotPasswordCard').classList.add('hidden');
-            document.getElementById('landingInfoSection').classList.add('hidden');
-            document.getElementById('globalBackBtn').classList.remove('hidden');
-        }
+        window.addEventListener("storage", (ev) => {
+          if (ev.key === DB_KEY && currentUserId) {
+            renderApp();
+          }
+        });
+      }
 
-        function showForgotPasswordForm() {
-            document.getElementById('loginCard').classList.add('hidden');
-            document.getElementById('registerCard').classList.add('hidden');
-            document.getElementById('forgotPasswordCard').classList.remove('hidden');
-            document.getElementById('landingInfoSection').classList.add('hidden');
-            document.getElementById('globalBackBtn').classList.remove('hidden');
-        }
-
-        function goBackHome() {
-            if (currentUser) {
-                switchMainTab('new');
-            } else {
-                showLoginForm();
-            }
-        }
-
-        function enterAuthenticatedSession(userObj) {
-            currentUser = normalizeUserObj(userObj);
-            if (!currentUser) return;
-            try {
-                localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify(currentUser));
-            } catch (e) {}
-
-            document.getElementById('loginCard').classList.add('hidden');
-            document.getElementById('registerCard').classList.add('hidden');
-            document.getElementById('forgotPasswordCard').classList.add('hidden');
-            document.getElementById('landingInfoSection').classList.add('hidden');
-            document.getElementById('dashboardSection').classList.remove('hidden');
-            document.getElementById('userInfoHeader').classList.remove('hidden');
-
-            const admin = isUserAdmin(currentUser);
-            document.getElementById('userBadge').textContent = `${currentUser.username} (${admin ? 'Admin' : currentUser.accountType})`;
-            document.getElementById('activeUserLabel').textContent = `${currentUser.username} (${admin ? 'Admin' : currentUser.accountType})`;
-            document.getElementById('mainTabAdmin').classList.toggle('hidden', !admin);
-
-            if (!document.getElementById('entryDate').value) {
-                document.getElementById('entryDate').value = todayISO();
-            }
-            autoSelectDayOfWeek();
-            switchMainTab('new');
-            switchSubTab(1);
-            syncAllFromSheet(false);
-        }
-
-        function logout() {
-            currentUser = null;
-            try {
-                localStorage.removeItem(STORAGE_KEYS.SESSION);
-            } catch (e) {}
-            document.getElementById('dashboardSection').classList.add('hidden');
-            document.getElementById('userInfoHeader').classList.add('hidden');
-            showLoginForm();
-        }
-
-        async function handleLogin() {
-            const uInput = document.getElementById('loginUsername').value.trim();
-            const pInput = document.getElementById('loginPassword').value.trim();
-
-            if (!uInput || !pInput) {
-                alert('Weka username na password.');
-                return;
-            }
-
-            const btn = document.getElementById('loginBtn');
-            const origText = btn.textContent;
-            btn.disabled = true;
-            btn.textContent = 'Inakagua...';
-
-            try {
-                const res = await apiGet({ action: 'getAllData' });
-                if (res && res.ok) {
-                    if (Array.isArray(res.users)) {
-                        cachedUsers = mergeUsersSafely(res.users, []);
-                        writeLocalArray(STORAGE_KEYS.USERS, cachedUsers);
-                    }
-                    if (Array.isArray(res.entries)) {
-                        cachedEntries = mergeEntriesSafely(res.entries, cachedEntries);
-                        writeLocalArray(STORAGE_KEYS.ENTRIES, cachedEntries);
-                    }
-                    if (Array.isArray(res.transactions)) {
-                        cachedTransactions = mergeTxSafely(res.transactions, cachedTransactions);
-                        writeLocalArray(STORAGE_KEYS.TX, cachedTransactions);
-                    }
-                }
-            } catch (e) {}
-
-            const pool = cachedUsers.length ? cachedUsers : readLocalArray(STORAGE_KEYS.USERS);
-            const matched = pool.find(u =>
-                String(u.username || '').trim().toLowerCase() === uInput.toLowerCase() &&
-                String(u.password ?? '').trim() === pInput
-            );
-
-            btn.disabled = false;
-            btn.textContent = origText;
-
-            if (!matched) {
-                alert('Username au password si sahihi');
-                return;
-            }
-
-            if (normalizeStatus(matched.status) === 'inactive') {
-                alert('Akaunti yako imesitishwa kwa muda. Wasiliana na Admin kuifufulia.');
-                return;
-            }
-
-            enterAuthenticatedSession(matched);
-        }
-
-        async function handleRegisterSubmit() {
-            const username = document.getElementById('regUsername').value.trim();
-            const email = document.getElementById('regEmail').value.trim();
-            const phone = document.getElementById('regPhone').value.trim();
-            const accountType = document.getElementById('regAccountType').value;
-            const password = document.getElementById('regPassword').value.trim();
-
-            if (!username || !phone || !password) {
-                alert('Jaza username, namba ya simu na password.');
-                return;
-            }
-
-            const btn = document.getElementById('registerBtn');
-            const origText = btn.textContent;
-            btn.disabled = true;
-            btn.textContent = 'Inasajili kwenye Sheet...';
-
-            const newUser = normalizeUserObj({
-                username,
-                email,
-                phone,
-                accountType,
-                password,
-                role: username.toLowerCase() === 'admin' ? 'admin' : 'user',
-                status: 'active'
-            });
-
-            try {
-                const res = await apiPost({ action: 'register', user: newUser });
-                if (!res || !res.ok) {
-                    alert('Usajili umeshindwa kwenye Sheet: ' + (res && res.error ? res.error : 'Jaribu tena.'));
-                    return;
-                }
-
-                await syncAllFromSheet(false);
-
-                document.getElementById('regUsername').value = '';
-                document.getElementById('regEmail').value = '';
-                document.getElementById('regPhone').value = '';
-                document.getElementById('regPassword').value = '';
-                document.getElementById('loginUsername').value = username;
-                document.getElementById('loginPassword').value = password;
-
-                alert('Usajili umekamilika na taarifa zimefika kwenye Google Sheet!');
-                showLoginForm();
-            } catch (err) {
-                alert('Hitilafu wakati wa kutuma kwenye Google Sheet: ' + err.message);
-            } finally {
-                btn.disabled = false;
-                btn.textContent = origText;
-            }
-        }
-
-        async function handleResetPassword() {
-            const username = document.getElementById('forgotUsername').value.trim();
-            const phone = document.getElementById('forgotPhone').value.trim();
-            const newPassword = document.getElementById('forgotNewPassword').value.trim();
-
-            if (!username || !phone || !newPassword) {
-                alert('Jaza taarifa zote zinazohitajika.');
-                return;
-            }
-
-            const btn = document.getElementById('resetPassBtn');
-            const origText = btn.textContent;
-            btn.disabled = true;
-            btn.textContent = 'Inabadili...';
-
-            try {
-                const res = await apiPost({ action: 'resetPassword', username, phone, newPassword });
-                if (!res || !res.ok) {
-                    alert('Imeshindwa kubadili password: ' + (res && res.error ? res.error : 'Hakiki username na namba ya simu.'));
-                    return;
-                }
-                await syncAllFromSheet(false);
-                alert('Password imebadilishwa kwenye Google Sheet! Ingia sasa.');
-                showLoginForm();
-            } catch (err) {
-                alert('Hitilafu: ' + err.message);
-            } finally {
-                btn.disabled = false;
-                btn.textContent = origText;
-            }
-        }
-
-        async function syncAllFromSheet(showAlert = false) {
-            try {
-                const res = await apiGet({ action: 'getAllData' });
-                if (res && res.ok) {
-                    if (Array.isArray(res.users)) {
-                        cachedUsers = mergeUsersSafely(res.users, []);
-                        writeLocalArray(STORAGE_KEYS.USERS, cachedUsers);
-                    }
-                    if (Array.isArray(res.entries)) {
-                        cachedEntries = mergeEntriesSafely(res.entries, cachedEntries);
-                        writeLocalArray(STORAGE_KEYS.ENTRIES, cachedEntries);
-                    }
-                    if (Array.isArray(res.transactions)) {
-                        cachedTransactions = mergeTxSafely(res.transactions, cachedTransactions);
-                        writeLocalArray(STORAGE_KEYS.TX, cachedTransactions);
-                    }
-                    setSyncStatus('Data imesawazishwa na Google Sheet.');
-                    if (currentUser) {
-                        loadCurrentDayFormValues();
-                        renderHistory();
-                        if (isUserAdmin(currentUser)) renderAdminPanel();
-                    }
-                    if (showAlert) alert('Data imesasishwa vizuri.');
-                }
-            } catch (e) {
-                if (showAlert) alert('Imeshindwa kusawazisha data sasa hivi.');
-            }
-        }
-
-        (function boot() {
-            initFloatInputs();
-            cachedUsers = mergeUsersSafely([], readLocalArray(STORAGE_KEYS.USERS));
-            cachedEntries = mergeEntriesSafely([], readLocalArray(STORAGE_KEYS.ENTRIES));
-            cachedTransactions = mergeTxSafely([], readLocalArray(STORAGE_KEYS.TX));
-
-            try {
-                const savedSession = localStorage.getItem(STORAGE_KEYS.SESSION);
-                if (savedSession) {
-                    const parsedSession = normalizeUserObj(JSON.parse(savedSession));
-                    if (parsedSession && parsedSession.username) {
-                        enterAuthenticatedSession(parsedSession);
-                        return;
-                    }
-                }
-            } catch (e) {}
-
-            apiGet({ action: 'getAllData' }).then(res => {
-                if (res && res.ok && Array.isArray(res.users)) {
-                    cachedUsers = mergeUsersSafely(res.users, []);
-                    writeLocalArray(STORAGE_KEYS.USERS, cachedUsers);
-                }
-                if (res && res.ok && Array.isArray(res.entries)) {
-                    cachedEntries = mergeEntriesSafely(res.entries, cachedEntries);
-                    writeLocalArray(STORAGE_KEYS.ENTRIES, cachedEntries);
-                }
-                if (res && res.ok && Array.isArray(res.transactions)) {
-                    cachedTransactions = mergeTxSafely(res.transactions, cachedTransactions);
-                    writeLocalArray(STORAGE_KEYS.TX, cachedTransactions);
-                }
-            }).catch(() => {});
-        })();
-    </script>
+      loadPersistedDB();
+      saveDB(appState);
+      bindEvents();
+      renderApp();
+    })();
+  </script>
 </body>
 </html>
