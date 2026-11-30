@@ -76,8 +76,8 @@
     <!-- AUTH SECTION -->
     <div id="authSection" class="card" style="max-width:440px; margin: 24px auto; display:block;">
       <div class="tabs">
-        <button type="button" class="tab-btn active" id="tabLoginBtn" onclick="window.mrogSwitchTab && window.mrogSwitchTab('login')">Ingia (Login)</button>
-        <button type="button" class="tab-btn" id="tabRegBtn" onclick="window.mrogSwitchTab && window.mrogSwitchTab('register')">Jisajili (Register)</button>
+        <button type="button" class="tab-btn active" id="tabLoginBtn" onclick="window.mrogSwitchTab('login')">Ingia (Login)</button>
+        <button type="button" class="tab-btn" id="tabRegBtn" onclick="window.mrogSwitchTab('register')">Jisajili (Register)</button>
       </div>
 
       <div id="authFeedback" class="alert alert-info" style="display:block;">Chagua Ingia (Login) au Jisajili (Register) kuanza.</div>
@@ -109,27 +109,28 @@
         </div>
         <button type="submit" id="regSubmitBtn" style="width:100%;">Kamilisha Usajili</button>
       </form>
+
+      <div style="margin-top:12px; text-align:right;">
+        <button type="button" id="resetLocalBtn" class="sm secondary">Safisha Hifadhi ya Kivinjari</button>
+      </div>
     </div>
 
     <!-- USER DASHBOARD -->
     <div id="userDashboard" style="display:none;">
       <div id="userFeedback" class="alert alert-ok" style="display:none;"></div>
 
-      <!-- PENDING BANNER -->
       <div id="pendingNotice" class="alert alert-warn" style="display:none;">
         <b>Akaunti Yako Inasubiri Idhini (PENDING):</b><br />
         Huwezi kutuma maombi yoyote kwa sasa mpaka akaunti yako idhinishwe na Admin (<b>0699230406</b>).<br />
         <a id="pendingTopWaLink" href="#" target="_blank" rel="noopener noreferrer" class="btn-wa">Omba Approved WhatsApp</a>
       </div>
 
-      <!-- DYNAMIC ACTION APPROVAL LINK BOX -->
       <div id="actionApprovalBox" class="alert alert-warn" style="display:none;">
         <b>Akaunti Yako Bado Hajapewa Approved:</b><br />
         Bofya linki hapa chini kumtumia Admin ujumbe wa kuomba approved:<br />
         <a id="actionWaLink" href="#" target="_blank" rel="noopener noreferrer" class="btn-wa">Bofya Hapa: naomba appoved nimejissajili mda huu</a>
       </div>
 
-      <!-- WALLET & ACCOUNT SUMMARY -->
       <div class="wallet-bar">
         <div class="wallet-box">
           <small>Jina la Akaunti</small>
@@ -148,7 +149,6 @@
         </div>
       </div>
 
-      <!-- NAVIGATION TABS -->
       <div class="tabs">
         <button type="button" class="tab-btn active" data-usertab="tabSimInfo">SACHI NIDA KWA NAMBA MITANDAO YOTEE</button>
         <button type="button" class="tab-btn" data-usertab="tabPhotoOnly">KUONA PICHA YANGU YA NAMBA YA NIDA</button>
@@ -157,7 +157,6 @@
         <button type="button" class="tab-btn" data-usertab="tabHistory">FUATILIA MAOMBI YANGU</button>
       </div>
 
-      <!-- 1. SACHI NIDA KWA NAMBA MITANDAO YOTEE -->
       <div id="tabSimInfo" class="card user-tab" style="display:block;">
         <div class="price-banner">
           <span>SACHI NIDA KWA NAMBA MITANDAO YOTEE</span>
@@ -177,7 +176,6 @@
         </form>
       </div>
 
-      <!-- 2. KUONA PICHA YANGU YA NAMBA YA NIDA -->
       <div id="tabPhotoOnly" class="card user-tab" style="display:none;">
         <div class="price-banner">
           <span>KUONA PICHA YANGU YA NAMBA YA NIDA</span>
@@ -197,7 +195,6 @@
         </form>
       </div>
 
-      <!-- 3. CHEKI NAMBA ZILIZO SAJILIWA KWA NIDA YANGU NAMBA NI ZA YAS -->
       <div id="tabRegNumbers" class="card user-tab" style="display:none;">
         <div class="price-banner">
           <span>CHEKI NAMBA ZILIZO SAJILIWA KWA NIDA YANGU NAMBA NI ZA YAS</span>
@@ -222,7 +219,6 @@
         </form>
       </div>
 
-      <!-- 4. NUNUA CREDIT / SALIO -->
       <div id="tabBuyTopup" class="card user-tab" style="display:none;">
         <h3>NUNUA CREDIT / SALIO</h3>
         <p style="font-size:13px; color:#475569;">
@@ -231,9 +227,7 @@
         <div class="grid-2">
           <div class="choice-card">
             <h4>Nunua Credits</h4>
-            <p style="font-size:13px; color:#475569;">
-              Unanunua za shingapi? Chagua kiasi hapa chini:
-            </p>
+            <p style="font-size:13px; color:#475569;">Unanunua za shingapi? Chagua kiasi hapa chini:</p>
             <div class="form-group">
               <label for="buyCreditAmount">Unanunua Credits za Shingapi?</label>
               <select id="buyCreditAmount">
@@ -249,9 +243,7 @@
 
           <div class="choice-card">
             <h4>Nunua Salio (TZS)</h4>
-            <p style="font-size:13px; color:#475569;">
-              Unanunua salio la shingapi? Chagua kiasi hapa chini:
-            </p>
+            <p style="font-size:13px; color:#475569;">Unanunua salio la shingapi? Chagua kiasi hapa chini:</p>
             <div class="form-group">
               <label for="buyTzsAmount">Unanunua Salio (TZS) la Shingapi?</label>
               <select id="buyTzsAmount">
@@ -268,7 +260,6 @@
         </div>
       </div>
 
-      <!-- 5. FUATILIA MAOMBI YANGU -->
       <div id="tabHistory" class="card user-tab" style="display:none;">
         <h3>FUATILIA MAOMBI YANGU</h3>
         <div class="tabs" style="margin-bottom:14px;">
@@ -330,7 +321,6 @@
           fb.className = "alert alert-info";
           fb.textContent = "Fomu ya Jisajili imefunguka. Namba ya simu ni tarakimu 10 pekee.";
           fb.style.display = "block";
-          fb.classList.remove("hidden");
         }
       } else {
         if (registerForm) { registerForm.style.display = "none"; registerForm.classList.add("hidden"); }
@@ -341,23 +331,17 @@
           fb.className = "alert alert-info";
           fb.textContent = "Fomu ya Ingia imefunguka. Weka namba ya simu (tarakimu 10) na nenosiri.";
           fb.style.display = "block";
-          fb.classList.remove("hidden");
         }
       }
     };
 
     window.addEventListener("error", function (ev) {
-      var authFb = document.getElementById("authFeedback");
-      var adminFb = document.getElementById("adminFeedback");
-      var userFb = document.getElementById("userFeedback");
-      var msg = "Kosa la ukurasa: " + (ev && ev.message ? ev.message : "hitilafu isiyojulikana");
-      [adminFb, userFb, authFb].forEach(function (box) {
-        if (box && box.style.display !== "none") {
-          box.className = "alert alert-warn";
-          box.textContent = msg;
-          box.style.display = "block";
-        }
-      });
+      var fb = document.getElementById("authFeedback");
+      if (fb) {
+        fb.className = "alert alert-warn";
+        fb.textContent = "Kosa la ukurasa: " + (ev && ev.message ? ev.message : "hitilafu");
+        fb.style.display = "block";
+      }
     });
   </script>
 
@@ -382,8 +366,8 @@
       measurementId: "G-N10MX7NT23"
     };
 
-    var DB_KEY = "mrog_portal_shared_db_v22";
-    var WIN_NAME_PREFIX = "MROG_DB_V22:";
+    var DB_KEY = "mrog_portal_shared_db_v23";
+    var WIN_NAME_PREFIX = "MROG_DB_V23:";
     var ADMIN_WA_NUMBER = "255699230406";
     var APPROVAL_MSG = "naomba appoved nimejissajili mda huu";
     var PHONE_LEN = 10;
@@ -441,17 +425,13 @@
     }
 
     function isValidPhone10(val) {
-      var raw = (val === null || val === undefined) ? "" : String(val);
-      return /^\d{10}$/.test(raw);
+      return /^\d{10}$/.test(String(val || ""));
     }
 
     function attachNumericGuards() {
-      var phoneInputs = [
-        document.getElementById("loginPhone"),
-        document.getElementById("regPhone"),
-        document.getElementById("inpSimInfo")
-      ];
-      phoneInputs.forEach(function (inp) {
+      var phoneIds = ["loginPhone", "regPhone", "inpSimInfo"];
+      phoneIds.forEach(function (id) {
+        var inp = document.getElementById(id);
         if (!inp) return;
         inp.setAttribute("maxlength", String(PHONE_LEN));
         inp.setAttribute("inputmode", "numeric");
@@ -460,11 +440,9 @@
         });
       });
 
-      var nidaInputs = [
-        document.getElementById("inpPhotoOnly"),
-        document.getElementById("inpNidaNumbers")
-      ];
-      nidaInputs.forEach(function (inp) {
+      var nidaIds = ["inpPhotoOnly", "inpNidaNumbers"];
+      nidaIds.forEach(function (id) {
+        var inp = document.getElementById(id);
         if (!inp) return;
         inp.setAttribute("maxlength", String(NIDA_MAX_LEN));
         inp.setAttribute("inputmode", "numeric");
@@ -476,9 +454,9 @@
 
     function mergeSingleUser(existing, incoming) {
       if (!existing) {
-        var copyIn = Object.assign({}, incoming);
-        copyIn.updatedAt = Number(incoming.updatedAt || Date.now());
-        return copyIn;
+        var c1 = Object.assign({}, incoming);
+        c1.updatedAt = Number(incoming.updatedAt || Date.now());
+        return c1;
       }
       if (!incoming) return existing;
 
@@ -487,13 +465,8 @@
       var newer = inTs >= exTs ? incoming : existing;
       var older = inTs >= exTs ? existing : incoming;
 
-      var nextTzs = inTs >= exTs
-        ? Number(incoming.tzsBalance !== undefined && incoming.tzsBalance !== null ? incoming.tzsBalance : (older.tzsBalance || 0))
-        : Number(existing.tzsBalance !== undefined && existing.tzsBalance !== null ? existing.tzsBalance : (newer.tzsBalance || 0));
-
-      var nextCredits = inTs >= exTs
-        ? Number(incoming.credits !== undefined && incoming.credits !== null ? incoming.credits : (older.credits || 0))
-        : Number(existing.credits !== undefined && existing.credits !== null ? existing.credits : (newer.credits || 0));
+      var tzsVal = inTs >= exTs ? incoming.tzsBalance : existing.tzsBalance;
+      var credVal = inTs >= exTs ? incoming.credits : existing.credits;
 
       return Object.assign({}, older, newer, {
         id: existing.id || incoming.id,
@@ -502,8 +475,8 @@
         pass: newer.pass || older.pass,
         role: newer.role || older.role || "user",
         status: newer.status || older.status || "PENDING",
-        tzsBalance: nextTzs,
-        credits: nextCredits,
+        tzsBalance: Number(tzsVal || 0),
+        credits: Number(credVal || 0),
         updatedAt: Math.max(exTs, inTs, Date.now())
       });
     }
@@ -561,15 +534,9 @@
 
     function writeLocalCache(normalized) {
       var serialized = JSON.stringify(normalized);
-      try {
-        if (window.localStorage) window.localStorage.setItem(DB_KEY, serialized);
-      } catch (err) {}
-      try {
-        if (window.sessionStorage) window.sessionStorage.setItem(DB_KEY, serialized);
-      } catch (err) {}
-      try {
-        if (serialized.length < 400000) window.name = WIN_NAME_PREFIX + serialized;
-      } catch (err) {}
+      try { if (window.localStorage) window.localStorage.setItem(DB_KEY, serialized); } catch (e) {}
+      try { if (window.sessionStorage) window.sessionStorage.setItem(DB_KEY, serialized); } catch (e) {}
+      try { if (serialized.length < 400000) window.name = WIN_NAME_PREFIX + serialized; } catch (e) {}
     }
 
     function loadPersistedDB() {
@@ -582,21 +549,21 @@
           var rawL = window.localStorage.getItem(DB_KEY);
           if (rawL) fromLocal = JSON.parse(rawL);
         }
-      } catch (err) {}
+      } catch (e) {}
 
       try {
         if (window.sessionStorage) {
           var rawS = window.sessionStorage.getItem(DB_KEY);
           if (rawS) fromSession = JSON.parse(rawS);
         }
-      } catch (err) {}
+      } catch (e) {}
 
       try {
         if (typeof window.name === "string" && window.name.indexOf(WIN_NAME_PREFIX) === 0) {
           var rawW = window.name.slice(WIN_NAME_PREFIX.length);
           if (rawW) fromWinName = JSON.parse(rawW);
         }
-      } catch (err) {}
+      } catch (e) {}
 
       var candidate = fromLocal || fromSession || fromWinName || memoryDB || appState;
       appState = normalizeDB(candidate, appState);
@@ -611,7 +578,7 @@
     function syncUserToFirestore(user) {
       if (!user || !user.id || !usersCol) return Promise.resolve();
       return setDoc(doc(usersCol, String(user.id)), user, { merge: true }).catch(function (err) {
-        var reason = err && err.message ? err.message : "kosa la kuandika Firestore";
+        var reason = (err && err.message) ? err.message : "kosa la kuandika Firestore";
         setBanner("adminFeedback", "Imeshindikana kuhifadhi mtumiaji kwenye Firestore: " + reason, "warn");
         setBanner("userFeedback", "Imehifadhiwa ndani ya kifaa; kumbuka kuangalia Firestore Rules: " + reason, "warn");
       });
@@ -620,7 +587,7 @@
     function syncRequestToFirestore(reqItem) {
       if (!reqItem || !reqItem.id || !requestsCol) return Promise.resolve();
       return setDoc(doc(requestsCol, String(reqItem.id)), reqItem, { merge: true }).catch(function (err) {
-        var reason = err && err.message ? err.message : "kosa la kuandika ombi Firestore";
+        var reason = (err && err.message) ? err.message : "kosa la kuandika ombi Firestore";
         setBanner("adminFeedback", "Imeshindikana kusawazisha ombi kwenye Firestore: " + reason, "warn");
         setBanner("userFeedback", "Ombi limehifadhiwa ndani ya kifaa; kosa la Firestore: " + reason, "warn");
       });
@@ -678,10 +645,10 @@
         var phoneEl = document.getElementById("regPhone");
         var passEl = document.getElementById("regPass");
 
-        var name = String(nameEl ? nameEl.value : "").trim();
-        var phone = digitsOnly(phoneEl ? phoneEl.value : "", PHONE_LEN);
+        var name = String((nameEl && nameEl.value) || "").trim();
+        var phone = digitsOnly((phoneEl && phoneEl.value) || "", PHONE_LEN);
         if (phoneEl) phoneEl.value = phone;
-        var pass = String(passEl ? passEl.value : "").trim();
+        var pass = String((passEl && passEl.value) || "").trim();
 
         if (!name || !phone || !pass) {
           setBanner("authFeedback", "Tafadhali jaza Majina Yako Kamili, Namba ya Simu, na Nenosiri.", "warn");
@@ -721,7 +688,7 @@
         if (passEl) passEl.value = "";
         renderApp("Usajili umekamilika na kuhifadhiwa! Akaunti yako iko PENDING.", "ok");
       } catch (err) {
-        setBanner("authFeedback", "Imeshindikana kukamilisha usajili: " + (err && err.message ? err.message : "jaribu tena"), "warn");
+        setBanner("authFeedback", "Imeshindikana kukamilisha usajili: " + ((err && err.message) || "jaribu tena"), "warn");
       }
     }
 
@@ -731,9 +698,9 @@
         var phoneEl = document.getElementById("loginPhone");
         var passEl = document.getElementById("loginPass");
 
-        var phone = digitsOnly(phoneEl ? phoneEl.value : "", PHONE_LEN);
+        var phone = digitsOnly((phoneEl && phoneEl.value) || "", PHONE_LEN);
         if (phoneEl) phoneEl.value = phone;
-        var pass = String(passEl ? passEl.value : "").trim();
+        var pass = String((passEl && passEl.value) || "").trim();
 
         if (!phone || !pass) {
           setBanner("authFeedback", "Tafadhali weka Namba ya Simu na Nenosiri.", "warn");
@@ -764,7 +731,7 @@
         if (passEl) passEl.value = "";
         renderApp("Karibu, umeingia kwenye akaunti yako.", "ok");
       } catch (err) {
-        setBanner("authFeedback", "Imeshindikana kuingia: " + (err && err.message ? err.message : "jaribu tena"), "warn");
+        setBanner("authFeedback", "Imeshindikana kuingia: " + ((err && err.message) || "jaribu tena"), "warn");
       }
     }
 
@@ -888,41 +855,36 @@
       var labelText = kind === "Credits" ? "Credits" : "Salio (TZS)";
       var message = "Habari Admin MR OG ONLINE, nahitaji " + labelText + " ya " + amount + " kwenye akaunti yangu (" + user.name + " - " + user.phone + ").";
       var waUrl = "https://wa.me/" + ADMIN_WA_NUMBER + "?text=" + encodeURIComponent(message);
-      try {
-        window.open(waUrl, "_blank", "noopener,noreferrer");
-      } catch (err) {}
+      try { window.open(waUrl, "_blank", "noopener,noreferrer"); } catch (e) {}
     }
 
     function chargeUserForRequest(user, type) {
       if (type === "SIM_INFO") {
-        var chargedTzsSim = 150;
-        if (Number(user.tzsBalance || 0) < chargedTzsSim) {
+        if (Number(user.tzsBalance || 0) < 150) {
           setBanner("userFeedback", "Salio lako la TZS halitoshi! Unahitaji angalau TZS 150.", "warn");
           return null;
         }
-        user.tzsBalance = Number(user.tzsBalance || 0) - chargedTzsSim;
+        user.tzsBalance = Number(user.tzsBalance || 0) - 150;
         user.updatedAt = Date.now();
-        return { chargedTzs: chargedTzsSim, chargedCredits: 0 };
+        return { chargedTzs: 150, chargedCredits: 0 };
       }
       if (type === "PHOTO_ONLY") {
-        var chargedTzsPhoto = 200;
-        if (Number(user.tzsBalance || 0) < chargedTzsPhoto) {
+        if (Number(user.tzsBalance || 0) < 200) {
           setBanner("userFeedback", "Salio lako la TZS halitoshi! Unahitaji angalau TZS 200.", "warn");
           return null;
         }
-        user.tzsBalance = Number(user.tzsBalance || 0) - chargedTzsPhoto;
+        user.tzsBalance = Number(user.tzsBalance || 0) - 200;
         user.updatedAt = Date.now();
-        return { chargedTzs: chargedTzsPhoto, chargedCredits: 0 };
+        return { chargedTzs: 200, chargedCredits: 0 };
       }
       if (type === "REG_NUMBERS") {
-        var chargedCreditsReg = 1;
-        if (Number(user.credits || 0) < chargedCreditsReg) {
+        if (Number(user.credits || 0) < 1) {
           setBanner("userFeedback", "Hauna Credit ya kutosha! Unahitaji angalau 1 Credit.", "warn");
           return null;
         }
-        user.credits = Number(user.credits || 0) - chargedCreditsReg;
+        user.credits = Number(user.credits || 0) - 1;
         user.updatedAt = Date.now();
-        return { chargedTzs: 0, chargedCredits: chargedCreditsReg };
+        return { chargedTzs: 0, chargedCredits: 1 };
       }
       return { chargedTzs: 0, chargedCredits: 0 };
     }
@@ -1027,7 +989,7 @@
           : "TZS " + charge.chargedTzs + " zimekatwa";
         renderApp("Ombi limetumwa kwenye PENDING na " + chargeMsg + ". Likiwa APPROVED salio linabaki hivyo hivyo; likiwa REJECTED unarejeshewa.", "ok");
       } catch (err) {
-        setBanner("userFeedback", "Imeshindikana kutuma ombi: " + (err && err.message ? err.message : "jaribu tena"), "warn");
+        setBanner("userFeedback", "Imeshindikana kutuma ombi: " + ((err && err.message) || "jaribu tena"), "warn");
       }
     }
 
@@ -1076,11 +1038,9 @@
           setBanner("userFeedback", "Namba ya simu lazima iwe tarakimu 10 pekee.", "warn");
           return;
         }
-      } else {
-        if (rawVal.length > NIDA_MAX_LEN) {
-          setBanner("userFeedback", "Imekataliwa! Mwisho wa kujaza namba ya NIDA ni tarakimu 20 pekee.", "warn");
-          return;
-        }
+      } else if (rawVal.length > NIDA_MAX_LEN) {
+        setBanner("userFeedback", "Imekataliwa! Mwisho wa kujaza namba ya NIDA ni tarakimu 20 pekee.", "warn");
+        return;
       }
 
       if (targetReq.type === "REG_NUMBERS") {
@@ -1145,11 +1105,8 @@
         temp.setSelectionRange(0, text.length);
         var ok = document.execCommand("copy");
         document.body.removeChild(temp);
-        if (ok) {
-          done();
-          return;
-        }
-      } catch (err) {}
+        if (ok) { done(); return; }
+      } catch (e) {}
 
       if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
         navigator.clipboard.writeText(text).then(done).catch(done);
@@ -1215,9 +1172,7 @@
                 "<div><b>Namba ya NIDA:</b> " + escapeHtml(r.response.nidaNumber) + "</div>" +
                 "<div><b>Mtandao Husika:</b> " + escapeHtml(r.response.network) + "</div>" +
                 "<div style=\"color:#15803d; font-size:12px; margin-top:6px;\"><b>APPROVED:</b> Salio lililokatwa mwanzo limebaki vile vile.</div>" +
-                "<div class=\"action-row\">" +
-                  "<button type=\"button\" class=\"sm secondary\" data-copykey=\"" + escapeHtml(copyKeySim) + "\">Copy Taarifa</button>" +
-                "</div>" +
+                "<div class=\"action-row\"><button type=\"button\" class=\"sm secondary\" data-copykey=\"" + escapeHtml(copyKeySim) + "\">Copy Taarifa</button></div>" +
               "</div>";
           } else if (r.type === "PHOTO_ONLY") {
             var copyKeyPhoto = registerCopyPayload(
@@ -1229,10 +1184,7 @@
               "<div style=\"background:#fff; padding:12px; border-radius:8px; border:1px solid #cbd5e1; margin-top:8px; font-size:13px;\">" +
                 "<div><b>Majina:</b> " + escapeHtml(r.response.fullNames) + "</div>" +
                 "<div><b>Namba ya NIDA:</b> " + escapeHtml(r.queryValue) + "</div>" +
-                "<div style=\"margin-top:8px;\">" +
-                  "<b>Picha ya Kitambulisho:</b>" +
-                  "<img src=\"" + r.response.photoData + "\" class=\"preview-img\" alt=\"Picha ya Kitambulisho\" />" +
-                "</div>" +
+                "<div style=\"margin-top:8px;\"><b>Picha ya Kitambulisho:</b><img src=\"" + r.response.photoData + "\" class=\"preview-img\" alt=\"Picha ya Kitambulisho\" /></div>" +
                 "<div style=\"color:#15803d; font-size:12px; margin-top:6px;\"><b>APPROVED:</b> Salio lililokatwa mwanzo limebaki vile vile.</div>" +
                 "<div class=\"action-row\">" +
                   "<a class=\"btn-download\" href=\"" + r.response.photoData + "\" download=\"NIDA_" + escapeHtml(safeFileName) + ".png\">Pakua Picha (Download)</a>" +
@@ -1249,9 +1201,7 @@
                 "<small style=\"color:#15803d; font-weight:700;\">Namba Zilizosajiliwa (Yas Pekee) Kwa NIDA " + escapeHtml(r.queryValue) + ":</small>" +
                 "<div class=\"number-list\">" + escapeHtml(r.response.numbersList) + "</div>" +
                 "<div style=\"color:#15803d; font-size:12px; margin-top:6px;\"><b>APPROVED:</b> Credit iliyokatwa mwanzo imebaki vile vile.</div>" +
-                "<div class=\"action-row\">" +
-                  "<button type=\"button\" class=\"sm secondary\" data-copykey=\"" + escapeHtml(copyKeyReg) + "\">Copy Namba Zote</button>" +
-                "</div>" +
+                "<div class=\"action-row\"><button type=\"button\" class=\"sm secondary\" data-copykey=\"" + escapeHtml(copyKeyReg) + "\">Copy Namba Zote</button></div>" +
               "</div>";
           }
         } else if (isRejected) {
@@ -1275,9 +1225,7 @@
 
             fixPanelHtml =
               "<div class=\"fix-panel\">" +
-                "<div style=\"font-size:12px; color:#991b1b; font-weight:700; margin-bottom:8px;\">" +
-                  "Rekebisha kulingana na sababu ya reject: " + escapeHtml(r.rejectReason || "-") +
-                "</div>" +
+                "<div style=\"font-size:12px; color:#991b1b; font-weight:700; margin-bottom:8px;\">Rekebisha kulingana na sababu ya reject: " + escapeHtml(r.rejectReason || "-") + "</div>" +
                 "<div class=\"form-group\">" +
                   "<label for=\"fixInput-" + escapeHtml(r.id) + "\">" + escapeHtml(getFieldLabelForType(r.type)) + "</label>" +
                   "<input type=\"text\" id=\"fixInput-" + escapeHtml(r.id) + "\" data-fixkind=\"" + fixKindAttr + "\" maxlength=\"" + maxLenAttr + "\" inputmode=\"numeric\" value=\"" + escapeHtml(prefillDigits) + "\" />" +
@@ -1294,9 +1242,7 @@
             "<div class=\"alert alert-reject\" style=\"margin-top:8px; margin-bottom:0;\">" +
               "<b>Sababu ya Kukataliwa (REJECTED):</b> " + escapeHtml(r.rejectReason || "Taarifa hazikukidhi vigezo.") + "<br />" +
               "<b>Marejesho:</b> " + escapeHtml(refundText) +
-              "<div class=\"action-row\">" +
-                "<button type=\"button\" class=\"sm\" data-openfix=\"" + escapeHtml(r.id) + "\">Fanya Marekebisho</button>" +
-              "</div>" +
+              "<div class=\"action-row\"><button type=\"button\" class=\"sm\" data-openfix=\"" + escapeHtml(r.id) + "\">Fanya Marekebisho</button></div>" +
               fixPanelHtml +
             "</div>";
         } else {
@@ -1305,10 +1251,7 @@
 
         return (
           "<div class=\"req-item\">" +
-            "<div class=\"req-header\">" +
-              "<strong>" + escapeHtml(titles[r.type] || r.type) + "</strong>" +
-              "<span class=\"badge " + getStatusBadgeClass(r.status) + "\">" + escapeHtml(r.status) + "</span>" +
-            "</div>" +
+            "<div class=\"req-header\"><strong>" + escapeHtml(titles[r.type] || r.type) + "</strong><span class=\"badge " + getStatusBadgeClass(r.status) + "\">" + escapeHtml(r.status) + "</span></div>" +
             bodyHtml +
           "</div>"
         );
@@ -1354,19 +1297,10 @@
         var isApp = u.status === "APPROVED";
         return (
           "<div class=\"req-item\">" +
-            "<div class=\"req-header\">" +
-              "<div><strong>" + escapeHtml(u.name) + "</strong> (" + escapeHtml(u.phone) + ")</div>" +
-              "<span class=\"badge " + (isApp ? "badge-approved" : "badge-pending") + "\">" + escapeHtml(u.status) + "</span>" +
-            "</div>" +
-            "<div style=\"font-size:13px; margin-bottom:10px;\">" +
-              "Salio la Fedha: <b>TZS " + Number(u.tzsBalance || 0).toLocaleString() + "</b> | Credits: <b>" + Number(u.credits || 0) + "</b>" +
-            "</div>" +
+            "<div class=\"req-header\"><div><strong>" + escapeHtml(u.name) + "</strong> (" + escapeHtml(u.phone) + ")</div><span class=\"badge " + (isApp ? "badge-approved" : "badge-pending") + "\">" + escapeHtml(u.status) + "</span></div>" +
+            "<div style=\"font-size:13px; margin-bottom:10px;\">Salio la Fedha: <b>TZS " + Number(u.tzsBalance || 0).toLocaleString() + "</b> | Credits: <b>" + Number(u.credits || 0) + "</b></div>" +
             "<div class=\"grid-2\">" +
-              "<div>" +
-                "<button type=\"button\" class=\"sm " + (isApp ? "danger" : "success") + "\" data-toggleuser=\"" + escapeHtml(u.id) + "\">" +
-                  (isApp ? "Rudisha PENDING" : "Approve Akaunti") +
-                "</button>" +
-              "</div>" +
+              "<div><button type=\"button\" class=\"sm " + (isApp ? "danger" : "success") + "\" data-toggleuser=\"" + escapeHtml(u.id) + "\">" + (isApp ? "Rudisha PENDING" : "Approve Akaunti") + "</button></div>" +
               "<div style=\"display:flex; gap:6px; flex-wrap:wrap;\">" +
                 "<input type=\"number\" id=\"addTzs-" + escapeHtml(u.id) + "\" placeholder=\"Weka TZS\" style=\"width:110px; padding:6px;\" />" +
                 "<button type=\"button\" class=\"sm\" data-addbal=\"" + escapeHtml(u.id) + "\" data-kind=\"tzs\">+ TZS</button>" +
@@ -1461,14 +1395,8 @@
           } else if (r.type === "PHOTO_ONLY") {
             approveFields =
               "<div style=\"margin-top:8px;\">" +
-                "<div class=\"form-group\">" +
-                  "<label>Majina ya Mteja (kulingana na NIDA " + escapeHtml(r.queryValue) + "):</label>" +
-                  "<input type=\"text\" id=\"ansPhotoNames-" + escapeHtml(r.id) + "\" placeholder=\"Weka Majina Kamili\" />" +
-                "</div>" +
-                "<div class=\"form-group\">" +
-                  "<label>Pakia Picha ya Kitambulisho:</label>" +
-                  "<input type=\"file\" id=\"ansFile-" + escapeHtml(r.id) + "\" accept=\"image/*\" />" +
-                "</div>" +
+                "<div class=\"form-group\"><label>Majina ya Mteja (kulingana na NIDA " + escapeHtml(r.queryValue) + "):</label><input type=\"text\" id=\"ansPhotoNames-" + escapeHtml(r.id) + "\" placeholder=\"Weka Majina Kamili\" /></div>" +
+                "<div class=\"form-group\"><label>Pakia Picha ya Kitambulisho:</label><input type=\"file\" id=\"ansFile-" + escapeHtml(r.id) + "\" accept=\"image/*\" /></div>" +
                 "<button type=\"button\" class=\"success\" data-appphoto=\"" + escapeHtml(r.id) + "\">Weka Majina & Picha, kisha Approve</button>" +
               "</div>";
           } else if (r.type === "REG_NUMBERS") {
@@ -1503,10 +1431,7 @@
 
         return (
           "<div class=\"req-item\">" +
-            "<div class=\"req-header\">" +
-              "<div><b>" + escapeHtml(titles[r.type] || r.type) + "</b>" + corrBadge + " — Mteja: " + escapeHtml(r.userName) + " (" + escapeHtml(r.userPhone) + ")</div>" +
-              "<span class=\"badge " + getStatusBadgeClass(r.status) + "\">" + escapeHtml(r.status) + "</span>" +
-            "</div>" +
+            "<div class=\"req-header\"><div><b>" + escapeHtml(titles[r.type] || r.type) + "</b>" + corrBadge + " — Mteja: " + escapeHtml(r.userName) + " (" + escapeHtml(r.userPhone) + ")</div><span class=\"badge " + getStatusBadgeClass(r.status) + "\">" + escapeHtml(r.status) + "</span></div>" +
             "<div style=\"font-size:13px;\">Alichojaza Mteja: <b>" + escapeHtml(r.queryValue) + "</b> | <small>" + escapeHtml(formatChargeNote(r)) + "</small></div>" +
             actionForm +
           "</div>"
@@ -1632,12 +1557,26 @@
       var registerForm = document.getElementById("registerForm");
       var logoutBtn = document.getElementById("logoutBtn");
       var admRefreshBtn = document.getElementById("admRefreshBtn");
+      var resetLocalBtn = document.getElementById("resetLocalBtn");
 
       if (tabLoginBtn) tabLoginBtn.addEventListener("click", function () { switchAuthTab("login"); });
       if (tabRegBtn) tabRegBtn.addEventListener("click", function () { switchAuthTab("register"); });
       if (loginForm) loginForm.addEventListener("submit", handleLogin);
       if (registerForm) registerForm.addEventListener("submit", handleRegister);
       if (logoutBtn) logoutBtn.addEventListener("click", logout);
+
+      if (resetLocalBtn) {
+        resetLocalBtn.addEventListener("click", function () {
+          try { if (window.localStorage) window.localStorage.removeItem(DB_KEY); } catch (e) {}
+          try { if (window.sessionStorage) window.sessionStorage.removeItem(DB_KEY); } catch (e) {}
+          try { window.name = ""; } catch (e) {}
+          appState = createDefaultDB();
+          memoryDB = appState;
+          currentUserId = null;
+          renderApp();
+          setBanner("authFeedback", "Hifadhi ya ndani imesafishwa. Jaribu kuingia au kujisajili sasa.", "info");
+        });
+      }
 
       if (admRefreshBtn) {
         admRefreshBtn.addEventListener("click", function () {
@@ -1750,7 +1689,7 @@
           }
         });
       } catch (err) {
-        var reason = err && err.message ? err.message : "kosa la kuunganisha Firestore";
+        var reason = (err && err.message) ? err.message : "kosa la kuunganisha Firestore";
         setBanner("authFeedback", "Hali ya wingu (Firestore): " + reason + " — mfumo wa ndani bado unafanya kazi.", "warn");
       }
     }
