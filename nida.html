@@ -115,21 +115,18 @@
     <div id="userDashboard" class="hidden">
       <div id="userFeedback" class="alert alert-ok hidden"></div>
 
-      <!-- PENDING BANNER -->
       <div id="pendingNotice" class="alert alert-warn hidden">
         <b>Akaunti Yako Inasubiri Idhini (PENDING):</b><br />
         Huwezi kutuma maombi yoyote kwa sasa mpaka akaunti yako idhinishwe na Admin (<b>0699230406</b>).<br />
         <a id="pendingTopWaLink" href="#" target="_blank" rel="noopener noreferrer" class="btn-wa">Omba Approved WhatsApp</a>
       </div>
 
-      <!-- DYNAMIC ACTION APPROVAL LINK BOX -->
       <div id="actionApprovalBox" class="alert alert-warn hidden">
         <b>Akaunti Yako Bado Hajapewa Approved:</b><br />
         Bofya linki hapa chini kumtumia Admin ujumbe wa kuomba approved:<br />
         <a id="actionWaLink" href="#" target="_blank" rel="noopener noreferrer" class="btn-wa">Bofya Hapa: naomba appoved nimejissajili mda huu</a>
       </div>
 
-      <!-- WALLET & ACCOUNT SUMMARY -->
       <div class="wallet-bar">
         <div class="wallet-box">
           <small>Jina la Akaunti</small>
@@ -148,7 +145,6 @@
         </div>
       </div>
 
-      <!-- NAVIGATION TABS -->
       <div class="tabs">
         <button type="button" class="tab-btn active" data-usertab="tabSimInfo">SACHI NIDA KWA NAMBA MITANDAO YOTEE</button>
         <button type="button" class="tab-btn" data-usertab="tabPhotoOnly">KUONA PICHA YANGU YA NAMBA YA NIDA</button>
@@ -157,7 +153,6 @@
         <button type="button" class="tab-btn" data-usertab="tabHistory">FUATILIA MAOMBI YANGU</button>
       </div>
 
-      <!-- 1. SACHI NIDA KWA NAMBA MITANDAO YOTEE -->
       <div id="tabSimInfo" class="card user-tab">
         <div class="price-banner">
           <span>SACHI NIDA KWA NAMBA MITANDAO YOTEE</span>
@@ -177,7 +172,6 @@
         </form>
       </div>
 
-      <!-- 2. KUONA PICHA YANGU YA NAMBA YA NIDA -->
       <div id="tabPhotoOnly" class="card user-tab hidden">
         <div class="price-banner">
           <span>KUONA PICHA YANGU YA NAMBA YA NIDA</span>
@@ -197,7 +191,6 @@
         </form>
       </div>
 
-      <!-- 3. CHEKI NAMBA ZILIZO SAJILIWA KWA NIDA YANGU NAMBA NI ZA YAS -->
       <div id="tabRegNumbers" class="card user-tab hidden">
         <div class="price-banner">
           <span>CHEKI NAMBA ZILIZO SAJILIWA KWA NIDA YANGU NAMBA NI ZA YAS</span>
@@ -222,7 +215,6 @@
         </form>
       </div>
 
-      <!-- 4. NUNUA CREDIT / SALIO -->
       <div id="tabBuyTopup" class="card user-tab hidden">
         <h3>NUNUA CREDIT / SALIO</h3>
         <p style="font-size:13px; color:#475569;">
@@ -268,7 +260,6 @@
         </div>
       </div>
 
-      <!-- 5. FUATILIA MAOMBI YANGU -->
       <div id="tabHistory" class="card user-tab hidden">
         <h3>FUATILIA MAOMBI YANGU</h3>
         <div class="tabs" style="margin-bottom:14px;">
@@ -334,11 +325,6 @@
       measurementId: "G-N10MX7NT23"
     };
 
-    const app = initializeApp(firebaseConfig);
-    const dbFirestore = getFirestore(app);
-    const usersCol = collection(dbFirestore, "users");
-    const requestsCol = collection(dbFirestore, "requests");
-
     const DB_KEY = "mrog_portal_shared_db_v17";
     const WIN_NAME_PREFIX = "MROG_DB_V17:";
     const ADMIN_WA_NUMBER = "255699230406";
@@ -369,6 +355,9 @@
     let currentHistoryFilter = "PENDING";
     let currentUserId = null;
     let activeCorrectionReqId = null;
+    let dbFirestore = null;
+    let usersCol = null;
+    let requestsCol = null;
     const copyPayloads = Object.create(null);
 
     function escapeHtml(str) {
@@ -535,7 +524,7 @@
     }
 
     async function syncUserToFirestore(user) {
-      if (!user || !user.id) return;
+      if (!user || !user.id || !usersCol) return;
       try {
         await setDoc(doc(usersCol, String(user.id)), user, { merge: true });
       } catch (err) {
@@ -544,7 +533,7 @@
     }
 
     async function syncRequestToFirestore(reqItem) {
-      if (!reqItem || !reqItem.id) return;
+      if (!reqItem || !reqItem.id || !requestsCol) return;
       try {
         await setDoc(doc(requestsCol, String(reqItem.id)), reqItem, { merge: true });
       } catch (err) {
@@ -603,6 +592,8 @@
       const registerForm = document.getElementById("registerForm");
       const loginBtn = document.getElementById("tabLoginBtn");
       const regBtn = document.getElementById("tabRegBtn");
+
+      if (!loginForm || !registerForm || !loginBtn || !regBtn) return;
 
       if (tab === "register") {
         loginForm.classList.add("hidden");
@@ -731,32 +722,32 @@
 
       if (!currentUser) {
         currentUserId = null;
-        authSec.classList.remove("hidden");
-        userDash.classList.add("hidden");
-        adminDash.classList.add("hidden");
-        headerInfo.classList.add("hidden");
+        if (authSec) authSec.classList.remove("hidden");
+        if (userDash) userDash.classList.add("hidden");
+        if (adminDash) adminDash.classList.add("hidden");
+        if (headerInfo) headerInfo.classList.add("hidden");
         setBanner("userFeedback", "");
         setBanner("adminFeedback", "");
         return;
       }
 
-      authSec.classList.add("hidden");
-      headerInfo.classList.remove("hidden");
+      if (authSec) authSec.classList.add("hidden");
+      if (headerInfo) headerInfo.classList.remove("hidden");
       document.getElementById("headerUserName").textContent = currentUser.name;
 
       const headerBadge = document.getElementById("headerUserStatus");
       if (currentUser.role === "admin") {
         headerBadge.textContent = "ADMIN";
         headerBadge.className = "badge badge-admin";
-        userDash.classList.add("hidden");
-        adminDash.classList.remove("hidden");
+        if (userDash) userDash.classList.add("hidden");
+        if (adminDash) adminDash.classList.remove("hidden");
         if (feedbackMsg) setBanner("adminFeedback", feedbackMsg, feedbackType);
         updateAdminCounts();
         renderAdminUsers();
         renderAdminRequests();
       } else {
-        adminDash.classList.add("hidden");
-        userDash.classList.remove("hidden");
+        if (adminDash) adminDash.classList.add("hidden");
+        if (userDash) userDash.classList.remove("hidden");
         if (feedbackMsg) setBanner("userFeedback", feedbackMsg, feedbackType);
 
         const isApproved = currentUser.status === "APPROVED";
@@ -794,7 +785,8 @@
 
     function openUserTab(tabId) {
       document.querySelectorAll(".user-tab").forEach((el) => el.classList.add("hidden"));
-      document.getElementById(tabId).classList.remove("hidden");
+      const target = document.getElementById(tabId);
+      if (target) target.classList.remove("hidden");
       document.querySelectorAll("[data-usertab]").forEach((b) => {
         b.classList.toggle("active", b.getAttribute("data-usertab") === tabId);
       });
@@ -1052,6 +1044,7 @@
         (r) => r.userId === currentUserId && r.status === currentHistoryFilter
       );
       const container = document.getElementById("userRequestsList");
+      if (!container) return;
 
       if (filteredReqs.length === 0) {
         container.innerHTML = "<p style='color:#64748b;'>Hakuna maombi yaliyo " + escapeHtml(currentHistoryFilter) + " kwa sasa.</p>";
@@ -1141,7 +1134,8 @@
 
     function openAdminTab(tabId) {
       document.querySelectorAll(".admin-tab").forEach((el) => el.classList.add("hidden"));
-      document.getElementById(tabId).classList.remove("hidden");
+      const target = document.getElementById(tabId);
+      if (target) target.classList.remove("hidden");
       document.querySelectorAll("[data-admintab]").forEach((b) => b.classList.toggle("active", b.getAttribute("data-admintab") === tabId));
       updateAdminCounts();
       if (tabId === "admUsers") renderAdminUsers();
@@ -1152,6 +1146,7 @@
       const db = getDB();
       const users = db.users.filter((u) => u.role !== "admin");
       const container = document.getElementById("adminUsersList");
+      if (!container) return;
       if (users.length === 0) {
         container.innerHTML = "<p style='color:#64748b;'>Hakuna mteja aliyejisajili bado.</p>";
         return;
@@ -1213,6 +1208,7 @@
     function renderAdminRequests() {
       const db = getDB();
       const container = document.getElementById("adminRequestsList");
+      if (!container) return;
       if (db.requests.length === 0) {
         container.innerHTML = "<p style='color:#64748b;'>Hakuna maombi yoyote kwa sasa.</p>";
         return;
@@ -1313,40 +1309,57 @@
 
     function bindEvents() {
       attachNumericGuards();
-      document.getElementById("tabLoginBtn").addEventListener("click", () => switchAuthTab("login"));
-      document.getElementById("tabRegBtn").addEventListener("click", () => switchAuthTab("register"));
-      document.getElementById("loginForm").addEventListener("submit", handleLogin);
-      document.getElementById("registerForm").addEventListener("submit", handleRegister);
-      document.getElementById("logoutBtn").addEventListener("click", logout);
+      const tabLoginBtn = document.getElementById("tabLoginBtn");
+      const tabRegBtn = document.getElementById("tabRegBtn");
+      const loginForm = document.getElementById("loginForm");
+      const registerForm = document.getElementById("registerForm");
+      const logoutBtn = document.getElementById("logoutBtn");
+      const admRefreshBtn = document.getElementById("admRefreshBtn");
 
-      document.getElementById("admRefreshBtn").addEventListener("click", async () => {
-        try {
-          const [usersSnap, reqsSnap] = await Promise.all([getDocs(usersCol), getDocs(requestsCol)]);
-          const uList = [];
-          usersSnap.forEach((d) => { if (d.exists()) uList.push({ id: d.id, ...d.data() }); });
-          const rList = [];
-          reqsSnap.forEach((d) => { if (d.exists()) rList.push({ id: d.id, ...d.data() }); });
-          appState = normalizeDB({
-            users: mergeUsersList(uList, appState.users),
-            requests: mergeRequestsList(rList, appState.requests)
-          }, appState);
-          writeLocalCache(appState);
-        } catch (err) {}
-        updateAdminCounts();
-        renderAdminUsers();
-        renderAdminRequests();
-        setBanner("adminFeedback", "Orodha imesasishwa bila kufuta rekodi zilizopo.", "ok");
-      });
+      if (tabLoginBtn) tabLoginBtn.addEventListener("click", () => switchAuthTab("login"));
+      if (tabRegBtn) tabRegBtn.addEventListener("click", () => switchAuthTab("register"));
+      if (loginForm) loginForm.addEventListener("submit", handleLogin);
+      if (registerForm) registerForm.addEventListener("submit", handleRegister);
+      if (logoutBtn) logoutBtn.addEventListener("click", logout);
+
+      if (admRefreshBtn) {
+        admRefreshBtn.addEventListener("click", async () => {
+          try {
+            if (usersCol && requestsCol) {
+              const [usersSnap, reqsSnap] = await Promise.all([getDocs(usersCol), getDocs(requestsCol)]);
+              const uList = [];
+              usersSnap.forEach((d) => { if (d.exists()) uList.push({ id: d.id, ...d.data() }); });
+              const rList = [];
+              reqsSnap.forEach((d) => { if (d.exists()) rList.push({ id: d.id, ...d.data() }); });
+              appState = normalizeDB({
+                users: mergeUsersList(uList, appState.users),
+                requests: mergeRequestsList(rList, appState.requests)
+              }, appState);
+              writeLocalCache(appState);
+            }
+          } catch (err) {}
+          updateAdminCounts();
+          renderAdminUsers();
+          renderAdminRequests();
+          setBanner("adminFeedback", "Orodha imesasishwa bila kufuta rekodi zilizopo.", "ok");
+        });
+      }
 
       document.querySelectorAll("[data-usertab]").forEach((btn) => btn.addEventListener("click", () => openUserTab(btn.getAttribute("data-usertab"))));
       document.querySelectorAll("[data-filter]").forEach((btn) => btn.addEventListener("click", () => setHistoryFilter(btn.getAttribute("data-filter"))));
       document.querySelectorAll("[data-admintab]").forEach((btn) => btn.addEventListener("click", () => openAdminTab(btn.getAttribute("data-admintab"))));
 
-      document.getElementById("formSimInfo").addEventListener("submit", (e) => submitServiceRequest(e, "SIM_INFO"));
-      document.getElementById("formPhotoOnly").addEventListener("submit", (e) => submitServiceRequest(e, "PHOTO_ONLY"));
-      document.getElementById("formRegNumbers").addEventListener("submit", (e) => submitServiceRequest(e, "REG_NUMBERS"));
-      document.getElementById("btnBuyCredits").addEventListener("click", () => requestTopup("Credits"));
-      document.getElementById("btnBuyTzs").addEventListener("click", () => requestTopup("Salio TZS"));
+      const formSimInfo = document.getElementById("formSimInfo");
+      const formPhotoOnly = document.getElementById("formPhotoOnly");
+      const formRegNumbers = document.getElementById("formRegNumbers");
+      const btnBuyCredits = document.getElementById("btnBuyCredits");
+      const btnBuyTzs = document.getElementById("btnBuyTzs");
+
+      if (formSimInfo) formSimInfo.addEventListener("submit", (e) => submitServiceRequest(e, "SIM_INFO"));
+      if (formPhotoOnly) formPhotoOnly.addEventListener("submit", (e) => submitServiceRequest(e, "PHOTO_ONLY"));
+      if (formRegNumbers) formRegNumbers.addEventListener("submit", (e) => submitServiceRequest(e, "REG_NUMBERS"));
+      if (btnBuyCredits) btnBuyCredits.addEventListener("click", () => requestTopup("Credits"));
+      if (btnBuyTzs) btnBuyTzs.addEventListener("click", () => requestTopup("Salio TZS"));
 
       window.addEventListener("storage", (ev) => {
         if (ev.key === DB_KEY && currentUserId) {
@@ -1357,10 +1370,15 @@
     }
 
     async function initFirestoreSync() {
-      const base = createDefaultDB();
-      await syncUserToFirestore(base.users[0]);
-
       try {
+        const app = initializeApp(firebaseConfig);
+        dbFirestore = getFirestore(app);
+        usersCol = collection(dbFirestore, "users");
+        requestsCol = collection(dbFirestore, "requests");
+
+        const base = createDefaultDB();
+        await syncUserToFirestore(base.users[0]);
+
         const [usersSnap, reqsSnap] = await Promise.all([getDocs(usersCol), getDocs(requestsCol)]);
         const cloudUsers = [];
         usersSnap.forEach((d) => { if (d.exists()) cloudUsers.push({ id: d.id, ...d.data() }); });
@@ -1380,42 +1398,50 @@
         if (cloudReqs.length === 0 && appState.requests.length > 0) {
           saveDB(appState, { syncAllRequests: true });
         }
+
+        onSnapshot(usersCol, (snap) => {
+          const list = [];
+          snap.forEach((d) => { if (d.exists()) list.push({ id: d.id, ...d.data() }); });
+          if (list.length > 0) {
+            appState = normalizeDB({
+              users: mergeUsersList(list, appState.users),
+              requests: appState.requests
+            }, appState);
+            writeLocalCache(appState);
+            renderApp();
+          }
+        });
+
+        onSnapshot(requestsCol, (snap) => {
+          const list = [];
+          snap.forEach((d) => { if (d.exists()) list.push({ id: d.id, ...d.data() }); });
+          if (list.length > 0 || appState.requests.length > 0) {
+            appState = normalizeDB({
+              users: appState.users,
+              requests: mergeRequestsList(list, appState.requests)
+            }, appState);
+            writeLocalCache(appState);
+            renderApp();
+          }
+        });
       } catch (err) {
         console.error("Firestore init error:", err);
       }
-
-      onSnapshot(usersCol, (snap) => {
-        const list = [];
-        snap.forEach((d) => { if (d.exists()) list.push({ id: d.id, ...d.data() }); });
-        if (list.length > 0) {
-          appState = normalizeDB({
-            users: mergeUsersList(list, appState.users),
-            requests: appState.requests
-          }, appState);
-          writeLocalCache(appState);
-          renderApp();
-        }
-      });
-
-      onSnapshot(requestsCol, (snap) => {
-        const list = [];
-        snap.forEach((d) => { if (d.exists()) list.push({ id: d.id, ...d.data() }); });
-        if (list.length > 0 || appState.requests.length > 0) {
-          appState = normalizeDB({
-            users: appState.users,
-            requests: mergeRequestsList(list, appState.requests)
-          }, appState);
-          writeLocalCache(appState);
-          renderApp();
-        }
-      });
     }
 
-    loadPersistedDB();
-    writeLocalCache(appState);
-    bindEvents();
-    renderApp();
-    initFirestoreSync();
+    function bootApp() {
+      loadPersistedDB();
+      writeLocalCache(appState);
+      bindEvents();
+      renderApp();
+      initFirestoreSync();
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", bootApp);
+    } else {
+      bootApp();
+    }
   </script>
 </body>
 </html>
