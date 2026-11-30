@@ -58,11 +58,10 @@
 </head>
 <body>
   <div class="container">
-    <!-- HEADER -->
     <div class="brand-header">
       <div>
         <h1>MR OG ONLINE</h1>
-        <small style="color:#94a3b8;">Mfumo wa Huduma za Usajili & NIDA</small>
+        <small style="color:#94a3b8;">Mfumo wa Huduma za Usajili &amp; NIDA</small>
       </div>
       <div id="userHeaderInfo" style="display:none; text-align:right;">
         <div id="headerUserName" style="font-weight:700; font-size:15px;"></div>
@@ -73,7 +72,6 @@
       </div>
     </div>
 
-    <!-- AUTH SECTION -->
     <div id="authSection" class="card" style="max-width:440px; margin: 24px auto; display:block;">
       <div class="tabs">
         <button type="button" class="tab-btn active" id="tabLoginBtn" onclick="window.mrogSwitchTab('login')">Ingia (Login)</button>
@@ -115,7 +113,6 @@
       </div>
     </div>
 
-    <!-- USER DASHBOARD -->
     <div id="userDashboard" style="display:none;">
       <div id="userFeedback" class="alert alert-ok" style="display:none;"></div>
 
@@ -215,7 +212,7 @@
             <input type="checkbox" id="acceptYasRule" style="width:auto;" />
             <label for="acceptYasRule" style="margin:0;">Ninakubali kuona namba za mtandao wa Yas (zamani Tigo) pekee na kukatwa 1 Credit ninapotuma ombi.</label>
           </div>
-          <button type="submit">Kubali & Tuma Ombi (Kata 1 Credit)</button>
+          <button type="submit">Kubali &amp; Tuma Ombi (Kata 1 Credit)</button>
         </form>
       </div>
 
@@ -271,7 +268,6 @@
       </div>
     </div>
 
-    <!-- ADMIN DASHBOARD -->
     <div id="adminDashboard" style="display:none;">
       <div id="adminFeedback" class="alert alert-ok" style="display:none;"></div>
 
@@ -287,13 +283,13 @@
       </div>
 
       <div class="tabs">
-        <button type="button" class="tab-btn active" data-admintab="admUsers">Wateja & Salio (Users)</button>
+        <button type="button" class="tab-btn active" data-admintab="admUsers">Wateja &amp; Salio (Users)</button>
         <button type="button" class="tab-btn" data-admintab="admRequests">Maombi ya Wateja (Requests)</button>
         <button type="button" class="tab-btn secondary" id="admRefreshBtn">Sasisha Orodha</button>
       </div>
 
       <div id="admUsers" class="card admin-tab" style="display:block;">
-        <h3>Usimamizi wa Wateja (Approve & Ongeza Salio / Credits)</h3>
+        <h3>Usimamizi wa Wateja (Approve &amp; Ongeza Salio / Credits)</h3>
         <div id="adminUsersList"></div>
       </div>
 
@@ -339,7 +335,7 @@
       var fb = document.getElementById("authFeedback");
       if (fb) {
         fb.className = "alert alert-warn";
-        fb.textContent = "Kosa la ukurasa: " + (ev && ev.message ? ev.message : "hitilafu");
+        fb.textContent = "Kosa la ukurasa (mstari " + (ev && ev.lineno ? ev.lineno : "?") + "): " + (ev && ev.message ? ev.message : "hitilafu");
         fb.style.display = "block";
       }
     });
@@ -366,8 +362,8 @@
       measurementId: "G-N10MX7NT23"
     };
 
-    var DB_KEY = "mrog_portal_shared_db_v23";
-    var WIN_NAME_PREFIX = "MROG_DB_V23:";
+    var DB_KEY = "mrog_portal_shared_db_v24";
+    var WIN_NAME_PREFIX = "MROG_DB_V24:";
     var ADMIN_WA_NUMBER = "255699230406";
     var APPROVAL_MSG = "naomba appoved nimejissajili mda huu";
     var PHONE_LEN = 10;
@@ -411,11 +407,11 @@
     function escapeHtml(str) {
       var val = (str === null || str === undefined) ? "" : String(str);
       return val
-        .replace(/&/g, "&")
-        .replace(/</g, "<")
-        .replace(/>/g, ">")
-        .replace(/"/g, """)
-        .replace(/'/g, "'");
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
     }
 
     function digitsOnly(val, maxLen) {
@@ -1188,7 +1184,7 @@
                 "<div style=\"color:#15803d; font-size:12px; margin-top:6px;\"><b>APPROVED:</b> Salio lililokatwa mwanzo limebaki vile vile.</div>" +
                 "<div class=\"action-row\">" +
                   "<a class=\"btn-download\" href=\"" + r.response.photoData + "\" download=\"NIDA_" + escapeHtml(safeFileName) + ".png\">Pakua Picha (Download)</a>" +
-                  "<button type=\"button\" class=\"sm secondary\" data-copykey=\"" + escapeHtml(copyKeyPhoto) + "\">Copy Majina & NIDA</button>" +
+                  "<button type=\"button\" class=\"sm secondary\" data-copykey=\"" + escapeHtml(copyKeyPhoto) + "\">Copy Majina &amp; NIDA</button>" +
                 "</div>" +
               "</div>";
           } else if (r.type === "REG_NUMBERS") {
@@ -1397,14 +1393,13 @@
               "<div style=\"margin-top:8px;\">" +
                 "<div class=\"form-group\"><label>Majina ya Mteja (kulingana na NIDA " + escapeHtml(r.queryValue) + "):</label><input type=\"text\" id=\"ansPhotoNames-" + escapeHtml(r.id) + "\" placeholder=\"Weka Majina Kamili\" /></div>" +
                 "<div class=\"form-group\"><label>Pakia Picha ya Kitambulisho:</label><input type=\"file\" id=\"ansFile-" + escapeHtml(r.id) + "\" accept=\"image/*\" /></div>" +
-                "<button type=\"button\" class=\"success\" data-appphoto=\"" + escapeHtml(r.id) + "\">Weka Majina & Picha, kisha Approve</button>" +
+                "<button type=\"button\" class=\"success\" data-appphoto=\"" + escapeHtml(r.id) + "\">Weka Majina &amp; Picha, kisha Approve</button>" +
               "</div>";
           } else if (r.type === "REG_NUMBERS") {
             approveFields =
               "<div style=\"margin-top:8px;\">" +
                 "<label>Weka Namba Zote za Usajili za Yas (mfano namba 7, moja kwa kila mstari):</label>" +
-                "<textarea id=\"ansNums-" + escapeHtml(r.id) + "\" rows=\"4\" placeholder=\"0712111111
-0655222222...\"></textarea>" +
+                "<textarea id=\"ansNums-" + escapeHtml(r.id) + "\" rows=\"4\" placeholder=\"0712111111&#10;0655222222...\"></textarea>" +
                 "<button type=\"button\" class=\"success\" style=\"margin-top:8px;\" data-appreg=\"" + escapeHtml(r.id) + "\">Approve Ombi</button>" +
               "</div>";
           }
@@ -1414,7 +1409,7 @@
             "<div class=\"reject-box\">" +
               "<label>Sababu ya Reject (mfano: mteja amekosea taarifa au mtandao/network haiko sawa):</label>" +
               "<input type=\"text\" id=\"rejReason-" + escapeHtml(r.id) + "\" placeholder=\"Andika sababu ya kukataa ombi...\" />" +
-              "<button type=\"button\" class=\"danger\" style=\"margin-top:8px;\" data-rejreq=\"" + escapeHtml(r.id) + "\">Reject & Rejesha Salio/Credit</button>" +
+              "<button type=\"button\" class=\"danger\" style=\"margin-top:8px;\" data-rejreq=\"" + escapeHtml(r.id) + "\">Reject &amp; Rejesha Salio/Credit</button>" +
             "</div>";
         } else if (r.status === "APPROVED") {
           actionForm = "<div style='color:#15803d; font-size:13px; font-weight:700; margin-top:6px;'>APPROVED — Salio/Credit lililokatwa mwanzo limebaki vile vile.</div>";
