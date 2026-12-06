@@ -760,6 +760,153 @@
       overflow: auto;
     }
 
+
+    /* MOBILE RESPONSIVE DESIGN (SIMU / TABLET) */
+    @media (max-width: 900px) {
+      .builder-grid {
+        grid-template-columns: 1fr;
+      }
+      .user-catalog-grid {
+        grid-template-columns: 1fr;
+      }
+      .meta-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 768px) {
+      html, body {
+        max-width: 100%;
+        overflow-x: hidden;
+      }
+      .topbar {
+        height: auto;
+        min-height: 50px;
+        padding: 8px 10px;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .brand {
+        font-size: 14px;
+      }
+      .top-right {
+        width: 100%;
+        justify-content: space-between;
+        gap: 5px;
+      }
+      .pill {
+        font-size: 11px;
+        padding: 3px 8px;
+      }
+      .shell {
+        flex-direction: column;
+        min-height: calc(100vh - 80px);
+      }
+      .sidebar {
+        width: 100%;
+        border-right: none;
+        border-bottom: 1px solid #cbd5e1;
+        padding: 8px 10px;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .user-box {
+        margin-bottom: 0;
+        padding: 8px 10px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+      #admin-nav-list, #user-nav-list {
+        flex-direction: row !important;
+        overflow-x: auto;
+        padding-bottom: 4px;
+        gap: 6px;
+        -webkit-overflow-scrolling: touch;
+      }
+      .nav-btn {
+        width: auto;
+        white-space: nowrap;
+        padding: 8px 11px;
+        font-size: 12px;
+        flex-shrink: 0;
+      }
+      .main {
+        padding: 10px;
+      }
+      .page-head {
+        margin-bottom: 10px;
+      }
+      .page-head h1 {
+        font-size: 17px;
+      }
+      .panel {
+        padding: 11px;
+        margin-bottom: 11px;
+        border-radius: 10px;
+      }
+      .meta-grid {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+      .meta-grid .field-box[style*="span 2"] {
+        grid-column: span 1 !important;
+      }
+      .row-2, .row-3, .row-4 {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+      .qr-style-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .canvas-toolbar {
+        gap: 5px;
+      }
+      .canvas-toolbar .btn {
+        padding: 6px 8px;
+        font-size: 11px;
+      }
+      .canvas-stage {
+        padding: 10px 6px;
+        min-height: 320px;
+        justify-content: flex-start;
+      }
+      .rules-table {
+        display: block;
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+      .cards-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .detail-head {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .detail-head .btn-primary {
+        width: 100%;
+        justify-content: center;
+        padding: 10px;
+      }
+      .date-detect-row {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      input, select, textarea {
+        font-size: 16px; /* Inazuia browser ya simu kufanya auto-zoom ikibonyezwa */
+        padding: 8px 10px;
+      }
+      .modal-card {
+        padding: 12px;
+        max-width: 100%;
+      }
+    }
+
     @media print {
       body { background: #fff !important; }
       .topbar, .sidebar, .page-head, #user-panel-templates > .user-catalog-grid, #user-fill-section, #json-modal {
@@ -1074,6 +1221,21 @@
                 <!-- TEXT & DATE INPUT RULES -->
                 <div class="text-rules-box">
                   <div class="text-rules-title">Sheria za Herufi / Namba / Tarehe (Text &amp; Date)</div>
+                  <div class="row-2" style="margin-bottom:8px;">
+                    <div class="field-box">
+                      <label>Auto-Mkato (Mafungu ya Namba)</label>
+                      <select id="ed-auto-format-preset" onchange="onAutoFormatPresetChange(this.value)">
+                        <option value="">Hakuna (Kawaida)</option>
+                        <option value="8-5-5-2">NIDA (8-5-5-2 → 19990101-61101-00001-51)</option>
+                        <option value="3-3-3">TIN (3-3-3 → 168-981-985)</option>
+                        <option value="custom">Mafungu Maalum (Custom)...</option>
+                      </select>
+                    </div>
+                    <div class="field-box">
+                      <label>Mpangilio wa Mafungu (Mf. 8-5-5-2)</label>
+                      <input id="ed-format-pattern" type="text" placeholder="Mf. 8-5-5-2 au 3-3-3" oninput="onFormatPatternInput(this.value)" />
+                    </div>
+                  </div>
                   <div class="row-3">
                     <div class="field-box">
                       <label>Max Herufi/Namba</label>
@@ -1385,10 +1547,7 @@
 
   function getImageSrc(item) {
     if (!item) return "";
-    if (isAdminFixedSource(item)) {
-      return item.content || item.originalSrc || item.src || item.url || "";
-    }
-    return getVisualSource(item);
+    return item.content || item.originalSrc || item.src || item.url || "";
   }
 
   function toggleSelectedFieldLock() {
@@ -1473,22 +1632,62 @@
     return null;
   }
 
+  function formatByGroupPattern(rawVal, patternStr, sepChar = "-") {
+    const groups = String(patternStr || "")
+      .split(/[^0-9]+/)
+      .map(n => parseInt(n, 10))
+      .filter(n => !isNaN(n) && n > 0);
+    if (groups.length === 0) return String(rawVal ?? "");
+
+    const sep = String(sepChar || "-").trim() || "-";
+    const clean = String(rawVal ?? "").replace(/[^0-9]/g, "");
+    if (!clean) return "";
+
+    const totalDigits = groups.reduce((a, b) => a + b, 0);
+    const capped = clean.slice(0, totalDigits);
+
+    const parts = [];
+    let cursor = 0;
+    for (let i = 0; i < groups.length; i++) {
+      if (cursor >= capped.length) break;
+      const take = groups[i];
+      parts.push(capped.slice(cursor, cursor + take));
+      cursor += take;
+    }
+    return parts.join(sep);
+  }
+
   function applyFieldTextRules(rawVal, fieldObj) {
     let val = String(rawVal ?? "");
     let rejectedMsg = "";
 
-    const sepChar = String(fieldObj?.separatorChar || "").trim();
+    const fmtPattern = String(fieldObj?.formatPattern || "").trim();
+    const sepChar = String(fieldObj?.separatorChar || "-").trim() || "-";
     const maxSep = Number(fieldObj?.maxSeparators || 0);
     const maxLen = Number(fieldObj?.maxLength || 0);
     const forceUpper = fieldObj?.forceUppercase !== false;
 
-    if (sepChar && maxSep > 0) {
+    if (fmtPattern) {
+      const groups = fmtPattern
+        .split(/[^0-9]+/)
+        .map(n => parseInt(n, 10))
+        .filter(n => !isNaN(n) && n > 0);
+      if (groups.length > 0) {
+        const totalDigits = groups.reduce((a, b) => a + b, 0);
+        const digitsOnly = val.replace(/[^0-9]/g, "");
+        if (digitsOnly.length > totalDigits) {
+          rejectedMsg = `Ukomo wa tarakimu ni ${totalDigits} (${fmtPattern}).`;
+        }
+        val = formatByGroupPattern(val, fmtPattern, sepChar);
+      }
+    } else if (String(fieldObj?.separatorChar || "").trim() && maxSep > 0) {
+      const exactSep = String(fieldObj.separatorChar).trim();
       let count = 0;
       let filtered = "";
       let hitLimit = false;
       for (let i = 0; i < val.length; i++) {
         const ch = val[i];
-        if (ch === sepChar) {
+        if (ch === exactSep) {
           count++;
           if (count > maxSep) {
             hitLimit = true;
@@ -1499,7 +1698,7 @@
       }
       val = filtered;
       if (hitLimit) {
-        rejectedMsg = `Ukomo wa mkato '${sepChar}' ni ${maxSep} pekee (umegoma ziada).`;
+        rejectedMsg = `Ukomo wa mkato '${exactSep}' ni ${maxSep} pekee (umegoma ziada).`;
       }
     }
 
@@ -1520,6 +1719,62 @@
     }
 
     return { value: val, rejectedMsg };
+  }
+
+  function applyPatternMetadataToField(f, pat) {
+    const cleanPat = String(pat || "").trim();
+    f.formatPattern = cleanPat;
+    const groups = cleanPat
+      .split(/[^0-9]+/)
+      .map(n => parseInt(n, 10))
+      .filter(n => !isNaN(n) && n > 0);
+    if (groups.length > 0) {
+      const sep = String(f.separatorChar || "-").trim() || "-";
+      f.separatorChar = sep;
+      f.maxSeparators = Math.max(0, groups.length - 1);
+      f.maxLength = groups.reduce((a, b) => a + b, 0) + (f.maxSeparators * sep.length);
+    }
+  }
+
+  function onAutoFormatPresetChange(presetVal) {
+    const f = fields.find(x => x.id === selectedFieldId);
+    if (!f || isFieldLocked(f)) return;
+    if (presetVal === "") {
+      f.formatPattern = "";
+    } else if (presetVal === "custom") {
+      if (!f.formatPattern) f.formatPattern = "4-4-4";
+      applyPatternMetadataToField(f, f.formatPattern);
+    } else {
+      applyPatternMetadataToField(f, presetVal);
+    }
+    if (f.content) {
+      const res = applyFieldTextRules(f.content, f);
+      f.content = res.value;
+    }
+    renderBuilderAll();
+  }
+
+  function onFormatPatternInput(patVal) {
+    const f = fields.find(x => x.id === selectedFieldId);
+    if (!f || isFieldLocked(f)) return;
+    applyPatternMetadataToField(f, patVal);
+    if (f.content) {
+      const res = applyFieldTextRules(f.content, f);
+      f.content = res.value;
+      const cInp = document.getElementById("ed-content");
+      if (cInp) cInp.value = res.value;
+    }
+    document.getElementById("ed-max-len").value = f.maxLength || "";
+    document.getElementById("ed-sep-char").value = f.separatorChar || "";
+    document.getElementById("ed-max-sep").value = f.maxSeparators || "";
+    const presetSel = document.getElementById("ed-auto-format-preset");
+    if (presetSel) {
+      if (!f.formatPattern) presetSel.value = "";
+      else if (f.formatPattern === "8-5-5-2" || f.formatPattern === "3-3-3") presetSel.value = f.formatPattern;
+      else presetSel.value = "custom";
+    }
+    renderCanvas();
+    renderRulesTable();
   }
 
   function detectDateInSelectedField() {
@@ -1771,7 +2026,7 @@
     },
     fields: [
       { id: "f1", name: "Full Name", type: "text", page: 1, content: "", maxLength: 0, forceUppercase: true, separatorChar: "", maxSeparators: 0, autoDateFromYmd: false, locked: false, editable: true, required: true, visibleToUsers: true, objectFit: "contain", align: "center", x: 110, y: 180, w: 375, h: 28, rotate: 0, opacity: 1, fontFamily: "'Roboto', sans-serif", extraBold: true, fontSize: 15, letterSpacing: 0, bold: true, italic: false, underline: false, lineHeight: 1.15, overflow: "visible" },
-      { id: "f2", name: "TIN Number", type: "text", page: 1, content: "", maxLength: 20, forceUppercase: true, separatorChar: "-", maxSeparators: 2, autoDateFromYmd: false, locked: false, editable: true, required: true, visibleToUsers: true, objectFit: "contain", align: "center", x: 150, y: 230, w: 295, h: 28, rotate: 0, opacity: 1, fontFamily: "'Roboto', sans-serif", extraBold: true, fontSize: 15, letterSpacing: 0, bold: true, italic: false, underline: false, lineHeight: 1.15, overflow: "visible" },
+      { id: "f2", name: "TIN Number", type: "text", page: 1, content: "", formatPattern: "3-3-3", maxLength: 11, forceUppercase: true, separatorChar: "-", maxSeparators: 2, autoDateFromYmd: false, locked: false, editable: true, required: true, visibleToUsers: true, objectFit: "contain", align: "center", x: 150, y: 230, w: 295, h: 28, rotate: 0, opacity: 1, fontFamily: "'Roboto', sans-serif", extraBold: true, fontSize: 15, letterSpacing: 0, bold: true, italic: false, underline: false, lineHeight: 1.15, overflow: "visible" },
       { id: "f3", name: "Signature", type: "signature", page: 1, content: "", locked: false, adminFixedSource: false, autoBg: true, bgTol: 230, bgRemoved: false, editable: true, required: false, visibleToUsers: true, objectFit: "contain", align: "center", x: 195, y: 560, w: 205, h: 75, rotate: 0, opacity: 1, fontFamily: "'Roboto', sans-serif", extraBold: false, fontSize: 13, letterSpacing: 0, bold: false, italic: false, underline: false, lineHeight: 1.15, overflow: "visible" }
     ]
   };
@@ -2937,6 +3192,16 @@
     document.getElementById("ed-content").value = f.type === "image"
       ? (getImageSrc(f) ? "[Image Loaded]" : "")
       : (f.type === "signature" ? (getImageSrc(f) ? "[Signature Loaded]" : "") : f.content);
+    const patVal = String(f.formatPattern || "").trim();
+    const presetSel = document.getElementById("ed-auto-format-preset");
+    if (presetSel) {
+      if (!patVal) presetSel.value = "";
+      else if (patVal === "8-5-5-2" || patVal === "3-3-3") presetSel.value = patVal;
+      else presetSel.value = "custom";
+    }
+    const patInp = document.getElementById("ed-format-pattern");
+    if (patInp) patInp.value = patVal;
+
     document.getElementById("ed-max-len").value = f.maxLength || "";
     document.getElementById("ed-force-upper").value = (f.forceUppercase !== false) ? "1" : "0";
     document.getElementById("ed-sep-char").value = f.separatorChar || "";
@@ -3017,11 +3282,41 @@
     document.getElementById("inspector-empty").classList.toggle("hidden", !!f);
     document.getElementById("inspector-form").classList.toggle("hidden", !f);
     if (f) fillInspector(f);
+    applyResponsiveCanvasFit();
   }
 
+
+  function applyResponsiveCanvasFit() {
+    const isMobile = window.innerWidth <= 768;
+    const holder = document.getElementById("zoom-holder");
+    const pctEl = document.getElementById("zoom-pct");
+    if (!holder) return;
+    if (isMobile) {
+      const availW = Math.max(260, window.innerWidth - 44);
+      const fitScale = Math.min(1, Math.max(0.45, Number((availW / 595).toFixed(2))));
+      zoomLevel = fitScale;
+      holder.style.transformOrigin = "top left";
+      holder.style.transform = `scale(${zoomLevel})`;
+      holder.style.width = Math.round(595 * zoomLevel) + "px";
+      holder.style.height = Math.round(842 * zoomLevel) + "px";
+      if (pctEl) pctEl.textContent = Math.round(zoomLevel * 100) + "%";
+    } else {
+      holder.style.transformOrigin = "top center";
+      holder.style.width = "";
+      holder.style.height = "";
+    }
+  }
+  window.addEventListener("resize", applyResponsiveCanvasFit);
+
   function changeZoom(d) {
-    zoomLevel = Math.max(0.5, Math.min(1.5, Number((zoomLevel + d).toFixed(1))));
-    document.getElementById("zoom-holder").style.transform = `scale(${zoomLevel})`;
+    zoomLevel = Math.max(0.4, Math.min(1.5, Number((zoomLevel + d).toFixed(2))));
+    const holder = document.getElementById("zoom-holder");
+    holder.style.transform = `scale(${zoomLevel})`;
+    if (window.innerWidth <= 768) {
+      holder.style.transformOrigin = "top left";
+      holder.style.width = Math.round(595 * zoomLevel) + "px";
+      holder.style.height = Math.round(842 * zoomLevel) + "px";
+    }
     document.getElementById("zoom-pct").textContent = Math.round(zoomLevel * 100) + "%";
   }
 
@@ -3071,6 +3366,7 @@
           type: f.type || "text",
           page: f.page || 1,
           content: mediaSrc,
+          formatPattern: String(f.formatPattern || "").trim(),
           maxLength: Number(f.maxLength || 0),
           forceUppercase: f.forceUppercase !== false,
           separatorChar: f.separatorChar || "",
@@ -3619,10 +3915,19 @@
   function clearUserImageField(fieldId) {
     const fMeta = (activeUserTemplate?.fields || []).find(x => x.id === fieldId);
     if (isAdminFixedSource(fMeta)) return;
-    userFormValues[fieldId] = "";
+    const fallbackAdminSrc = getImageSrc(fMeta) || "";
+    userFormValues[fieldId] = fallbackAdminSrc;
     refreshGeneratedPreview();
     const prev = document.getElementById("user-img-prev-" + fieldId);
-    if (prev) { prev.src = ""; prev.classList.add("hidden"); }
+    if (prev) {
+      if (fallbackAdminSrc) {
+        prev.src = fallbackAdminSrc;
+        prev.classList.remove("hidden");
+      } else {
+        prev.src = "";
+        prev.classList.add("hidden");
+      }
+    }
   }
 
   function buildFillFormInputs() {
@@ -3635,10 +3940,10 @@
     const sigCanvases = [];
 
     (activeUserTemplate.fields || []).forEach(f => {
-      if (f.visibleToUsers === false) return;
       const adminSrc = getImageSrc(f);
       const fixedByAdmin = isAdminFixedSource(f);
-      userFormValues[f.id] = fixedByAdmin ? adminSrc : "";
+      userFormValues[f.id] = isVisualBgField(f) ? (adminSrc || "") : "";
+      if (f.visibleToUsers === false) return;
 
       if (!fixedByAdmin && f.editable === false) return;
 
@@ -3691,15 +3996,22 @@
           `;
           area.appendChild(box);
         } else {
+          const hasAdminBg = !!adminSrc;
+          const prevClass = hasAdminBg ? "user-upload-preview" : "user-upload-preview hidden";
+          const prevSrcAttr = hasAdminBg ? `src="${adminSrc}"` : "";
+          const bgNote = hasAdminBg ? `<span style="font-size:11px;color:#059669;font-weight:700;">✓ Picha/Background ya Admin ipo (isipobadilishwa itatumika hii)</span>` : "";
           box.innerHTML = `
-            <label>${f.name}${f.required ? " *" : ""} (Admin OFF · Pakia Picha · Auto BG ${f.autoBg !== false ? "ON" : "OFF"})</label>
+            <label>${f.name}${f.required ? " *" : ""} (Auto BG ${f.autoBg !== false ? "ON" : "OFF"})</label>
             <div class="user-upload-box">
               <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
                 <button type="button" class="btn btn-dark" style="padding:5px 11px;font-size:11px;" onclick="document.getElementById('user-img-file-${f.id}').click()">⬆ Upload Image</button>
-                <button type="button" class="btn" style="padding:5px 9px;font-size:11px;" onclick="clearUserImageField('${f.id}')">✕ Ondoa</button>
+                <button type="button" class="btn" style="padding:5px 9px;font-size:11px;" onclick="clearUserImageField('${f.id}')">↺ Rudisha Ya Admin</button>
                 <input type="file" id="user-img-file-${f.id}" accept="image/*" class="hidden" onchange="onUserImageFileChosen('${f.id}', this)" />
               </div>
-              <img id="user-img-prev-${f.id}" class="user-upload-preview hidden" alt="Uploaded preview" />
+              <div style="margin-top:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <img id="user-img-prev-${f.id}" ${prevSrcAttr} class="${prevClass}" alt="Uploaded preview" />
+                ${bgNote}
+              </div>
             </div>
           `;
           area.appendChild(box);
@@ -3711,8 +4023,11 @@
       } else {
         const maxAttr = Number(f.maxLength || 0) > 0 ? `maxlength="${Number(f.maxLength)}"` : "";
         const hintParts = [];
-        if (Number(f.maxLength || 0) > 0) hintParts.push(`Ukomo: ${Number(f.maxLength)}`);
-        if (f.separatorChar && Number(f.maxSeparators || 0) > 0) hintParts.push(`Mkato '${f.separatorChar}' max ${Number(f.maxSeparators)}`);
+        if (f.formatPattern) hintParts.push(`Mafungu: ${f.formatPattern}`);
+        else {
+          if (Number(f.maxLength || 0) > 0) hintParts.push(`Ukomo: ${Number(f.maxLength)}`);
+          if (f.separatorChar && Number(f.maxSeparators || 0) > 0) hintParts.push(`Mkato '${f.separatorChar}' max ${Number(f.maxSeparators)}`);
+        }
         if (f.autoDateFromYmd) hintParts.push(`Mf. 19990101 → 01 JAN 1999`);
         const subHint = hintParts.length ? ` <span style="color:#64748b;font-weight:500;">(${hintParts.join(" · ")})</span>` : "";
 
@@ -3750,6 +4065,14 @@
       return;
     }
 
+    if (fMeta.formatPattern && inp) {
+      const prevVal = String(userFormValues[id] || "");
+      const sep = String(fMeta.separatorChar || "-").trim() || "-";
+      if (prevVal.length - String(val).length === 1 && prevVal.endsWith(sep) && !String(val).endsWith(sep)) {
+        const digits = String(val).replace(/[^0-9]/g, "");
+        val = digits.slice(0, Math.max(0, digits.length - 1));
+      }
+    }
     const res = applyFieldTextRules(val, fMeta);
     userFormValues[id] = res.value;
 
@@ -3829,7 +4152,7 @@
       dom.style.pointerEvents = "none";
 
       if (item.type === "signature") {
-        const sigData = adminMedia ? getImageSrc(item) : (userFormValues[item.id] || "");
+        const sigData = adminMedia ? getImageSrc(item) : (userFormValues[item.id] || getImageSrc(item) || "");
         if (sigData) {
           const img = document.createElement("img");
           img.src = sigData;
@@ -3840,7 +4163,7 @@
           dom.appendChild(img);
         }
       } else if (item.type === "image") {
-        const imgSrc = adminMedia ? getImageSrc(item) : (userFormValues[item.id] || "");
+        const imgSrc = adminMedia ? getImageSrc(item) : (userFormValues[item.id] || getImageSrc(item) || "");
         if (imgSrc) {
           const img = document.createElement("img");
           img.src = imgSrc;
@@ -3853,7 +4176,8 @@
       } else if (item.type === "checkbox") {
         dom.textContent = userFormValues[item.id] || item.content || item.name || "";
       } else {
-        let outTxt = userFormValues[item.id] ?? item.content ?? "";
+        const uVal = userFormValues[item.id];
+        let outTxt = (uVal !== undefined && String(uVal).trim() !== "") ? uVal : (item.content ?? "");
         if (item.autoDateFromYmd) {
           const dtConv = formatYmdCompactToDdMmmYyyy(outTxt);
           if (dtConv) outTxt = dtConv;
@@ -3947,7 +4271,7 @@
       if (item.visibleToUsers === false && !adminMedia) continue;
 
       if (item.type === "image" || item.type === "signature") {
-        const src = adminMedia ? getImageSrc(item) : (valuesMap[item.id] || "");
+        const src = adminMedia ? getImageSrc(item) : (valuesMap[item.id] || getImageSrc(item) || "");
         if (src) {
           const img = await loadImagePromise(src);
           if (img) loadedImgs.set(item.id, img);
@@ -3988,7 +4312,8 @@
         if (item.type === "checkbox") {
           outTxt = valuesMap[item.id] || item.content || item.name || "";
         } else {
-          outTxt = valuesMap[item.id] ?? item.content ?? "";
+          const rawVal = valuesMap[item.id];
+          outTxt = (rawVal !== undefined && String(rawVal).trim() !== "") ? rawVal : (item.content ?? "");
           if (item.autoDateFromYmd) {
             const dtConv = formatYmdCompactToDdMmmYyyy(outTxt);
             if (dtConv) outTxt = dtConv;
