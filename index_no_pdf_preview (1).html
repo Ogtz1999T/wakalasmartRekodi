@@ -1,0 +1,4079 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OG-TZ Legal Service</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700;900&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Roboto', Arial, sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+    .hidden { display: none !important; }
+
+    /* AUTH SCREEN */
+    .auth-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: linear-gradient(135deg, #eef2ff 0%, #f8fafc 60%, #ecfdf5 100%);
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 390px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 22px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+    }
+    .auth-card h2 { margin: 0 0 6px; font-size: 20px; color: #1e1b4b; }
+    .auth-sub { font-size: 12px; color: #64748b; margin-bottom: 16px; }
+    .auth-status { font-size: 12px; color: #475569; margin-top: 8px; min-height: 16px; text-align: center; }
+
+    /* TOP BAR & SHELL */
+    .topbar {
+      height: 54px;
+      background: #0f172a;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 15px; }
+    .top-right { display: flex; align-items: center; gap: 8px; font-size: 12px; flex-wrap: wrap; }
+    .pill {
+      background: #1e293b;
+      border: 1px solid #334155;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .pill.db-ok { background: #064e3b; border-color: #10b981; color: #a7f3d0; }
+    .pill.db-off { background: #451a03; border-color: #f59e0b; color: #fde68a; }
+
+    .shell { display: flex; min-height: calc(100vh - 54px); }
+    .sidebar {
+      width: 228px;
+      background: #ffffff;
+      border-right: 1px solid #cbd5e1;
+      padding: 14px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .user-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 6px;
+    }
+    .user-box .name { font-weight: 800; font-size: 13px; color: #0f172a; }
+    .user-box .sub { font-size: 11px; color: #64748b; margin-top: 2px; }
+
+    .nav-btn {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #334155;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .nav-btn:hover { background: #f1f5f9; }
+    .nav-btn.active { background: #eef2ff; border-color: #c7d2fe; color: #3730a3; }
+
+    .main { flex: 1; padding: 16px; min-width: 0; }
+    .page-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .page-head h1 { margin: 0; font-size: 20px; color: #0f172a; }
+
+    /* COLORED PANELS */
+    .panel {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+    .panel-indigo { background: #f8faff; border-color: #c7d2fe; }
+    .panel-sky { background: #f0f9ff; border-color: #bae6fd; }
+    .panel-emerald { background: #f0fdf4; border-color: #bbf7d0; }
+    .panel-violet { background: #faf5ff; border-color: #e9d5ff; }
+    .panel-amber { background: #fffbeb; border-color: #fde68a; }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .field-box { display: flex; flex-direction: column; gap: 4px; }
+    .field-box label { font-size: 11px; font-weight: 800; color: #334155; }
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid #94a3b8;
+      border-radius: 7px;
+      padding: 7px 9px;
+      font-size: 13px;
+      font-family: inherit;
+      background: #ffffff;
+      color: #0f172a;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid #6366f1;
+      border-color: #6366f1;
+    }
+
+    /* ICON PICKER */
+    .icon-picker-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-top: 8px;
+      border-top: 1px dashed #cbd5e1;
+    }
+    .icon-live-preview {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .icon-live-preview img { width: 100%; height: 100%; object-fit: cover; }
+
+    /* BUTTONS */
+    .btn {
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 7px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      text-decoration: none;
+    }
+    .btn:hover { background: #f8fafc; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: #4f46e5; border-color: #4338ca; color: #ffffff; }
+    .btn-primary:hover { background: #4338ca; }
+    .btn-green { background: #059669; border-color: #047857; color: #ffffff; }
+    .btn-green:hover { background: #047857; }
+    .btn-amber { background: #d97706; border-color: #b45309; color: #ffffff; }
+    .btn-warn { background: #f59e0b; border-color: #d97706; color: #ffffff; }
+    .btn-danger { background: #dc2626; border-color: #b91c1c; color: #ffffff; }
+    .btn-dark { background: #1e293b; border-color: #0f172a; color: #ffffff; }
+
+    /* BUILDER LAYOUT */
+    .builder-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 315px;
+      gap: 14px;
+      align-items: start;
+    }
+    .canvas-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .canvas-stage {
+      background: #e2e8f0;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 16px;
+      overflow: auto;
+      display: flex;
+      justify-content: center;
+      min-height: 460px;
+    }
+    .zoom-holder {
+      transform-origin: top center;
+      transition: transform 0.12s ease;
+    }
+    .a4-sheet {
+      width: 595px;
+      height: 842px;
+      min-height: 842px;
+      flex: 0 0 auto;
+      background: #ffffff;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+      position: relative;
+      overflow: hidden;
+      border: 1px solid #cbd5e1;
+    }
+    #user-generated-sheet-wrap .canvas-stage {
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+    .user-print-page { page-break-after: always; break-after: page; }
+    .user-print-page:last-child { page-break-after: auto; break-after: auto; }
+    .preview-note { font-size: 11px; color: #475569; margin: 0 0 8px; }
+    /* Ficha la Preview halionekani kwenye ukurasa wa kawaida; linaonekana wakati wa kuchapisha PDF pekee. */
+    #user-generated-sheet-wrap { display: none !important; }
+    @media print {
+      #user-generated-sheet-wrap { display: block !important; }
+    }
+
+    /* CANVAS ELEMENTS */
+    .el-node {
+      position: absolute;
+      cursor: move;
+      user-select: none;
+      border: 1px dashed transparent;
+    }
+    .el-node:hover { border-color: #6366f1; }
+    .el-node.selected {
+      border: 1.5px solid #4f46e5;
+      background: rgba(79, 70, 229, 0.05);
+    }
+    .el-node.locked {
+      border: 1.5px solid #d97706;
+      background: rgba(245, 158, 11, 0.05);
+    }
+    .lock-badge-tag {
+      position: absolute;
+      top: -18px;
+      left: 0;
+      background: #92400e;
+      color: #ffffff;
+      font-size: 9px;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 4px;
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 12;
+    }
+    .el-del {
+      position: absolute;
+      top: -9px;
+      right: -9px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: none;
+      background: #dc2626;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 18px;
+      text-align: center;
+      cursor: pointer;
+      display: none;
+      padding: 0;
+      z-index: 10;
+    }
+    .el-node.selected .el-del { display: block; }
+    .el-resize {
+      position: absolute;
+      right: -5px;
+      bottom: -5px;
+      width: 11px;
+      height: 11px;
+      background: #4f46e5;
+      border: 1px solid #fff;
+      border-radius: 2px;
+      cursor: nwse-resize;
+      display: none;
+      z-index: 10;
+    }
+    .el-node.selected .el-resize { display: block; }
+    .el-node.locked .el-resize { display: none !important; }
+
+    .img-placeholder-box {
+      width: 100%;
+      height: 100%;
+      border: 1px dashed #64748b;
+      background: rgba(241, 245, 249, 0.75);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #334155;
+      font-size: 10px;
+      font-weight: 800;
+      gap: 2px;
+    }
+
+    /* QR ON CANVAS & BUILDER */
+    .qr-node {
+      position: absolute;
+      cursor: move;
+      user-select: none;
+      border: 1.5px solid #059669;
+      background: #ffffff;
+      padding: 3px;
+      border-radius: 6px;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.12);
+      z-index: 8;
+      touch-action: none;
+    }
+    .qr-node.printed {
+      border: none;
+      padding: 0;
+      border-radius: 0;
+      box-shadow: none;
+      background: transparent;
+      cursor: default;
+    }
+    .qr-node canvas { display: block; }
+
+    .qr-style-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .qr-style-card {
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: 9px;
+      padding: 7px 6px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .qr-style-card:hover { border-color: #10b981; }
+    .qr-style-card.active {
+      border-color: #059669;
+      background: #ecfdf5;
+      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
+    }
+    .qr-style-card canvas {
+      display: block;
+      margin: 0 auto 4px;
+      border-radius: 4px;
+    }
+    .qr-style-card span {
+      font-size: 11px;
+      font-weight: 800;
+      color: #065f46;
+      display: block;
+    }
+
+    .qr-chips-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 8px;
+      background: #ffffff;
+      border: 1px solid #a7f3d0;
+      border-radius: 8px;
+    }
+    .qr-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .qr-chip.active {
+      background: #d1fae5;
+      border-color: #059669;
+      color: #065f46;
+    }
+    .qr-chip input { width: auto; margin: 0; }
+
+    /* NUDGE PAD FOR QR */
+    .nudge-pad {
+      display: grid;
+      grid-template-columns: repeat(3, 24px);
+      gap: 2px;
+      align-items: center;
+      justify-items: center;
+    }
+    .nudge-btn {
+      width: 24px;
+      height: 22px;
+      padding: 0;
+      font-size: 10px;
+      font-weight: 900;
+      line-height: 1;
+      border-radius: 5px;
+      border: 1px solid #059669;
+      background: #ffffff;
+      color: #065f46;
+      cursor: pointer;
+    }
+    .nudge-btn:hover { background: #d1fae5; }
+
+    /* INSPECTOR */
+    .inspector-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .inspector-head-row h3 { margin: 0; font-size: 15px; color: #92400e; }
+    .lock-toggle-btn {
+      border: 1px solid #d97706;
+      background: #fef3c7;
+      color: #92400e;
+      border-radius: 7px;
+      padding: 4px 9px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .lock-toggle-btn.is-locked {
+      background: #dc2626;
+      border-color: #b91c1c;
+      color: #ffffff;
+    }
+    .locked-banner {
+      background: #fef2f2;
+      border: 1px solid #fca5a5;
+      color: #991b1b;
+      border-radius: 7px;
+      padding: 7px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+    .row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }
+    .fmt-bar { display: flex; gap: 4px; margin-bottom: 8px; flex-wrap: wrap; }
+    .fmt-btn {
+      flex: 1;
+      min-width: 34px;
+      padding: 5px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .fmt-btn.active { background: #4f46e5; color: #fff; border-color: #4338ca; }
+
+    .text-rules-box {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 8px;
+      margin-bottom: 8px;
+    }
+    .text-rules-title {
+      font-size: 11px;
+      font-weight: 800;
+      color: #1e3a8a;
+      margin-bottom: 6px;
+    }
+    .date-detect-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .rule-warn-inline {
+      font-size: 11px;
+      font-weight: 700;
+      color: #b91c1c;
+      margin-top: 3px;
+      min-height: 14px;
+    }
+
+    /* BG REMOVER & ADMIN LOCK BOX */
+    .bg-remover-box {
+      background: #ecfdf5;
+      border: 1px solid #6ee7b7;
+      border-radius: 8px;
+      padding: 8px;
+      margin-bottom: 8px;
+    }
+    .bg-remover-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .auto-bg-pill {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+    .auto-bg-pill.on { background: #059669; color: #ffffff; }
+    .auto-bg-pill.off { background: #e2e8f0; color: #475569; }
+
+    .admin-fixed-box {
+      background: #eef2ff;
+      border: 1px solid #a5b4fc;
+      border-radius: 8px;
+      padding: 8px;
+      margin-bottom: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #1e1b4b;
+    }
+
+    /* SIGNATURE PAD & UPLOAD PREVIEW */
+    .sig-pad-wrap {
+      background: #ffffff;
+      border: 1.5px dashed #6366f1;
+      border-radius: 8px;
+      padding: 8px;
+    }
+    .sig-canvas {
+      width: 100%;
+      height: 120px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      display: block;
+      touch-action: none;
+      cursor: crosshair;
+    }
+    .sig-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+      flex-wrap: wrap;
+    }
+    .user-upload-box {
+      background: #ffffff;
+      border: 1px dashed #94a3b8;
+      border-radius: 8px;
+      padding: 8px;
+    }
+    .user-upload-preview {
+      max-height: 64px;
+      max-width: 140px;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      object-fit: contain;
+      background: #f8fafc;
+    }
+
+    /* RULES TABLE */
+    .rules-table { width: 100%; border-collapse: collapse; font-size: 12px; background: #fff; border-radius: 8px; overflow: hidden; }
+    .rules-table th, .rules-table td { padding: 7px 8px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+    .rules-table th { background: #f1f5f9; font-weight: 800; color: #334155; }
+    .rules-table tr.selected-row { background: #eef2ff; }
+    .badge-btn {
+      border: 1px solid #cbd5e1;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      background: #f8fafc;
+    }
+    .badge-btn.req-on { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
+    .badge-btn.vis-on { background: #dcfce7; border-color: #86efac; color: #166534; }
+    .badge-btn.admin-only { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
+
+    /* SAVED TEMPLATE ICON CARDS */
+    .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 12px; }
+    .icon-card {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 14px 10px;
+      text-align: center;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+    .icon-card .big-ico {
+      width: 54px;
+      height: 54px;
+      margin: 0 auto 8px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+      overflow: hidden;
+    }
+    .icon-card .big-ico img { width: 100%; height: 100%; object-fit: cover; }
+
+    /* USER CATALOG (2-COLUMN MASTER-DETAIL) */
+    .user-catalog-grid {
+      display: grid;
+      grid-template-columns: 300px minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+    }
+    .tpl-row-card {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 11px 12px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .tpl-row-card:last-child { margin-bottom: 0; }
+    .tpl-row-card:hover { border-color: #818cf8; }
+    .tpl-row-card.active {
+      background: #eef2ff;
+      border: 1.5px solid #4f46e5;
+    }
+    .tpl-row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .tpl-row-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .tpl-row-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: #f1f5f9;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .tpl-row-icon img { width: 100%; height: 100%; object-fit: cover; }
+    .tpl-row-title { font-size: 13px; font-weight: 800; color: #0f172a; }
+    .tpl-row-count { font-size: 11px; font-weight: 700; color: #64748b; white-space: nowrap; }
+    .tpl-row-sub { font-size: 11px; color: #475569; margin-top: 4px; font-weight: 600; }
+    .tpl-row-sub .cost-txt { color: #059669; font-weight: 800; }
+    .tpl-row-desc { font-size: 11px; color: #64748b; margin-top: 3px; }
+
+    .detail-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .detail-ico-box {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: #ffffff;
+      border: 1px solid #a7f3d0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .detail-ico-box img { width: 100%; height: 100%; object-fit: cover; }
+    .cost-hl { color: #059669; font-weight: 800; }
+    .req-tag {
+      background: #fee2e2;
+      color: #b91c1c;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+    .opt-tag {
+      background: #f1f5f9;
+      color: #475569;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+
+    .alert-box {
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-top: 10px;
+    }
+    .alert-err { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+    .alert-ok { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+
+    /* MODAL */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 60;
+      padding: 16px;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 640px;
+      background: #fff;
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+      max-height: 90vh;
+      overflow: auto;
+    }
+
+    @media print {
+      body { background: #fff !important; }
+      .topbar, .sidebar, .page-head, #user-panel-templates > .user-catalog-grid, #user-fill-section, #json-modal {
+        display: none !important;
+      }
+      .main { padding: 0 !important; }
+      .panel { border: none !important; box-shadow: none !important; padding: 0 !important; background: #fff !important; }
+      .canvas-stage { padding: 0 !important; background: #fff !important; border: none !important; }
+      .a4-sheet { box-shadow: none !important; margin: 0 auto !important; border: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- AUTH SCREEN -->
+  <div id="auth-screen" class="auth-wrap">
+    <div class="auth-card">
+      <h2 id="auth-heading">Ingia</h2>
+      <div class="auth-sub">OG-TZ Legal Service · Firestore Login (Admin &amp; User)</div>
+
+      <div id="reg-name-box" class="field-box hidden" style="margin-bottom:10px;">
+        <label>Jina Kamili</label>
+        <input id="auth-name" type="text" placeholder="Mfano: Juma Ali" />
+      </div>
+
+      <div class="field-box" style="margin-bottom:10px;">
+        <label>Namba ya Simu</label>
+        <input id="auth-phone" type="text" placeholder="Mfano: 0710000000" />
+      </div>
+
+      <div class="field-box" style="margin-bottom:14px;">
+        <label>Neno Siri</label>
+        <input id="auth-pass" type="password" placeholder="••••••" />
+      </div>
+
+      <button id="auth-submit-btn" class="btn btn-primary" style="width:100%;justify-content:center;padding:10px;" onclick="handleAuthSubmit()">Ingia</button>
+      <div id="auth-status-msg" class="auth-status"></div>
+
+      <div style="margin-top:12px;font-size:13px;text-align:center;">
+        <a id="auth-switch-link" href="#" onclick="toggleAuthScreen(event)" style="color:#3730a3;font-weight:700;">Jisajili</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="app-shell" class="hidden">
+    <header class="topbar">
+      <div class="brand">
+        <span>⚖️ OG-TZ Legal Service</span>
+      </div>
+      <div class="top-right">
+        <span id="badge-db-status" class="pill db-off">Firestore: Local Mode</span>
+        <span id="badge-user" class="pill">User</span>
+        <span id="badge-credits" class="pill">Credits: 0</span>
+        <button class="btn" style="padding:5px 10px;" onclick="logout()">Toka</button>
+      </div>
+    </header>
+
+    <div class="shell">
+      <aside class="sidebar">
+        <div class="user-box">
+          <div id="sidebar-user-name" class="name">User</div>
+          <div id="sidebar-user-sub" class="sub">Account</div>
+        </div>
+
+        <div id="admin-nav-list" style="display:flex;flex-direction:column;gap:6px;">
+          <button id="nav-create-tpl" class="nav-btn active" onclick="navigateTo('create_template')">➕ Create Template</button>
+          <button id="nav-saved-list" class="nav-btn" onclick="navigateTo('saved_templates')">📁 Edit / Saved Templates</button>
+          <button id="nav-credits" class="nav-btn" onclick="navigateTo('credits_admin')">🪙 Weka Credits (Admin)</button>
+        </div>
+
+        <div id="user-nav-list" class="hidden" style="display:flex;flex-direction:column;gap:6px;">
+          <button id="unav-docs" class="nav-btn" onclick="switchUserSubTab('my_documents')">📄 My Documents</button>
+          <button id="unav-reqs" class="nav-btn" onclick="switchUserSubTab('my_requests')">📩 My Requests</button>
+          <button id="unav-tpls" class="nav-btn active" onclick="switchUserSubTab('templates')">🗂 Templates</button>
+          <button id="unav-tx" class="nav-btn" onclick="switchUserSubTab('my_transactions')">💳 My Transactions</button>
+        </div>
+      </aside>
+
+      <main class="main">
+        <div class="page-head">
+          <h1 id="page-header-title">Create Template</h1>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="btn-new-doc" class="btn btn-green" onclick="startNewTemplate()">+ New Template</button>
+            <button id="btn-request-doc" class="btn btn-green hidden" onclick="switchUserSubTab('my_requests')">+ Request Document</button>
+          </div>
+        </div>
+
+        <!-- ADMIN: CREATE / EDIT TEMPLATE -->
+        <section id="view-create-template">
+          <div class="panel panel-indigo">
+            <div class="meta-grid">
+              <div class="field-box">
+                <label>Mode</label>
+                <select id="tpl-mode" onchange="handleModeChange(this.value)">
+                  <option value="blank">Create New Blank Template</option>
+                  <option value="edit_existing">Edit Existing Template</option>
+                </select>
+              </div>
+              <div class="field-box">
+                <label>Template Name</label>
+                <input id="tpl-name" type="text" placeholder="Mfano: TIN CERTIFICATE" oninput="syncSlugFromName()" />
+              </div>
+              <div class="field-box">
+                <label>Slug</label>
+                <input id="tpl-slug" type="text" placeholder="tin-certificate" />
+              </div>
+              <div class="field-box">
+                <label>Credit Cost</label>
+                <input id="tpl-cost" type="number" min="0" value="1" />
+              </div>
+              <div class="field-box" style="grid-column: span 2;">
+                <label>Description</label>
+                <input id="tpl-desc" type="text" placeholder="utakatwa credit moja kila unapotengeneza" />
+              </div>
+            </div>
+
+            <div id="admin-icon-picker-box" class="icon-picker-row">
+              <div id="icon-live-preview" class="icon-live-preview">📄</div>
+              <div class="field-box" style="min-width:210px;">
+                <label>Template Icon (Admin)</label>
+                <select id="tpl-icon-select" onchange="onIconSelectChange(this.value)">
+                  <option value="📄">📄 Document</option>
+                  <option value="🪪">🪪 ID / TIN Card</option>
+                  <option value="📜">📜 Certificate</option>
+                  <option value="🧾">🧾 Receipt / Invoice</option>
+                  <option value="📑">📑 Contract / Form</option>
+                  <option value="custom">⬆ Pakia Icon yako (Image)...</option>
+                </select>
+              </div>
+              <button type="button" class="btn" onclick="document.getElementById('tpl-icon-upload').click()">🖼 Upload Icon</button>
+              <input type="file" id="tpl-icon-upload" accept="image/*" class="hidden" onchange="onIconFileChosen(event)" />
+            </div>
+          </div>
+
+          <div class="builder-grid">
+            <!-- LEFT: CANVAS + QR + RULES -->
+            <div>
+              <div class="panel panel-sky">
+                <div class="canvas-toolbar">
+                  <button class="btn" onclick="resetBlankA4()">Blank A4</button>
+                  <button class="btn btn-primary" onclick="addFieldRow('text')">+ Text</button>
+                  <button class="btn btn-primary" onclick="addFieldRow('date')">+ Date</button>
+                  <button class="btn btn-primary" onclick="addFieldRow('checkbox')">+ Checkbox</button>
+                  <button class="btn btn-primary" onclick="addFieldRow('signature')">+ Signature</button>
+                  <button class="btn btn-primary" onclick="triggerImageAdd()">+ Image</button>
+                  <input type="file" id="field-img-input" accept="image/*" class="hidden" onchange="onFieldImageChosen(event)" />
+
+                  <button class="btn" onclick="alignSelected('left')">Left</button>
+                  <button class="btn" onclick="alignSelected('center')">Center</button>
+                  <button class="btn btn-amber" onclick="selectDefaultExtraBold()" title="Roboto ExtraBold">EB Font</button>
+                  <button class="btn" onclick="openJsonModal()">{ } JSON</button>
+                  <button id="btn-save-main" class="btn btn-green" onclick="saveTemplate()">💾 Create Template</button>
+
+                  <span style="margin-left:auto;display:flex;align-items:center;gap:4px;">
+                    <button class="btn" style="padding:4px 8px;" onclick="changeZoom(-0.1)">-</button>
+                    <span id="zoom-pct" style="font-size:12px;font-weight:700;min-width:38px;text-align:center;">100%</span>
+                    <button class="btn" style="padding:4px 8px;" onclick="changeZoom(0.1)">+</button>
+                  </span>
+                </div>
+
+                <div class="canvas-stage">
+                  <div id="zoom-holder" class="zoom-holder">
+                    <div id="designer-sheet" class="a4-sheet"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- QR CODE BUILDER PANEL -->
+              <div class="panel panel-emerald">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                    <h3 style="margin:0;font-size:15px;color:#065f46;">QR Code</h3>
+                    <select id="qr-mode-select" style="width:auto;padding:4px 10px;font-size:12px;font-weight:700;" onchange="onQrModeChange(this.value)">
+                      <option value="enabled">Enabled</option>
+                      <option value="disabled">Disabled</option>
+                    </select>
+                  </div>
+
+                  <div id="qr-nudge-pad" class="nudge-pad" title="Sogeza QR kwenye karatasi">
+                    <span></span>
+                    <button type="button" class="nudge-btn" onclick="nudgeQr(0, -5)" title="Juu">▲</button>
+                    <span></span>
+                    <button type="button" class="nudge-btn" onclick="nudgeQr(-5, 0)" title="Kushoto">◀</button>
+                    <button type="button" class="nudge-btn" onclick="nudgeQr(0, 5)" title="Chini">▼</button>
+                    <button type="button" class="nudge-btn" onclick="nudgeQr(5, 0)" title="Kulia">▶</button>
+                  </div>
+                </div>
+
+                <div id="qr-settings-body">
+                  <div class="field-box" style="margin-bottom:10px;">
+                    <label>Mtindo wa QR Code (Chagua Moja)</label>
+                    <div class="qr-style-grid">
+                      <div id="qr-card-square" class="qr-style-card active" onclick="setQrStyle('square')">
+                        <canvas id="qr-prev-square"></canvas>
+                        <span>Square</span>
+                      </div>
+                      <div id="qr-card-rounded" class="qr-style-card" onclick="setQrStyle('rounded')">
+                        <canvas id="qr-prev-rounded"></canvas>
+                        <span>Rounded</span>
+                      </div>
+                      <div id="qr-card-emblem" class="qr-style-card" onclick="setQrStyle('emblem')">
+                        <canvas id="qr-prev-emblem"></canvas>
+                        <span>Emblem</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div id="qr-emblem-upload-row" class="field-box hidden" style="margin-bottom:10px;background:#ffffff;padding:8px;border-radius:8px;border:1px solid #6ee7b7;">
+                    <label>Nembo / Picha ya Katikati (Emblem)</label>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                      <button type="button" class="btn btn-dark" style="padding:5px 10px;font-size:11px;" onclick="document.getElementById('qr-logo-file').click()">⬆ Pakia Nembo</button>
+                      <button type="button" class="btn" style="padding:5px 9px;font-size:11px;" onclick="resetQrDefaultLogo()">↺ Default Icon</button>
+                      <input type="file" id="qr-logo-file" accept="image/*" class="hidden" onchange="onQrLogoChosen(event)" />
+                    </div>
+                  </div>
+
+                  <div class="row-4">
+                    <div class="field-box">
+                      <label>Preset</label>
+                      <select id="qr-preset" onchange="applyQrPreset(this.value)">
+                        <option value="">-- Position --</option>
+                        <option value="bottom-right">Bottom Right</option>
+                        <option value="bottom-left">Bottom Left</option>
+                        <option value="center">Center</option>
+                        <option value="top-right">Top Right</option>
+                        <option value="top-left">Top Left</option>
+                      </select>
+                    </div>
+                    <div class="field-box">
+                      <label>X</label>
+                      <input id="qr-x" type="number" value="440" oninput="onQrConfigChange()" />
+                    </div>
+                    <div class="field-box">
+                      <label>Y</label>
+                      <input id="qr-y" type="number" value="685" oninput="onQrConfigChange()" />
+                    </div>
+                    <div class="field-box">
+                      <label>Size</label>
+                      <input id="qr-size" type="number" min="55" max="240" value="105" oninput="onQrConfigChange()" />
+                    </div>
+                  </div>
+
+                  <div class="field-box" style="margin-bottom:8px;">
+                    <label>Fields za Kuingia kwenye QR Code</label>
+                    <div id="qr-field-chips" class="qr-chips-wrap"></div>
+                  </div>
+
+                  <div class="field-box">
+                    <label>Custom Format (Si lazima — mf. {Full Name} | {TIN Number})</label>
+                    <input id="qr-format" type="text" placeholder="Mfano: {Full Name} - {TIN Number}" oninput="onQrConfigChange()" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- FIELD VISIBILITY & REQUIRED RULES -->
+              <div class="panel panel-violet">
+                <h3 id="rules-summary" style="margin:0 0 8px;font-size:15px;color:#4c1d95;">Field Visibility & Required Rules</h3>
+                <table class="rules-table">
+                  <thead>
+                    <tr>
+                      <th>Field</th>
+                      <th>Mode</th>
+                      <th>Page</th>
+                      <th>Required</th>
+                      <th>Visibility</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="rules-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- RIGHT: EDIT FIELD INSPECTOR -->
+            <div class="panel panel-amber">
+              <div class="inspector-head-row">
+                <h3>Edit Field</h3>
+                <button type="button" id="btn-toggle-field-lock" class="lock-toggle-btn" onclick="toggleSelectedFieldLock()">🔓 Imefunguliwa</button>
+              </div>
+              <div id="inspector-locked-note" class="locked-banner hidden">
+                🔒 Field hii imefungwa. Bonyeza "🔒 Imefungwa" juu ili kuifungua na kuhariri.
+              </div>
+              <div id="inspector-empty" style="font-size:13px;color:#475569;">Bofya element yoyote kwenye karatasi ili kuhariri.</div>
+
+              <div id="inspector-form" class="hidden">
+                <div class="row-2">
+                  <div class="field-box">
+                    <label>Type</label>
+                    <select id="ed-type" onchange="setFieldProp('type', this.value)">
+                      <option value="text">text</option>
+                      <option value="date">date</option>
+                      <option value="checkbox">checkbox</option>
+                      <option value="signature">signature</option>
+                      <option value="image">image</option>
+                    </select>
+                  </div>
+                  <div class="field-box">
+                    <label>Field Name</label>
+                    <input id="ed-name" type="text" oninput="setFieldProp('name', this.value)" />
+                  </div>
+                </div>
+
+                <div class="field-box" style="margin-bottom:8px;">
+                  <label>Content / Value</label>
+                  <div class="date-detect-row">
+                    <input id="ed-content" type="text" oninput="onInspectorContentInput(this.value)" />
+                    <button type="button" class="btn btn-green" style="padding:6px 9px;font-size:11px;white-space:nowrap;" onclick="detectDateInSelectedField()" title="Badili 19990101 kuwa 01 JAN 1999">📅 Tarehe</button>
+                  </div>
+                </div>
+
+                <!-- TEXT & DATE INPUT RULES -->
+                <div class="text-rules-box">
+                  <div class="text-rules-title">Sheria za Herufi / Namba / Tarehe (Text &amp; Date)</div>
+                  <div class="row-3">
+                    <div class="field-box">
+                      <label>Max Herufi/Namba</label>
+                      <input id="ed-max-len" type="number" min="0" placeholder="0 = bila kikomo" oninput="setFieldProp('maxLength', Number(this.value || 0))" />
+                    </div>
+                    <div class="field-box">
+                      <label>Herufi ya Kutenganisha</label>
+                      <input id="ed-sep-char" type="text" maxlength="2" placeholder="Mf. - au /" oninput="setFieldProp('separatorChar', this.value)" />
+                    </div>
+                    <div class="field-box">
+                      <label>Idadi ya Mikato</label>
+                      <input id="ed-max-sep" type="number" min="0" placeholder="Mf. 2" oninput="setFieldProp('maxSeparators', Number(this.value || 0))" />
+                    </div>
+                  </div>
+                  <div class="row-2" style="margin-bottom:0;align-items:center;">
+                    <div class="field-box">
+                      <label>Herufi Kubwa (UPPERCASE)</label>
+                      <select id="ed-force-upper" onchange="setFieldProp('forceUppercase', this.value === '1')">
+                        <option value="1">Ndiyo (Herufi Kubwa)</option>
+                        <option value="0">Hapana</option>
+                      </select>
+                    </div>
+                    <label style="display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;margin-top:14px;">
+                      <input id="ed-auto-date-ym" type="checkbox" onchange="setFieldProp('autoDateFromYmd', this.checked)" />
+                      Auto Tarehe (19990101 → 01 JAN 1999)
+                    </label>
+                  </div>
+                </div>
+
+                <!-- ADMIN FIXED SOURCE TOGGLE (ON / OFF) FOR IMAGE & SIGNATURE -->
+                <div id="ed-admin-lock-img-box" class="admin-fixed-box hidden">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px;">
+                    <span>Chanzo cha Picha / Saini (Admin ON / OFF)</span>
+                    <div style="display:flex;gap:4px;">
+                      <button type="button" id="btn-admin-fixed-on" class="badge-btn" onclick="setAdminFixedSource(true)">ON (Admin Pekee)</button>
+                      <button type="button" id="btn-admin-fixed-off" class="badge-btn" onclick="setAdminFixedSource(false)">OFF (User Apakie)</button>
+                    </div>
+                  </div>
+                  <div id="admin-fixed-hint" style="font-size:11px;font-weight:500;color:#312e81;">
+                    ON: Itachukua picha/saini ya Admin pekee. User hatopakia hapa.
+                  </div>
+                </div>
+
+                <!-- AUTO REMOVE BACKGROUND (FOR IMAGE & SIGNATURE) -->
+                <div id="ed-bg-remover-box" class="bg-remover-box hidden">
+                  <div class="bg-remover-head">
+                    <div style="display:flex;align-items:center;gap:6px;">
+                      <span style="font-size:11px;font-weight:800;color:#14532d;">Auto Remove Background</span>
+                      <span id="auto-bg-badge" class="auto-bg-pill on">ON</span>
+                    </div>
+                    <div style="display:flex;gap:4px;">
+                      <button type="button" id="btn-auto-bg-on" class="badge-btn vis-on" onclick="setAutoBackgroundState(true)">ON</button>
+                      <button type="button" id="btn-auto-bg-off" class="badge-btn" onclick="setAutoBackgroundState(false)">OFF</button>
+                    </div>
+                  </div>
+                  <label style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;margin-bottom:6px;">
+                    <input id="ed-auto-bg" type="checkbox" checked onchange="onToggleAutoBackground(this.checked)" />
+                    Washa Auto Background Removal (Picha &amp; Saini)
+                  </label>
+                  <div class="field-box" style="margin-bottom:6px;">
+                    <label>Tolerance ya Rangi Nyeupe: <span id="bg-tol-val">230</span></label>
+                    <input id="bg-tol-range" type="range" min="170" max="252" value="230" oninput="onBgToleranceChange(this.value)" />
+                  </div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                    <span id="bg-removed-status" style="font-size:11px;font-weight:700;color:#166534;"></span>
+                    <button type="button" class="btn" style="padding:3px 8px;font-size:11px;" onclick="restoreOriginalImage()">↺ Rudisha Asili</button>
+                  </div>
+                </div>
+
+                <div id="ed-img-tools" class="row-2 hidden">
+                  <div class="field-box">
+                    <label>Replace Image</label>
+                    <button type="button" class="btn" onclick="triggerReplaceFieldImage()">🖼 Choose File</button>
+                  </div>
+                  <div class="field-box">
+                    <label>Object Fit</label>
+                    <select id="ed-fit" onchange="setFieldProp('objectFit', this.value)">
+                      <option value="contain">contain</option>
+                      <option value="cover">cover</option>
+                      <option value="fill">fill</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="row-2">
+                  <label style="display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700;">
+                    <input id="ed-editable" type="checkbox" onchange="setFieldProp('editable', this.checked)" /> Editable
+                  </label>
+                  <label style="display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700;">
+                    <input id="ed-required" type="checkbox" onchange="setFieldProp('required', this.checked)" /> Required
+                  </label>
+                </div>
+
+                <div class="row-4">
+                  <div class="field-box"><label>X</label><input id="ed-x" type="number" oninput="setFieldProp('x', Number(this.value))" /></div>
+                  <div class="field-box"><label>Y</label><input id="ed-y" type="number" oninput="setFieldProp('y', Number(this.value))" /></div>
+                  <div class="field-box"><label>W</label><input id="ed-w" type="number" oninput="setFieldProp('w', Number(this.value))" /></div>
+                  <div class="field-box"><label>H</label><input id="ed-h" type="number" oninput="setFieldProp('h', Number(this.value))" /></div>
+                </div>
+
+                <div class="row-2">
+                  <div class="field-box"><label>Rotate</label><input id="ed-rot" type="number" oninput="setFieldProp('rotate', Number(this.value))" /></div>
+                  <div class="field-box"><label>Opacity</label><input id="ed-op" type="number" step="0.1" min="0" max="1" oninput="setFieldProp('opacity', Number(this.value))" /></div>
+                </div>
+
+                <div class="field-box" style="margin-bottom:8px;">
+                  <label>Font</label>
+                  <select id="ed-font" onchange="handleFontChange(this)">
+                    <option value="'Roboto', sans-serif">Roboto</option>
+                    <option value="'Roboto', sans-serif" data-eb="1">Roboto ExtraBold (900)</option>
+                    <option value="Arial, sans-serif">Arial</option>
+                    <option value="'Times New Roman', serif">Times New Roman</option>
+                    <option value="Georgia, serif">Georgia</option>
+                    <option value="'Courier New', monospace">Courier New</option>
+                  </select>
+                </div>
+
+                <div class="row-2">
+                  <div class="field-box"><label>Font Size</label><input id="ed-size" type="number" oninput="setFieldProp('fontSize', Number(this.value))" /></div>
+                  <div class="field-box"><label>Letter Spacing</label><input id="ed-sp" type="number" step="0.5" oninput="setFieldProp('letterSpacing', Number(this.value))" /></div>
+                </div>
+
+                <div class="fmt-bar">
+                  <button type="button" id="al-l" class="fmt-btn" onclick="setFieldProp('align', 'left')">≡L</button>
+                  <button type="button" id="al-c" class="fmt-btn" onclick="setFieldProp('align', 'center')">≡C</button>
+                  <button type="button" id="al-r" class="fmt-btn" onclick="setFieldProp('align', 'right')">≡R</button>
+                  <button type="button" id="f-b" class="fmt-btn" onclick="toggleFieldFlag('bold')"><b>B</b></button>
+                  <button type="button" id="f-i" class="fmt-btn" onclick="toggleFieldFlag('italic')"><i>I</i></button>
+                  <button type="button" id="f-u" class="fmt-btn" onclick="toggleFieldFlag('underline')"><u>U</u></button>
+                </div>
+
+                <div class="row-2">
+                  <div class="field-box"><label>Line Height</label><input id="ed-lh" type="number" step="0.05" oninput="setFieldProp('lineHeight', Number(this.value))" /></div>
+                  <div class="field-box">
+                    <label>Overflow</label>
+                    <select id="ed-ovf" onchange="setFieldProp('overflow', this.value)">
+                      <option value="visible">visible</option>
+                      <option value="hidden">hidden</option>
+                    </select>
+                  </div>
+                </div>
+
+                <button type="button" class="btn btn-danger" style="width:100%;justify-content:center;margin-top:6px;" onclick="deleteSelectedField()">🗑 Delete Field</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ADMIN: SAVED TEMPLATES -->
+        <section id="view-saved-templates" class="panel panel-sky hidden">
+          <h3 style="margin:0 0 12px;color:#0369a1;">Saved Templates</h3>
+          <div id="saved-templates-cards" class="cards-grid"></div>
+        </section>
+
+        <!-- ADMIN: CREDITS -->
+        <section id="view-credits-admin" class="panel panel-amber hidden">
+          <h3 style="margin:0 0 12px;color:#92400e;">Weka Credits kwa Mtumiaji</h3>
+          <div class="meta-grid" style="margin-bottom:14px;">
+            <div class="field-box">
+              <label>Chagua User</label>
+              <select id="adm-user-sel"></select>
+            </div>
+            <div class="field-box">
+              <label>Idadi ya Credits</label>
+              <input id="adm-credit-val" type="number" min="1" value="10" />
+            </div>
+            <div class="field-box" style="display:flex;align-items:flex-end;">
+              <button class="btn btn-green" style="width:100%;justify-content:center;padding:9px;" onclick="giveCredits()">+ Ongeza Credits</button>
+            </div>
+          </div>
+          <div id="adm-users-table"></div>
+        </section>
+
+        <!-- USER VIEW -->
+        <section id="view-user-templates" class="hidden">
+          <div id="user-panel-templates">
+            <div class="user-catalog-grid">
+              <div class="panel panel-indigo">
+                <div class="field-box" style="margin-bottom:10px;">
+                  <input type="text" placeholder="🔍 Tafuta template..." oninput="filterUserCatalog(this.value)" />
+                </div>
+                <div id="user-catalog-list"></div>
+              </div>
+
+              <div id="user-detail-card" class="panel panel-emerald">
+                <div class="detail-head">
+                  <div style="display:flex;align-items:center;gap:10px;">
+                    <div id="detail-tpl-icon" class="detail-ico-box">📄</div>
+                    <div>
+                      <h3 id="detail-tpl-title" style="margin:0;color:#1e1b4b;">Template</h3>
+                      <div id="detail-tpl-meta" style="font-size:12px;color:#475569;margin-top:2px;"></div>
+                    </div>
+                  </div>
+                  <button class="btn btn-primary" onclick="openFillFormForSelected()">✍ Jaza &amp; Tengeneza Nyaraka</button>
+                </div>
+                <p id="detail-tpl-desc" style="font-size:12px;color:#475569;margin:0 0 10px;"></p>
+                <div id="detail-input-count" style="font-size:12px;font-weight:800;color:#065f46;margin-bottom:8px;">Input fields: 0</div>
+                <table class="rules-table">
+                  <thead>
+                    <tr>
+                      <th>Field</th>
+                      <th>Mode</th>
+                      <th>Page</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="detail-req-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div id="user-fill-section" class="panel panel-violet hidden" style="margin-top:14px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                <h3 style="margin:0;color:#4c1d95;">Jaza Taarifa: <span id="fill-form-tpl-name"></span></h3>
+                <button class="btn" onclick="closeFillFormSection()">✕ Funga</button>
+              </div>
+
+              <div id="user-inputs-area"></div>
+
+              <div id="user-no-credit-box" class="alert-box alert-err hidden">
+                Credits hazitoshi! Tafadhali wasiliana na Admin kuongezewa credits.
+              </div>
+
+              <div id="user-pdf-ready-box" class="alert-box alert-ok hidden">
+                ✓ Nyaraka imeandaliwa kwa ajili ya kupakuliwa / kuchapishwa (PDF).
+              </div>
+
+              <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-green" style="padding:10px 16px;" onclick="useCreditsAndDownloadPdf()">⬇ Tengeneza &amp; Pakua (PDF)</button>
+              </div>
+            </div>
+
+            <div id="user-generated-sheet-wrap" class="panel panel-sky hidden" style="margin-top:14px;">
+              <h3 style="margin:0 0 4px;color:#075985;">Mfano wa Nyaraka (Preview)</h3>
+              <p class="preview-note">Huu ni mfano unaosasishwa unapojaza taarifa. Muonekano huu ndio utatumika kwenye PDF.</p>
+              <div class="canvas-stage" style="min-height:auto;">
+                <div id="user-print-sheet" class="a4-sheet user-print-page"></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="user-panel-secondary" class="panel panel-amber hidden">
+            <h3 id="sec-panel-title" style="margin:0 0 10px;"></h3>
+            <div id="sec-panel-body"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- JSON MODAL -->
+  <div id="json-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;color:#3730a3;">Template JSON</h3>
+        <button class="btn" onclick="closeJsonModal()">✕</button>
+      </div>
+      <textarea id="json-box" rows="14"></textarea>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap;">
+        <button class="btn" onclick="copyJsonBox()">📋 Copy</button>
+        <button class="btn btn-primary" onclick="importJsonToTemplate()">Import</button>
+        <button class="btn btn-green" onclick="saveJsonAndTemplate()">Import &amp; Save</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const ADMIN_PHONE = "0710000000";
+  const DEFAULT_ADMIN_PASS = "admin123";
+  const DB_USERS = "og_tz_users_v1";
+  const DB_TPLS = "og_tz_tpls_v1";
+  const DB_LOGS = "og_tz_logs_v1";
+  const DB_SESS = "og_tz_sess_v1";
+
+  const MONTH_NAMES_UPPER = [
+    "JAN", "FEB", "MAR", "APR", "MAY", "JUN",
+    "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"
+  ];
+
+  function normalizePhone(raw) {
+    const s = String(raw || "").trim().replace(/\s+/g, "");
+    if (s.startsWith("+255")) return "0" + s.slice(4);
+    if (s.startsWith("255") && s.length >= 12) return "0" + s.slice(3);
+    return s;
+  }
+
+  function setAuthStatus(msg) {
+    const el = document.getElementById("auth-status-msg");
+    if (el) el.textContent = msg || "";
+  }
+
+  function isVisualBgField(item) {
+    return !!item && (item.type === "image" || item.type === "signature");
+  }
+
+  function isFieldLocked(f) {
+    return !!(f && f.locked);
+  }
+
+  function isAdminFixedSource(item) {
+    return !!(item && isVisualBgField(item) && item.adminFixedSource);
+  }
+
+  function getVisualSource(item) {
+    if (!item) return "";
+    return item.content || item.src || item.url || item.originalSrc || "";
+  }
+
+  function getImageSrc(item) {
+    if (!item) return "";
+    if (isAdminFixedSource(item)) {
+      return item.content || item.originalSrc || item.src || item.url || "";
+    }
+    return getVisualSource(item);
+  }
+
+  function toggleSelectedFieldLock() {
+    const f = fields.find(x => x.id === selectedFieldId);
+    if (!f) return alert("Chagua field (text, image, au signature) kwanza.");
+    f.locked = !isFieldLocked(f);
+    renderBuilderAll();
+  }
+
+  function setInspectorEditingState(locked) {
+    const form = document.getElementById("inspector-form");
+    if (!form) return;
+    const note = document.getElementById("inspector-locked-note");
+    const lockBtn = document.getElementById("btn-toggle-field-lock");
+
+    if (lockBtn) {
+      lockBtn.textContent = locked ? "🔒 Imefungwa" : "🔓 Imefunguliwa";
+      lockBtn.classList.toggle("is-locked", locked);
+    }
+    if (note) {
+      note.classList.toggle("hidden", !locked);
+    }
+
+    form.querySelectorAll("input, select, textarea, button").forEach(el => {
+      if (el.id === "btn-toggle-field-lock") {
+        el.disabled = false;
+        return;
+      }
+      el.disabled = locked;
+    });
+  }
+
+  function compressImageDataUrl(dataUrl, maxDim = 640, quality = 0.72, callback) {
+    if (!dataUrl || typeof dataUrl !== "string" || !dataUrl.startsWith("data:image/")) {
+      return callback(dataUrl);
+    }
+    if (dataUrl.length < 220000) {
+      return callback(dataUrl);
+    }
+    const img = new Image();
+    img.onload = () => {
+      let w = img.naturalWidth || img.width || maxDim;
+      let h = img.naturalHeight || img.height || maxDim;
+      if (w > maxDim || h > maxDim) {
+        if (w >= h) {
+          h = Math.round((h * maxDim) / w);
+          w = maxDim;
+        } else {
+          w = Math.round((w * maxDim) / h);
+          h = maxDim;
+        }
+      }
+      const cnv = document.createElement("canvas");
+      cnv.width = w;
+      cnv.height = h;
+      const ctx = cnv.getContext("2d");
+      ctx.drawImage(img, 0, 0, w, h);
+      const isPng = dataUrl.startsWith("data:image/png");
+      const out = isPng ? cnv.toDataURL("image/png") : cnv.toDataURL("image/jpeg", quality);
+      callback(out.length < dataUrl.length ? out : dataUrl);
+    };
+    img.onerror = () => callback(dataUrl);
+    img.src = dataUrl;
+  }
+
+  function formatYmdCompactToDdMmmYyyy(rawStr) {
+    const clean = String(rawStr || "").trim();
+    const digitsOnly = clean.replace(/\D/g, "");
+    if (/^\d{8}$/.test(digitsOnly)) {
+      const year = Number(digitsOnly.slice(0, 4));
+      const month = Number(digitsOnly.slice(4, 6));
+      const day = Number(digitsOnly.slice(6, 8));
+      if (year >= 1900 && year <= 2999 && month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+        const dt = new Date(Date.UTC(year, month - 1, day));
+        if (dt.getUTCFullYear() === year && dt.getUTCMonth() === month - 1 && dt.getUTCDate() === day) {
+          const dd = String(day).padStart(2, "0");
+          const mmm = MONTH_NAMES_UPPER[month - 1];
+          return `${dd} ${mmm} ${year}`;
+        }
+      }
+    }
+    return null;
+  }
+
+  function applyFieldTextRules(rawVal, fieldObj) {
+    let val = String(rawVal ?? "");
+    let rejectedMsg = "";
+
+    const sepChar = String(fieldObj?.separatorChar || "").trim();
+    const maxSep = Number(fieldObj?.maxSeparators || 0);
+    const maxLen = Number(fieldObj?.maxLength || 0);
+    const forceUpper = fieldObj?.forceUppercase !== false;
+
+    if (sepChar && maxSep > 0) {
+      let count = 0;
+      let filtered = "";
+      let hitLimit = false;
+      for (let i = 0; i < val.length; i++) {
+        const ch = val[i];
+        if (ch === sepChar) {
+          count++;
+          if (count > maxSep) {
+            hitLimit = true;
+            continue;
+          }
+        }
+        filtered += ch;
+      }
+      val = filtered;
+      if (hitLimit) {
+        rejectedMsg = `Ukomo wa mkato '${sepChar}' ni ${maxSep} pekee (umegoma ziada).`;
+      }
+    }
+
+    if (fieldObj?.autoDateFromYmd) {
+      const converted = formatYmdCompactToDdMmmYyyy(val);
+      if (converted) {
+        val = converted;
+      }
+    }
+
+    if (forceUpper) {
+      val = val.toUpperCase();
+    }
+
+    if (maxLen > 0 && val.length > maxLen) {
+      val = val.slice(0, maxLen);
+      rejectedMsg = `Ukomo wa herufi/namba ni ${maxLen} pekee (umegoma ziada).`;
+    }
+
+    return { value: val, rejectedMsg };
+  }
+
+  function detectDateInSelectedField() {
+    const f = fields.find(x => x.id === selectedFieldId);
+    if (!f) return alert("Chagua field kwanza.");
+    if (isFieldLocked(f)) return alert("Field hii imefungwa (🔒). Zima lock kwanza.");
+    const srcText = f.content || document.getElementById("ed-content").value || "";
+    const formatted = formatYmdCompactToDdMmmYyyy(srcText);
+    if (!formatted) {
+      return alert("Weka tarehe ya namba 8 kama mfano: 19990101 (YYYYMMDD) kisha bonyeza Tarehe.");
+    }
+    f.autoDateFromYmd = true;
+    f.forceUppercase = true;
+    f.content = formatted;
+    document.getElementById("ed-auto-date-ym").checked = true;
+    document.getElementById("ed-content").value = formatted;
+    renderCanvas();
+    renderRulesTable();
+  }
+
+  function detectDateInUserField(fieldId) {
+    const inp = document.getElementById("user-inp-" + fieldId);
+    const warnEl = document.getElementById("user-warn-" + fieldId);
+    const fMeta = (activeUserTemplate?.fields || []).find(x => x.id === fieldId);
+    if (!inp || !fMeta) return;
+
+    const formatted = formatYmdCompactToDdMmmYyyy(inp.value);
+    if (!formatted) {
+      if (warnEl) warnEl.textContent = "Weka tarehe mfano 19990101 ili itambuliwe kuwa 01 JAN 1999.";
+      return;
+    }
+    const res = applyFieldTextRules(formatted, { ...fMeta, forceUppercase: true });
+    inp.value = res.value;
+    userFormValues[fieldId] = res.value;
+    if (warnEl) warnEl.textContent = "";
+  }
+
+  function renderIconHtml(tpl) {
+    const val = tpl?.icon || "📄";
+    if (tpl?.iconIsImg || (typeof val === "string" && (val.startsWith("data:image") || val.startsWith("http")))) {
+      return `<img src="${val}" alt="Template Icon" />`;
+    }
+    return val;
+  }
+
+  function buildQrMatrix(text) {
+    const clean = String(text || "OG-TZ").slice(0, 120);
+    const size = 25;
+    const grid = Array.from({ length: size }, () => Array(size).fill(false));
+
+    function drawFinder(r0, c0) {
+      for (let r = -1; r <= 7; r++) {
+        for (let c = -1; c <= 7; c++) {
+          const rr = r0 + r, cc = c0 + c;
+          if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
+          const inBox = r >= 0 && r <= 6 && c >= 0 && c <= 6;
+          const border = r === 0 || r === 6 || c === 0 || c === 6;
+          const center = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+          grid[rr][cc] = inBox && (border || center);
+        }
+      }
+    }
+
+    drawFinder(0, 0);
+    drawFinder(0, size - 7);
+    drawFinder(size - 7, 0);
+
+    for (let i = 8; i < size - 8; i++) {
+      grid[6][i] = i % 2 === 0;
+      grid[i][6] = i % 2 === 0;
+    }
+
+    let hash = 2166136261;
+    for (let i = 0; i < clean.length; i++) {
+      hash ^= clean.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+
+    let bitIdx = 0;
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        const nearTopLeft = r < 9 && c < 9;
+        const nearTopRight = r < 9 && c >= size - 8;
+        const nearBotLeft = r >= size - 8 && c < 9;
+        const onTiming = r === 6 || c === 6;
+        if (nearTopLeft || nearTopRight || nearBotLeft || onTiming) continue;
+
+        const charCode = clean.charCodeAt(bitIdx % clean.length);
+        const bit = ((charCode >> (bitIdx % 8)) ^ ((hash >> ((r + c) % 24)) & 1) ^ ((r * 3 + c) % 2)) & 1;
+        grid[r][c] = bit === 1;
+        bitIdx++;
+      }
+    }
+    return grid;
+  }
+
+  function drawRoundedRectPath(ctx, x, y, w, h, r) {
+    const rad = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rad);
+    ctx.arcTo(x + w, y + h, x, y + h, rad);
+    ctx.arcTo(x, y + h, x, y, rad);
+    ctx.arcTo(x, y, x + w, y, rad);
+    ctx.closePath();
+  }
+
+  function drawDefaultEmblemBadge(ctx, cx, cy, rad) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+    ctx.fillStyle = "#334155";
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#ffffff";
+    ctx.stroke();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(cx, cy - rad * 0.22, rad * 0.24, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(cx, cy + rad * 0.42, rad * 0.42, Math.PI, 0);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function renderQrStyledToCanvas(canvas, text, pxSize, styleType = "square", customLogoSrc = "") {
+    const grid = buildQrMatrix(text);
+    const n = grid.length;
+    const quiet = styleType === "emblem" ? 3 : 2;
+    const total = n + quiet * 2;
+    const cell = Math.max(2, Math.floor(pxSize / total));
+    const drawSize = cell * total;
+
+    canvas.width = drawSize;
+    canvas.height = drawSize;
+    canvas.style.width = pxSize + "px";
+    canvas.style.height = pxSize + "px";
+
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, drawSize, drawSize);
+
+    const centerIdx = Math.floor(n / 2);
+    const clearRadiusIdx = styleType === "emblem" ? 3 : 0;
+
+    ctx.fillStyle = "#0f172a";
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        if (!grid[r][c]) continue;
+        if (
+          styleType === "emblem" &&
+          Math.abs(r - centerIdx) <= clearRadiusIdx &&
+          Math.abs(c - centerIdx) <= clearRadiusIdx
+        ) {
+          continue;
+        }
+        const px = (c + quiet) * cell;
+        const py = (r + quiet) * cell;
+
+        if (styleType === "rounded") {
+          drawRoundedRectPath(ctx, px + 0.4, py + 0.4, Math.max(1, cell - 0.8), Math.max(1, cell - 0.8), Math.max(1.5, cell * 0.36));
+          ctx.fill();
+        } else {
+          ctx.fillRect(px, py, cell, cell);
+        }
+      }
+    }
+
+    if (styleType === "emblem") {
+      const cx = drawSize / 2;
+      const cy = drawSize / 2;
+      const badgeR = Math.max(10, cell * 3.1);
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, badgeR + 2.5, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+
+      if (customLogoSrc) {
+        const img = new Image();
+        img.onload = () => {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(cx, cy, badgeR, 0, Math.PI * 2);
+          ctx.clip();
+          ctx.drawImage(img, cx - badgeR, cy - badgeR, badgeR * 2, badgeR * 2);
+          ctx.restore();
+        };
+        img.src = customLogoSrc;
+        drawDefaultEmblemBadge(ctx, cx, cy, badgeR);
+      } else {
+        drawDefaultEmblemBadge(ctx, cx, cy, badgeR);
+      }
+    }
+  }
+
+  function renderStyleSelectorPreviews() {
+    const sample = "OG-TZ | SAMPLE";
+    const c1 = document.getElementById("qr-prev-square");
+    const c2 = document.getElementById("qr-prev-rounded");
+    const c3 = document.getElementById("qr-prev-emblem");
+    if (c1) renderQrStyledToCanvas(c1, sample, 46, "square", "");
+    if (c2) renderQrStyledToCanvas(c2, sample, 46, "rounded", "");
+    if (c3) renderQrStyledToCanvas(c3, sample, 46, "emblem", qrConfig.logoSrc || "");
+  }
+
+  function createDefaultQrConfig(selectedFieldIds = []) {
+    return {
+      enabled: true,
+      style: "square",
+      logoSrc: "",
+      x: 440,
+      y: 685,
+      size: 105,
+      selectedFieldIds: [...selectedFieldIds],
+      customFormat: ""
+    };
+  }
+
+  const DEFAULT_SAMPLE_TEMPLATE = {
+    id: "tpl_sample_tin",
+    name: "TIN CERTIFICATE",
+    slug: "tin-certificate",
+    creditCost: 1,
+    pagesCount: 1,
+    updatedAt: "12/5/2026",
+    description: "utakatwa credit moja kila unapotengeneza",
+    icon: "📄",
+    iconIsImg: false,
+    qrConfig: {
+      enabled: true,
+      style: "square",
+      logoSrc: "",
+      x: 440,
+      y: 685,
+      size: 105,
+      selectedFieldIds: ["f1", "f2"],
+      customFormat: ""
+    },
+    fields: [
+      { id: "f1", name: "Full Name", type: "text", page: 1, content: "", maxLength: 0, forceUppercase: true, separatorChar: "", maxSeparators: 0, autoDateFromYmd: false, locked: false, editable: true, required: true, visibleToUsers: true, objectFit: "contain", align: "center", x: 110, y: 180, w: 375, h: 28, rotate: 0, opacity: 1, fontFamily: "'Roboto', sans-serif", extraBold: true, fontSize: 15, letterSpacing: 0, bold: true, italic: false, underline: false, lineHeight: 1.15, overflow: "visible" },
+      { id: "f2", name: "TIN Number", type: "text", page: 1, content: "", maxLength: 20, forceUppercase: true, separatorChar: "-", maxSeparators: 2, autoDateFromYmd: false, locked: false, editable: true, required: true, visibleToUsers: true, objectFit: "contain", align: "center", x: 150, y: 230, w: 295, h: 28, rotate: 0, opacity: 1, fontFamily: "'Roboto', sans-serif", extraBold: true, fontSize: 15, letterSpacing: 0, bold: true, italic: false, underline: false, lineHeight: 1.15, overflow: "visible" },
+      { id: "f3", name: "Signature", type: "signature", page: 1, content: "", locked: false, adminFixedSource: false, autoBg: true, bgTol: 230, bgRemoved: false, editable: true, required: false, visibleToUsers: true, objectFit: "contain", align: "center", x: 195, y: 560, w: 205, h: 75, rotate: 0, opacity: 1, fontFamily: "'Roboto', sans-serif", extraBold: false, fontSize: 13, letterSpacing: 0, bold: false, italic: false, underline: false, lineHeight: 1.15, overflow: "visible" }
+    ]
+  };
+
+  let users = JSON.parse(localStorage.getItem(DB_USERS) || "null") || [
+    { id: "admin-1", name: "Admin", phone: ADMIN_PHONE, pass: DEFAULT_ADMIN_PASS, role: "admin", credits: 9999 }
+  ];
+  let templates = JSON.parse(localStorage.getItem(DB_TPLS) || "null");
+  if (!Array.isArray(templates) || templates.length === 0) {
+    templates = [DEFAULT_SAMPLE_TEMPLATE];
+  } else {
+    templates = templates.map(t => {
+      const c = { ...t };
+      delete c.baseBgSrc;
+      return c;
+    });
+  }
+  let docLogs = JSON.parse(localStorage.getItem(DB_LOGS) || "[]");
+  let sessionUser = JSON.parse(localStorage.getItem(DB_SESS) || "null");
+
+  let isRegister = false;
+  let editingId = null;
+  let iconVal = "📄";
+  let iconIsImg = false;
+  let zoomLevel = 1;
+  let selectedFieldId = null;
+  let replacingFieldImg = false;
+
+  let qrConfig = createDefaultQrConfig(["fld_1"]);
+
+  let activeUserTemplate = null;
+  let userFormValues = {};
+  let userSearchQuery = "";
+
+  let fields = [
+    {
+      id: "fld_1", name: "Full Name", type: "text", page: 1,
+      content: "", maxLength: 0, forceUppercase: true, separatorChar: "", maxSeparators: 0, autoDateFromYmd: false,
+      locked: false, editable: true, required: false, visibleToUsers: true,
+      objectFit: "contain", align: "left", x: 20, y: 30, w: 240, h: 28,
+      rotate: 0, opacity: 1, fontFamily: "'Roboto', sans-serif", extraBold: true,
+      fontSize: 13, letterSpacing: 0, bold: true, italic: false, underline: false,
+      lineHeight: 1.0, overflow: "visible"
+    }
+  ];
+
+  function updateDbBadge() {
+    const badge = document.getElementById("badge-db-status");
+    if (!badge) return;
+    const proj = window.fsSync?.projectId || "docment-nida";
+    if (window.fsSync && window.fsSync.isConnected()) {
+      badge.textContent = `Firestore: ${proj}`;
+      badge.className = "pill db-ok";
+    } else {
+      badge.textContent = "Firestore: Local Mode";
+      badge.className = "pill db-off";
+    }
+  }
+
+  function compactTemplateForLocalStorage(t) {
+    const clean = { ...t };
+    delete clean.baseBgSrc;
+    return {
+      ...clean,
+      fields: (clean.fields || []).map(f => {
+        const copy = { ...f };
+        if (!copy.adminFixedSource && copy.originalSrc && copy.content && copy.originalSrc.length > 160000) {
+          delete copy.originalSrc;
+        }
+        return copy;
+      })
+    };
+  }
+
+  function saveDb(syncOpts = {}, onDone = null) {
+    if (sessionUser) {
+      const latest = users.find(u => u.id === sessionUser.id || normalizePhone(u.phone) === normalizePhone(sessionUser.phone));
+      if (latest) sessionUser = latest;
+    }
+
+    let localOk = true;
+    try {
+      localStorage.setItem(DB_USERS, JSON.stringify(users));
+      const compactTpls = templates.map(compactTemplateForLocalStorage);
+      localStorage.setItem(DB_TPLS, JSON.stringify(compactTpls));
+      localStorage.setItem(DB_LOGS, JSON.stringify(docLogs.slice(0, 100)));
+      if (sessionUser) {
+        localStorage.setItem(DB_SESS, JSON.stringify(sessionUser));
+      }
+    } catch (err) {
+      localOk = false;
+    }
+
+    const fsTasks = [];
+    if (window.fsSync && window.fsSync.isConnected()) {
+      if (syncOpts.user) fsTasks.push(window.fsSync.saveUser(syncOpts.user));
+      if (syncOpts.template) fsTasks.push(window.fsSync.saveTemplate(syncOpts.template));
+      if (syncOpts.deleteTemplateId) fsTasks.push(window.fsSync.deleteTemplate(syncOpts.deleteTemplateId));
+      if (syncOpts.log) fsTasks.push(window.fsSync.saveLog(syncOpts.log));
+    }
+
+    if (fsTasks.length > 0) {
+      Promise.all(fsTasks)
+        .then(() => { if (onDone) onDone({ ok: true, localFull: localOk, cloudSaved: true }); })
+        .catch(() => { if (onDone) onDone({ ok: localOk, localFull: localOk, cloudSaved: false }); });
+    } else if (onDone) {
+      onDone({ ok: localOk, localFull: localOk, cloudSaved: false });
+    }
+
+    return true;
+  }
+
+  function mergeTemplatePreserveMedia(localTpl, cloudTpl) {
+    const merged = { ...localTpl, ...cloudTpl };
+    const localFields = Array.isArray(localTpl?.fields) ? localTpl.fields : [];
+    const cloudFields = Array.isArray(cloudTpl?.fields) ? cloudTpl.fields : [];
+
+    merged.fields = cloudFields.map(cf => {
+      const lf = localFields.find(
+        x => x.id === cf.id || (x.name && x.name === cf.name && x.type === cf.type)
+      );
+      const out = { ...cf };
+      if (!getVisualSource(out) && lf && getVisualSource(lf)) {
+        out.content = getVisualSource(lf);
+      }
+      if (!out.originalSrc && lf && lf.originalSrc) {
+        out.originalSrc = lf.originalSrc;
+      }
+      if (out.adminFixedSource === undefined && lf && lf.adminFixedSource !== undefined) {
+        out.adminFixedSource = lf.adminFixedSource;
+      }
+      return out;
+    });
+
+    return merged;
+  }
+
+  async function initFromFirestore() {
+    updateDbBadge();
+    if (!window.fsSync || !window.fsSync.isConnected()) return;
+    const pulled = await window.fsSync.pullAll(users, templates, docLogs);
+    users = pulled.users;
+    templates = pulled.templates.map(ct => {
+      const lt = templates.find(x => x.id === ct.id);
+      return lt ? mergeTemplatePreserveMedia(lt, ct) : ct;
+    });
+    docLogs = pulled.logs;
+
+    if (!users.some(u => u.id === "admin-1" || normalizePhone(u.phone) === normalizePhone(ADMIN_PHONE) || u.role === "admin")) {
+      const adm = { id: "admin-1", name: "Admin", phone: ADMIN_PHONE, pass: DEFAULT_ADMIN_PASS, role: "admin", credits: 9999 };
+      users.unshift(adm);
+      await window.fsSync.saveUser(adm);
+    }
+
+    if (sessionUser) {
+      const updatedSess = users.find(u => u.id === sessionUser.id || normalizePhone(u.phone) === normalizePhone(sessionUser.phone));
+      if (updatedSess) {
+        sessionUser = updatedSess;
+        try { localStorage.setItem(DB_SESS, JSON.stringify(sessionUser)); } catch (e) {}
+      }
+    }
+
+    if (activeUserTemplate) {
+      const freshAct = templates.find(t => t.id === activeUserTemplate.id);
+      if (freshAct) activeUserTemplate = freshAct;
+    }
+
+    try {
+      localStorage.setItem(DB_USERS, JSON.stringify(users));
+      localStorage.setItem(DB_TPLS, JSON.stringify(templates.map(compactTemplateForLocalStorage)));
+      localStorage.setItem(DB_LOGS, JSON.stringify(docLogs.slice(0, 100)));
+    } catch (e) {}
+
+    if (sessionUser) {
+      updateTopUserBar();
+      if (!document.getElementById("view-saved-templates").classList.contains("hidden")) renderSavedCards();
+      if (!document.getElementById("view-credits-admin").classList.contains("hidden")) renderCreditsAdmin();
+      if (!document.getElementById("view-user-templates").classList.contains("hidden")) renderUserCatalogList();
+    }
+  }
+
+  window.addEventListener("firestoreReady", initFromFirestore);
+
+  function toggleAuthScreen(e) {
+    e.preventDefault();
+    isRegister = !isRegister;
+    setAuthStatus("");
+    document.getElementById("auth-heading").textContent = isRegister ? "Jisajili" : "Ingia";
+    document.getElementById("reg-name-box").classList.toggle("hidden", !isRegister);
+    document.getElementById("auth-submit-btn").textContent = isRegister ? "Jisajili" : "Ingia";
+    document.getElementById("auth-switch-link").textContent = isRegister ? "Ingia" : "Jisajili";
+  }
+
+  function resolveAdminLogin(phoneRaw, passRaw) {
+    const pNorm = normalizePhone(phoneRaw);
+    const pTrim = String(phoneRaw || "").trim();
+    const passTrim = String(passRaw || "").trim();
+
+    const adminCandidates = users.filter(
+      u => u.role === "admin" || u.id === "admin-1" || normalizePhone(u.phone) === normalizePhone(ADMIN_PHONE)
+    );
+
+    const exactAdmin = adminCandidates.find(
+      u => (normalizePhone(u.phone) === pNorm || String(u.phone || "").trim() === pTrim) &&
+           String(u.pass || "").trim() === passTrim
+    );
+    if (exactAdmin) {
+      exactAdmin.role = "admin";
+      if (!exactAdmin.id) exactAdmin.id = "admin-1";
+      return exactAdmin;
+    }
+
+    if (pNorm === normalizePhone(ADMIN_PHONE) || pTrim === ADMIN_PHONE) {
+      let adm = adminCandidates[0];
+      if (!adm) {
+        adm = { id: "admin-1", name: "Admin", phone: ADMIN_PHONE, pass: passTrim || DEFAULT_ADMIN_PASS, role: "admin", credits: 9999 };
+        users.unshift(adm);
+        return adm;
+      }
+      if (!String(adm.pass || "").trim() || passTrim === DEFAULT_ADMIN_PASS) {
+        adm.role = "admin";
+        adm.phone = adm.phone || ADMIN_PHONE;
+        adm.pass = passTrim || adm.pass || DEFAULT_ADMIN_PASS;
+        adm.credits = adm.credits ?? 9999;
+        return adm;
+      }
+    }
+
+    return null;
+  }
+
+  async function handleAuthSubmit() {
+    const phone = document.getElementById("auth-phone").value.trim();
+    const pass = document.getElementById("auth-pass").value.trim();
+    const name = document.getElementById("auth-name").value.trim();
+    const btn = document.getElementById("auth-submit-btn");
+
+    if (!phone || !pass) return alert("Weka namba ya simu na neno siri.");
+
+    btn.disabled = true;
+    setAuthStatus("Inaunganisha na Firestore...");
+
+    try {
+      if (window.fsSync && window.fsSync.isConnected()) {
+        const pulled = await window.fsSync.pullAll(users, templates, docLogs);
+        users = pulled.users;
+        templates = pulled.templates.map(ct => {
+          const lt = templates.find(x => x.id === ct.id);
+          return lt ? mergeTemplatePreserveMedia(lt, ct) : ct;
+        });
+        docLogs = pulled.logs;
+        try {
+          localStorage.setItem(DB_USERS, JSON.stringify(users));
+          localStorage.setItem(DB_TPLS, JSON.stringify(templates.map(compactTemplateForLocalStorage)));
+        } catch (e) {}
+      }
+
+      if (isRegister) {
+        if (!name) {
+          setAuthStatus("");
+          return alert("Weka jina lako.");
+        }
+        if (users.some(u => normalizePhone(u.phone) === normalizePhone(phone))) {
+          setAuthStatus("");
+          return alert("Namba imeshasajiliwa.");
+        }
+        const u = { id: "usr_" + Date.now(), name, phone, pass, role: "user", credits: 0 };
+        users.push(u);
+        sessionUser = u;
+        saveDb({ user: u });
+        setAuthStatus("");
+        alert("Akaunti imefunguliwa.");
+        bootApp();
+      } else {
+        const adminFound = resolveAdminLogin(phone, pass);
+        if (adminFound) {
+          sessionUser = adminFound;
+          saveDb({ user: adminFound });
+          setAuthStatus("");
+          bootApp();
+          return;
+        }
+
+        const pNorm = normalizePhone(phone);
+        const found = users.find(
+          u => (normalizePhone(u.phone) === pNorm || String(u.phone || "").trim() === phone) &&
+               String(u.pass || "").trim() === pass
+        );
+        if (!found) {
+          setAuthStatus("Akaunti haikupatikana kwenye Firestore au neno siri si sahihi.");
+          return alert("Taarifa za kuingia si sahihi.");
+        }
+        sessionUser = found;
+        saveDb({ user: found });
+        setAuthStatus("");
+        bootApp();
+      }
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function logout() {
+    sessionUser = null;
+    localStorage.removeItem(DB_SESS);
+    setAuthStatus("");
+    document.getElementById("app-shell").classList.add("hidden");
+    document.getElementById("auth-screen").classList.remove("hidden");
+  }
+
+  function updateTopUserBar() {
+    updateDbBadge();
+    if (!sessionUser) return;
+    const isAdm = sessionUser.role === "admin";
+    document.getElementById("badge-user").textContent = `${sessionUser.name} (${sessionUser.role})`;
+    document.getElementById("badge-credits").textContent = isAdm ? "Credits: ∞" : `Credits: ${sessionUser.credits}`;
+    document.getElementById("sidebar-user-name").textContent = sessionUser.name;
+    document.getElementById("sidebar-user-sub").textContent = isAdm ? "Admin Account" : `Client Account · ${sessionUser.phone}`;
+
+    document.getElementById("admin-nav-list").classList.toggle("hidden", !isAdm);
+    document.getElementById("user-nav-list").classList.toggle("hidden", isAdm);
+    document.getElementById("btn-new-doc").classList.toggle("hidden", !isAdm);
+    document.getElementById("btn-request-doc").classList.toggle("hidden", isAdm);
+    document.getElementById("admin-icon-picker-box").classList.toggle("hidden", !isAdm);
+  }
+
+  function bootApp() {
+    updateDbBadge();
+    if (!sessionUser) {
+      document.getElementById("auth-screen").classList.remove("hidden");
+      document.getElementById("app-shell").classList.add("hidden");
+      return;
+    }
+    document.getElementById("auth-screen").classList.add("hidden");
+    document.getElementById("app-shell").classList.remove("hidden");
+    updateTopUserBar();
+    navigateTo(sessionUser.role === "admin" ? "create_template" : "user_templates");
+  }
+
+  function navigateTo(route) {
+    if (route !== "user_templates" && (!sessionUser || sessionUser.role !== "admin")) {
+      return alert("Sehemu hii ni kwa Admin pekee.");
+    }
+    document.getElementById("view-create-template").classList.toggle("hidden", route !== "create_template");
+    document.getElementById("view-saved-templates").classList.toggle("hidden", route !== "saved_templates");
+    document.getElementById("view-credits-admin").classList.toggle("hidden", route !== "credits_admin");
+    document.getElementById("view-user-templates").classList.toggle("hidden", route !== "user_templates");
+
+    document.getElementById("nav-create-tpl").classList.toggle("active", route === "create_template");
+    document.getElementById("nav-saved-list").classList.toggle("active", route === "saved_templates");
+    document.getElementById("nav-credits").classList.toggle("active", route === "credits_admin");
+
+    const titles = {
+      create_template: "Create Template",
+      saved_templates: "Edit / Saved Templates",
+      credits_admin: "Weka Credits (Admin)",
+      user_templates: "Templates"
+    };
+    document.getElementById("page-header-title").textContent = titles[route] || "OG-TZ Legal Service";
+
+    if (route === "create_template") renderBuilderAll();
+    if (route === "saved_templates") renderSavedCards();
+    if (route === "credits_admin") renderCreditsAdmin();
+    if (route === "user_templates") switchUserSubTab("templates");
+  }
+
+  function switchUserSubTab(tab) {
+    document.getElementById("unav-docs").classList.toggle("active", tab === "my_documents");
+    document.getElementById("unav-reqs").classList.toggle("active", tab === "my_requests");
+    document.getElementById("unav-tpls").classList.toggle("active", tab === "templates");
+    document.getElementById("unav-tx").classList.toggle("active", tab === "my_transactions");
+
+    const mainTpls = document.getElementById("user-panel-templates");
+    const secPanel = document.getElementById("user-panel-secondary");
+
+    if (tab === "templates") {
+      document.getElementById("page-header-title").textContent = "Templates";
+      mainTpls.classList.remove("hidden");
+      secPanel.classList.add("hidden");
+      renderUserTemplates();
+    } else {
+      mainTpls.classList.add("hidden");
+      secPanel.classList.remove("hidden");
+      const titles = {
+        my_documents: "My Documents",
+        my_requests: "My Requests",
+        my_transactions: "My Transactions"
+      };
+      document.getElementById("page-header-title").textContent = titles[tab];
+      document.getElementById("sec-panel-title").textContent = titles[tab];
+      const mine = docLogs.filter(x => x.userId === sessionUser.id);
+      if (mine.length === 0) {
+        document.getElementById("sec-panel-body").innerHTML = "Hakuna shughuli zilizorekodiwa bado. Chagua <b>Templates</b> na ubonyeze <b>Jaza &amp; Tengeneza Nyaraka</b>.";
+      } else {
+        document.getElementById("sec-panel-body").innerHTML = mine.map(m =>
+          `<div style="padding:10px;border-bottom:1px solid #cbd5e1;"><b>${m.templateName}</b> · ${m.cost} Credits · ${m.date}</div>`
+        ).join("");
+      }
+    }
+  }
+
+  function processBackgroundRemoval(dataUrl, tol, callback) {
+    const img = new Image();
+    img.onload = () => {
+      const cnv = document.createElement("canvas");
+      cnv.width = img.naturalWidth || img.width || 200;
+      cnv.height = img.naturalHeight || img.height || 200;
+      const ctx = cnv.getContext("2d");
+      ctx.drawImage(img, 0, 0);
+
+      const imgData = ctx.getImageData(0, 0, cnv.width, cnv.height);
+      const data = imgData.data;
+
+      const bgR = data[0], bgG = data[1], bgB = data[2];
+      const refR = (bgR + bgG + bgB) / 3 > 160 ? bgR : 255;
+      const refG = (bgR + bgG + bgB) / 3 > 160 ? bgG : 255;
+      const refB = (bgR + bgG + bgB) / 3 > 160 ? bgB : 255;
+
+      const softEdge = 28;
+      for (let i = 0; i < data.length; i += 4) {
+        const r = data[i], g = data[i + 1], b = data[i + 2], a = data[i + 3];
+        if (a === 0) continue;
+
+        const minC = Math.min(r, g, b);
+        const maxC = Math.max(r, g, b);
+        const isNeutralLight = (maxC - minC) <= 32 && minC >= (tol - 35);
+        const distFromRef = Math.sqrt(
+          Math.pow(r - refR, 2) +
+          Math.pow(g - refG, 2) +
+          Math.pow(b - refB, 2)
+        );
+        const maxDist = (255 - tol) * 2.2 + 25;
+
+        if (isNeutralLight || distFromRef <= maxDist) {
+          if (distFromRef > maxDist * 0.65 && !isNeutralLight) {
+            const ratio = Math.min(1, Math.max(0, (distFromRef - maxDist * 0.65) / (maxDist * 0.35 + softEdge)));
+            data[i + 3] = Math.round(a * ratio);
+          } else {
+            data[i + 3] = 0;
+          }
+        }
+      }
+
+      ctx.putImageData(imgData, 0, 0);
+      compressImageDataUrl(cnv.toDataURL("image/png"), 640, 0.82, callback);
+    };
+    img.src = dataUrl;
+  }
+
+  function applyFieldImageData(fieldObj, rawDataUrl, forceRunEvenIfOff = false) {
+    if (!fieldObj) return;
+    compressImageDataUrl(rawDataUrl, 640, 0.8, (optRaw) => {
+      fieldObj.originalSrc = optRaw;
+      const autoOn = fieldObj.autoBg !== false;
+      const tol = Number(fieldObj.bgTol ?? document.getElementById("bg-tol-range")?.value ?? 230);
+
+      if (autoOn || forceRunEvenIfOff) {
+        processBackgroundRemoval(optRaw, tol, (cleanedUrl) => {
+          fieldObj.content = cleanedUrl || optRaw;
+          fieldObj.bgRemoved = true;
+          renderBuilderAll();
+        });
+      } else {
+        fieldObj.content = optRaw;
+        fieldObj.bgRemoved = false;
+        renderBuilderAll();
+      }
+    });
+  }
+
+  function setAdminFixedSource(isOn) {
+    const f = fields.find(x => x.id === selectedFieldId);
+    if (!isVisualBgField(f) || isFieldLocked(f)) return;
+    f.adminFixedSource = !!isOn;
+    if (isOn && !getImageSrc(f) && f.originalSrc) {
+      f.content = f.originalSrc;
+    }
+    renderBuilderAll();
+  }
+
+  function setAutoBackgroundState(isOn) {
+    const f = fields.find(x => x.id === selectedFieldId);
+    if (!isVisualBgField(f) || isFieldLocked(f)) return;
+    const chk = document.getElementById("ed-auto-bg");
+    if (chk) chk.checked = !!isOn;
+    onToggleAutoBackground(!!isOn);
+  }
+
+  function onToggleAutoBackground(checked) {
+    const f = fields.find(x => x.id === selectedFieldId);
+    if (!isVisualBgField(f) || isFieldLocked(f)) return;
+    f.autoBg = !!checked;
+
+    const src = f.originalSrc || getVisualSource(f);
+    if (src) {
+      if (f.autoBg) {
+        const tol = Number(f.bgTol ?? 230);
+        processBackgroundRemoval(src, tol, (cleanedUrl) => {
+          f.content = cleanedUrl || src;
+          f.bgRemoved = true;
+          renderBuilderAll();
+        });
+      } else {
+        f.content = src;
+        f.bgRemoved = false;
+        renderBuilderAll();
+      }
+    } else {
+      renderBuilderAll();
+    }
+  }
+
+  function onBgToleranceChange(val) {
+    const num = Number(val);
+    document.getElementById("bg-tol-val").textContent = num;
+    const f = fields.find(x => x.id === selectedFieldId);
+    if (!isVisualBgField(f) || isFieldLocked(f)) return;
+    f.bgTol = num;
+
+    const src = f.originalSrc || getVisualSource(f);
+    if (src && f.autoBg !== false) {
+      processBackgroundRemoval(src, num, (cleanedUrl) => {
+        f.content = cleanedUrl || src;
+        f.bgRemoved = true;
+        renderCanvas();
+        const stEl = document.getElementById("bg-removed-status");
+        if (stEl) stEl.textContent = "✓ Auto Background ON";
+      });
+    }
+  }
+
+  function restoreOriginalImage() {
+    const f = fields.find(x => x.id === selectedFieldId);
+    if (!isVisualBgField(f) || isFieldLocked(f)) return;
+    if (f.originalSrc) {
+      f.content = f.originalSrc;
+      f.bgRemoved = false;
+      renderBuilderAll();
+    }
+  }
+
+  function syncQrControlsFromState() {
+    const isEnabled = !!qrConfig.enabled;
+    const styleVal = qrConfig.style || "square";
+
+    document.getElementById("qr-mode-select").value = isEnabled ? "enabled" : "disabled";
+    document.getElementById("qr-nudge-pad").classList.toggle("hidden", !isEnabled);
+    document.getElementById("qr-settings-body").classList.toggle("hidden", !isEnabled);
+
+    document.getElementById("qr-card-square").classList.toggle("active", styleVal === "square");
+    document.getElementById("qr-card-rounded").classList.toggle("active", styleVal === "rounded");
+    document.getElementById("qr-card-emblem").classList.toggle("active", styleVal === "emblem");
+    document.getElementById("qr-emblem-upload-row").classList.toggle("hidden", styleVal !== "emblem");
+
+    document.getElementById("qr-x").value = qrConfig.x ?? 440;
+    document.getElementById("qr-y").value = qrConfig.y ?? 685;
+    document.getElementById("qr-size").value = qrConfig.size ?? 105;
+    document.getElementById("qr-format").value = qrConfig.customFormat || "";
+
+    renderStyleSelectorPreviews();
+
+    const chipsWrap = document.getElementById("qr-field-chips");
+    chipsWrap.innerHTML = "";
+    const textFields = fields.filter(f => f.type !== "image" && f.type !== "signature");
+    if (textFields.length === 0) {
+      chipsWrap.innerHTML = "<span style='font-size:12px;color:#64748b;'>Ongeza field ya maandishi/tarehe ili kuchagua itakayoingia kwenye QR.</span>";
+      return;
+    }
+    textFields.forEach(f => {
+      const checked = (qrConfig.selectedFieldIds || []).includes(f.id);
+      const lbl = document.createElement("label");
+      lbl.className = "qr-chip" + (checked ? " active" : "");
+      lbl.innerHTML = `<input type="checkbox" ${checked ? "checked" : ""} onchange="toggleQrField('${f.id}', this.checked)" /> ${f.name}`;
+      chipsWrap.appendChild(lbl);
+    });
+  }
+
+  function setQrStyle(styleName) {
+    qrConfig.style = styleName;
+    syncQrControlsFromState();
+    renderCanvas();
+  }
+
+  function onQrLogoChosen(e) {
+    const f = e.target.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      compressImageDataUrl(r.result, 180, 0.8, (opt) => {
+        qrConfig.logoSrc = opt;
+        syncQrControlsFromState();
+        renderCanvas();
+      });
+    };
+    r.readAsDataURL(f);
+    e.target.value = "";
+  }
+
+  function resetQrDefaultLogo() {
+    qrConfig.logoSrc = "";
+    syncQrControlsFromState();
+    renderCanvas();
+  }
+
+  function onQrModeChange(mode) {
+    qrConfig.enabled = (mode === "enabled");
+    syncQrControlsFromState();
+    renderCanvas();
+  }
+
+  function nudgeQr(dx, dy) {
+    if (!qrConfig.enabled) return;
+    const sz = qrConfig.size || 105;
+    const maxX = Math.max(0, 550 - sz + 35);
+    const maxY = Math.max(0, 795 - sz + 35);
+    qrConfig.x = Math.max(0, Math.min(maxX, (qrConfig.x || 0) + dx));
+    qrConfig.y = Math.max(0, Math.min(maxY, (qrConfig.y || 0) + dy));
+    syncQrControlsFromState();
+    renderCanvas();
+  }
+
+  function toggleQrField(fieldId, isChecked) {
+    const arr = new Set(qrConfig.selectedFieldIds || []);
+    if (isChecked) arr.add(fieldId);
+    else arr.delete(fieldId);
+    qrConfig.selectedFieldIds = Array.from(arr);
+    syncQrControlsFromState();
+    renderCanvas();
+  }
+
+  function applyQrPreset(pos) {
+    const sz = Number(document.getElementById("qr-size").value || 105);
+    const maxX = Math.max(16, 550 - sz);
+    const maxY = Math.max(16, 795 - sz);
+    if (pos === "bottom-right") { qrConfig.x = maxX; qrConfig.y = maxY; }
+    if (pos === "bottom-left") { qrConfig.x = 20; qrConfig.y = maxY; }
+    if (pos === "center") { qrConfig.x = Math.round((550 - sz) / 2); qrConfig.y = Math.round((795 - sz) / 2); }
+    if (pos === "top-right") { qrConfig.x = maxX; qrConfig.y = 24; }
+    if (pos === "top-left") { qrConfig.x = 20; qrConfig.y = 24; }
+    document.getElementById("qr-preset").value = "";
+    syncQrControlsFromState();
+    renderCanvas();
+  }
+
+  function onQrConfigChange() {
+    qrConfig.x = Math.max(0, Math.min(550, Number(document.getElementById("qr-x").value || 0)));
+    qrConfig.y = Math.max(0, Math.min(800, Number(document.getElementById("qr-y").value || 0)));
+    qrConfig.size = Math.max(55, Math.min(240, Number(document.getElementById("qr-size").value || 105)));
+    qrConfig.customFormat = document.getElementById("qr-format").value;
+    renderCanvas();
+  }
+
+  function buildQrPayloadText(tpl, valuesMap) {
+    const cfg = tpl.qrConfig || {};
+    if (cfg.customFormat && cfg.customFormat.trim()) {
+      let out = cfg.customFormat.trim();
+      (tpl.fields || []).forEach(f => {
+        const val = isAdminFixedSource(f)
+          ? (getImageSrc(f) || `[${f.name}]`)
+          : ((valuesMap && valuesMap[f.id] !== undefined && valuesMap[f.id] !== "")
+              ? valuesMap[f.id]
+              : (f.content || `[${f.name}]`));
+        out = out.replaceAll(`{${f.name}}`, String(val));
+      });
+      return out;
+    }
+
+    const chosenIds = Array.isArray(cfg.selectedFieldIds) && cfg.selectedFieldIds.length > 0
+      ? cfg.selectedFieldIds
+      : (tpl.fields || []).filter(f => f.type !== "image" && f.type !== "signature").map(f => f.id);
+
+    const lines = [tpl.name || "DOCUMENT"];
+    chosenIds.forEach(fid => {
+      const f = (tpl.fields || []).find(x => x.id === fid);
+      if (!f) return;
+      const val = (valuesMap && valuesMap[f.id] !== undefined && valuesMap[f.id] !== "")
+        ? valuesMap[f.id]
+        : (f.content || `[${f.name}]`);
+      lines.push(`${f.name}: ${val}`);
+    });
+    return lines.join(" | ");
+  }
+
+  function syncSlugFromName() {
+    const n = document.getElementById("tpl-name").value.trim().toLowerCase();
+    document.getElementById("tpl-slug").value = n.replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  }
+
+  function onIconSelectChange(v) {
+    if (!sessionUser || sessionUser.role !== "admin") return;
+    if (v === "custom") {
+      document.getElementById("tpl-icon-upload").click();
+      return;
+    }
+    iconVal = v;
+    iconIsImg = false;
+    drawIconLive();
+  }
+
+  function onIconFileChosen(e) {
+    if (!sessionUser || sessionUser.role !== "admin") return;
+    const f = e.target.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      compressImageDataUrl(r.result, 140, 0.78, (opt) => {
+        iconVal = opt;
+        iconIsImg = true;
+        drawIconLive();
+      });
+    };
+    r.readAsDataURL(f);
+    e.target.value = "";
+  }
+
+  function drawIconLive() {
+    const el = document.getElementById("icon-live-preview");
+    if (!el) return;
+    el.innerHTML = renderIconHtml({ icon: iconVal, iconIsImg });
+  }
+
+  function resetBlankA4() {
+    const hasLocked = fields.some(f => isFieldLocked(f));
+    if (hasLocked) {
+      return alert("Kuna field zimefungwa (🔒) kwenye karatasi. Zifungue lock kwanza kabla ya kuweka Blank A4.");
+    }
+    fields = [];
+    selectedFieldId = null;
+    renderBuilderAll();
+  }
+
+  function startNewTemplate() {
+    editingId = null;
+    iconVal = "📄";
+    iconIsImg = false;
+    qrConfig = createDefaultQrConfig([]);
+    document.getElementById("tpl-mode").value = "blank";
+    document.getElementById("tpl-icon-select").value = "📄";
+    document.getElementById("tpl-name").value = "";
+    document.getElementById("tpl-slug").value = "";
+    document.getElementById("tpl-cost").value = "1";
+    document.getElementById("tpl-desc").value = "";
+    document.getElementById("btn-save-main").textContent = "💾 Create Template";
+    drawIconLive();
+    fields = [];
+    selectedFieldId = null;
+    navigateTo("create_template");
+  }
+
+  function handleModeChange(val) {
+    if (val === "edit_existing") navigateTo("saved_templates");
+    else startNewTemplate();
+  }
+
+  function addFieldRow(type = "text", customContent = null) {
+    const idx = fields.length + 1;
+    const item = {
+      id: "fld_" + Date.now() + "_" + idx,
+      name: type === "signature" ? ("signature" + (idx > 1 ? idx : "")) : ((type === "image" ? "image" : "field") + idx),
+      type,
+      page: 1,
+      content: customContent ?? (
+        type === "checkbox" ? "NINAKUBALI" :
+        type === "date" ? "01 JAN 1999" :
+        type === "signature" ? "" : ""
+      ),
+      maxLength: 0,
+      forceUppercase: true,
+      separatorChar: "",
+      maxSeparators: 0,
+      autoDateFromYmd: type === "date",
+      locked: false,
+      adminFixedSource: false,
+      originalSrc: customContent || "",
+      autoBg: true,
+      bgTol: 230,
+      bgRemoved: false,
+      editable: true,
+      required: false,
+      visibleToUsers: true,
+      objectFit: "contain",
+      align: "left",
+      x: 20,
+      y: 25 + ((idx * 36) % 620),
+      w: type === "image" ? 120 : (type === "signature" ? 200 : 210),
+      h: type === "image" ? 120 : (type === "signature" ? 72 : 28),
+      rotate: 0,
+      opacity: 1,
+      fontFamily: "'Roboto', sans-serif",
+      extraBold: false,
+      fontSize: 13,
+      letterSpacing: 0,
+      bold: false,
+      italic: false,
+      underline: false,
+      lineHeight: 1.0,
+      overflow: "visible"
+    };
+    fields.push(item);
+    if (type !== "image" && type !== "signature" && (!qrConfig.selectedFieldIds || qrConfig.selectedFieldIds.length === 0)) {
+      qrConfig.selectedFieldIds = [item.id];
+    }
+    selectedFieldId = item.id;
+
+    if (isVisualBgField(item) && customContent) {
+      applyFieldImageData(item, customContent);
+    } else {
+      renderBuilderAll();
+    }
+  }
+
+  function triggerImageAdd() { replacingFieldImg = false; document.getElementById("field-img-input").click(); }
+  function triggerReplaceFieldImage() {
+    const cur = fields.find(x => x.id === selectedFieldId);
+    if (cur && isFieldLocked(cur)) return alert("Field hii imefungwa (🔒). Zima lock kwanza.");
+    replacingFieldImg = true;
+    document.getElementById("field-img-input").click();
+  }
+
+  function onFieldImageChosen(e) {
+    const f = e.target.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      if (replacingFieldImg && selectedFieldId) {
+        const cur = fields.find(x => x.id === selectedFieldId);
+        if (cur && !isFieldLocked(cur)) {
+          if (!isVisualBgField(cur)) cur.type = "image";
+          applyFieldImageData(cur, r.result);
+        }
+      } else {
+        addFieldRow("image", r.result);
+      }
+      replacingFieldImg = false;
+    };
+    r.readAsDataURL(f);
+    e.target.value = "";
+  }
+
+  function toggleRequiredById(id, ev) {
+    ev.stopPropagation();
+    const item = fields.find(x => x.id === id);
+    if (!item || isFieldLocked(item)) return;
+    item.required = !item.required;
+    renderBuilderAll();
+  }
+
+  function toggleVisibilityById(id, ev) {
+    ev.stopPropagation();
+    const item = fields.find(x => x.id === id);
+    if (!item || isFieldLocked(item)) return;
+    item.visibleToUsers = !item.visibleToUsers;
+    renderBuilderAll();
+  }
+
+  function renderRulesTable() {
+    const tbody = document.getElementById("rules-tbody");
+    tbody.innerHTML = "";
+    const editableCount = fields.filter(f => f.editable).length;
+    const reqCount = fields.filter(f => f.required).length;
+    const adminCount = fields.filter(f => !f.visibleToUsers).length;
+    document.getElementById("rules-summary").textContent =
+      `Field Visibility & Required Rules (${editableCount} editable · ${reqCount} required · ${adminCount} admin-only)`;
+
+    fields.forEach(f => {
+      const tr = document.createElement("tr");
+      if (f.id === selectedFieldId) tr.className = "selected-row";
+      tr.onclick = () => selectField(f.id);
+      tr.style.cursor = "pointer";
+      const lkIcon = isFieldLocked(f) ? " 🔒" : "";
+      const fixIcon = isAdminFixedSource(f) ? " [Admin ON]" : "";
+      tr.innerHTML = `
+        <td><b>${f.name}</b>${lkIcon}${fixIcon}</td>
+        <td>${f.type === "signature" ? "signature" : f.type}</td>
+        <td>${f.page || 1}</td>
+        <td><button class="badge-btn ${f.required ? "req-on" : ""}" onclick="toggleRequiredById('${f.id}', event)">${f.required ? "Required" : "Optional"}</button></td>
+        <td><button class="badge-btn ${f.visibleToUsers ? "vis-on" : "admin-only"}" onclick="toggleVisibilityById('${f.id}', event)">${f.visibleToUsers ? "Visible" : "Admin Only"}</button></td>
+        <td><button class="badge-btn" onclick="event.stopPropagation(); selectedFieldId='${f.id}'; deleteSelectedField();">${isFieldLocked(f) ? "🔒" : "✕"}</button></td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function applyElementStyle(dom, item) {
+    dom.style.left = item.x + "px";
+    dom.style.top = item.y + "px";
+    dom.style.width = item.w + "px";
+    dom.style.height = item.h + "px";
+    dom.style.opacity = item.opacity ?? 1;
+    dom.style.overflow = item.overflow || "visible";
+    dom.style.transform = `rotate(${item.rotate || 0}deg)`;
+    dom.style.fontFamily = item.fontFamily || "'Roboto', sans-serif";
+    dom.style.fontSize = (item.fontSize || 13) + "px";
+    dom.style.letterSpacing = (item.letterSpacing || 0) + "px";
+    dom.style.lineHeight = item.lineHeight || 1.15;
+    dom.style.textAlign = item.align || "left";
+    dom.style.fontWeight = item.extraBold ? "900" : (item.bold ? "700" : "400");
+    dom.style.fontStyle = item.italic ? "italic" : "normal";
+    dom.style.textDecoration = item.underline ? "underline" : "none";
+  }
+
+  function renderCanvas() {
+    const sheet = document.getElementById("designer-sheet");
+    sheet.innerHTML = "";
+
+    fields.forEach(item => {
+      const locked = isFieldLocked(item);
+      const node = document.createElement("div");
+      node.className = "el-node" + (item.id === selectedFieldId ? " selected" : "") + (locked ? " locked" : "");
+      applyElementStyle(node, item);
+
+      if (locked) {
+        const lkTag = document.createElement("span");
+        lkTag.className = "lock-badge-tag";
+        lkTag.textContent = "🔒 LOCKED";
+        node.appendChild(lkTag);
+      }
+
+      const imgSrc = getImageSrc(item);
+      if (item.type === "image") {
+        if (imgSrc) {
+          const img = document.createElement("img");
+          img.src = imgSrc;
+          img.style.width = "100%";
+          img.style.height = "100%";
+          img.style.objectFit = item.objectFit || "contain";
+          img.draggable = false;
+          node.appendChild(img);
+        } else {
+          const ph = document.createElement("div");
+          ph.className = "img-placeholder-box";
+          ph.innerHTML = `<span style="font-size:18px;line-height:1;">🖼</span><span>IMG</span>`;
+          node.appendChild(ph);
+        }
+      } else if (item.type === "signature") {
+        node.style.display = "flex";
+        node.style.alignItems = "center";
+        node.style.justifyContent = "center";
+        node.style.borderBottom = "1px dashed #64748b";
+        node.style.color = "#475569";
+        node.style.fontSize = "11px";
+        if (imgSrc) {
+          const img = document.createElement("img");
+          img.src = imgSrc;
+          img.style.width = "100%";
+          img.style.height = "100%";
+          img.style.objectFit = item.objectFit || "contain";
+          img.draggable = false;
+          node.appendChild(img);
+        } else {
+          const txt = document.createElement("span");
+          txt.textContent = `✍ Saini (${item.name})`;
+          node.appendChild(txt);
+        }
+      } else if (item.type === "checkbox") {
+        const lblTxt = item.forceUppercase !== false ? String(item.content || item.name).toUpperCase() : (item.content || item.name);
+        const span = document.createElement("span");
+        span.innerHTML = `<input type="checkbox" disabled /> <span>${lblTxt}</span>`;
+        node.appendChild(span);
+      } else {
+        const disp = item.content ? (item.forceUppercase !== false ? String(item.content).toUpperCase() : item.content) : `[${item.name}]`;
+        const span = document.createElement("span");
+        span.textContent = disp;
+        node.appendChild(span);
+      }
+
+      const del = document.createElement("button");
+      del.className = "el-del";
+      del.textContent = locked ? "🔒" : "×";
+      del.onclick = (ev) => {
+        ev.stopPropagation();
+        selectedFieldId = item.id;
+        deleteSelectedField();
+      };
+      node.appendChild(del);
+
+      const res = document.createElement("div");
+      res.className = "el-resize";
+      res.onmousedown = (ev) => {
+        ev.stopPropagation();
+        selectField(item.id);
+        if (isFieldLocked(item)) return;
+        const sx = ev.clientX, sy = ev.clientY, ow = item.w, oh = item.h;
+        const onMove = (mv) => {
+          item.w = Math.max(24, Math.round(ow + (mv.clientX - sx) / zoomLevel));
+          item.h = Math.max(18, Math.round(oh + (mv.clientY - sy) / zoomLevel));
+          renderCanvas();
+          fillInspector(item);
+        };
+        const onUp = () => { window.removeEventListener("mousemove", onMove); window.removeEventListener("mouseup", onUp); };
+        window.addEventListener("mousemove", onMove);
+        window.addEventListener("mouseup", onUp);
+      };
+      node.appendChild(res);
+
+      node.onmousedown = (e) => {
+        if (e.target === del || e.target === res) return;
+        e.stopPropagation();
+        selectField(item.id);
+        if (isFieldLocked(item)) return;
+        const sx = e.clientX, sy = e.clientY, ox = item.x, oy = item.y;
+        const onMove = (mv) => {
+          item.x = Math.round(((ox + (mv.clientX - sx) / zoomLevel)) / 5) * 5;
+          item.y = Math.round(((oy + (mv.clientY - sy) / zoomLevel)) / 5) * 5;
+          renderCanvas();
+          fillInspector(item);
+        };
+        const onUp = () => { window.removeEventListener("mousemove", onMove); window.removeEventListener("mouseup", onUp); };
+        window.addEventListener("mousemove", onMove);
+        window.addEventListener("mouseup", onUp);
+      };
+
+      sheet.appendChild(node);
+    });
+
+    if (qrConfig.enabled) {
+      const qrBox = document.createElement("div");
+      qrBox.className = "qr-node";
+      qrBox.style.left = (qrConfig.x ?? 440) + "px";
+      qrBox.style.top = (qrConfig.y ?? 685) + "px";
+      const cnv = document.createElement("canvas");
+      const previewPayload = buildQrPayloadText({ name: document.getElementById("tpl-name").value || "Template", fields, qrConfig }, {});
+      renderQrStyledToCanvas(cnv, previewPayload, qrConfig.size || 105, qrConfig.style || "square", qrConfig.logoSrc || "");
+      qrBox.appendChild(cnv);
+
+      function startQrDrag(clientX, clientY) {
+        const sx = clientX, sy = clientY, ox = qrConfig.x || 0, oy = qrConfig.y || 0;
+        const onMove = (mv) => {
+          const cx = mv.touches ? mv.touches[0].clientX : mv.clientX;
+          const cy = mv.touches ? mv.touches[0].clientY : mv.clientY;
+          qrConfig.x = Math.max(0, Math.min(550, Math.round(((ox + (cx - sx) / zoomLevel)) / 5) * 5));
+          qrConfig.y = Math.max(0, Math.min(800, Math.round(((oy + (cy - sy) / zoomLevel)) / 5) * 5));
+          document.getElementById("qr-x").value = qrConfig.x;
+          document.getElementById("qr-y").value = qrConfig.y;
+          renderCanvas();
+        };
+        const onUp = () => {
+          window.removeEventListener("mousemove", onMove);
+          window.removeEventListener("mouseup", onUp);
+          window.removeEventListener("touchmove", onMove);
+          window.removeEventListener("touchend", onUp);
+        };
+        window.addEventListener("mousemove", onMove);
+        window.addEventListener("mouseup", onUp);
+        window.addEventListener("touchmove", onMove, { passive: false });
+        window.addEventListener("touchend", onUp);
+      }
+
+      qrBox.onmousedown = (e) => {
+        e.stopPropagation();
+        startQrDrag(e.clientX, e.clientY);
+      };
+      qrBox.ontouchstart = (e) => {
+        e.stopPropagation();
+        if (e.touches && e.touches[0]) startQrDrag(e.touches[0].clientX, e.touches[0].clientY);
+      };
+
+      sheet.appendChild(qrBox);
+    }
+  }
+
+  function selectField(id) { selectedFieldId = id; renderBuilderAll(); }
+
+  function deleteSelectedField() {
+    if (!selectedFieldId) return;
+    const target = fields.find(f => f.id === selectedFieldId);
+    if (target && isFieldLocked(target)) {
+      return alert("Field hii imefungwa (🔒). Zima lock kwanza ili kuifuta.");
+    }
+    fields = fields.filter(f => f.id !== selectedFieldId);
+    qrConfig.selectedFieldIds = (qrConfig.selectedFieldIds || []).filter(x => x !== selectedFieldId);
+    selectedFieldId = null;
+    renderBuilderAll();
+  }
+
+  function alignSelected(dir) {
+    const f = fields.find(x => x.id === selectedFieldId);
+    if (!f || isFieldLocked(f)) return;
+    if (dir === "left") f.x = 20;
+    if (dir === "center") f.x = Math.round((595 - f.w) / 2);
+    renderBuilderAll();
+  }
+
+  function selectDefaultExtraBold() {
+    const f = fields.find(x => x.id === selectedFieldId);
+    if (!f) return alert("Chagua field kwanza ili kuitumia Roboto ExtraBold.");
+    if (isFieldLocked(f)) return alert("Field hii imefungwa (🔒). Zima lock kwanza.");
+    f.fontFamily = "'Roboto', sans-serif";
+    f.extraBold = true;
+    f.bold = true;
+    renderBuilderAll();
+  }
+
+  function handleFontChange(sel) {
+    const f = fields.find(x => x.id === selectedFieldId);
+    if (!f || isFieldLocked(f)) return;
+    f.fontFamily = sel.value;
+    const isEb = sel.options[sel.selectedIndex]?.dataset?.eb === "1";
+    f.extraBold = isEb;
+    if (isEb) f.bold = true;
+    renderCanvas();
+    refreshFormatButtons(f);
+  }
+
+  function onInspectorContentInput(rawVal) {
+    const f = fields.find(x => x.id === selectedFieldId);
+    if (!f || isVisualBgField(f) || isFieldLocked(f)) return;
+    const res = applyFieldTextRules(rawVal, f);
+    f.content = res.value;
+    const inp = document.getElementById("ed-content");
+    if (inp && inp.value !== res.value) inp.value = res.value;
+    renderCanvas();
+  }
+
+  function setFieldProp(prop, val) {
+    const f = fields.find(x => x.id === selectedFieldId);
+    if (!f || isFieldLocked(f)) return;
+    f[prop] = val;
+    if (prop === "bold" && !val) f.extraBold = false;
+    if (prop === "type" && (val === "image" || val === "signature")) {
+      if (f.autoBg === undefined) f.autoBg = true;
+      if (f.bgTol === undefined) f.bgTol = 230;
+      if (f.adminFixedSource === undefined) f.adminFixedSource = false;
+    }
+    if (f.type !== "image" && f.type !== "signature" && f.content) {
+      const res = applyFieldTextRules(f.content, f);
+      f.content = res.value;
+      const cInp = document.getElementById("ed-content");
+      if (cInp) cInp.value = res.value;
+    }
+    renderCanvas();
+    renderRulesTable();
+    if (prop === "name" || prop === "type") syncQrControlsFromState();
+    refreshFormatButtons(f);
+    const isImg = f.type === "image";
+    const showBgBox = isVisualBgField(f);
+    document.getElementById("ed-img-tools").classList.toggle("hidden", !isImg);
+    document.getElementById("ed-admin-lock-img-box").classList.toggle("hidden", !showBgBox);
+    document.getElementById("ed-bg-remover-box").classList.toggle("hidden", !showBgBox);
+  }
+
+  function toggleFieldFlag(flag) {
+    const f = fields.find(x => x.id === selectedFieldId);
+    if (!f || isFieldLocked(f)) return;
+    f[flag] = !f[flag];
+    if (flag === "bold" && !f.bold) f.extraBold = false;
+    renderCanvas();
+    refreshFormatButtons(f);
+  }
+
+  function refreshFormatButtons(f) {
+    document.getElementById("al-l").classList.toggle("active", f.align === "left");
+    document.getElementById("al-c").classList.toggle("active", f.align === "center");
+    document.getElementById("al-r").classList.toggle("active", f.align === "right");
+    document.getElementById("f-b").classList.toggle("active", !!f.bold);
+    document.getElementById("f-i").classList.toggle("active", !!f.italic);
+    document.getElementById("f-u").classList.toggle("active", !!f.underline);
+  }
+
+  function fillInspector(f) {
+    document.getElementById("ed-type").value = f.type;
+    document.getElementById("ed-name").value = f.name;
+    document.getElementById("ed-content").value = f.type === "image"
+      ? (getImageSrc(f) ? "[Image Loaded]" : "")
+      : (f.type === "signature" ? (getImageSrc(f) ? "[Signature Loaded]" : "") : f.content);
+    document.getElementById("ed-max-len").value = f.maxLength || "";
+    document.getElementById("ed-force-upper").value = (f.forceUppercase !== false) ? "1" : "0";
+    document.getElementById("ed-sep-char").value = f.separatorChar || "";
+    document.getElementById("ed-max-sep").value = f.maxSeparators || "";
+    document.getElementById("ed-auto-date-ym").checked = !!f.autoDateFromYmd;
+
+    document.getElementById("ed-editable").checked = !!f.editable;
+    document.getElementById("ed-required").checked = !!f.required;
+    document.getElementById("ed-x").value = f.x;
+    document.getElementById("ed-y").value = f.y;
+    document.getElementById("ed-w").value = f.w;
+    document.getElementById("ed-h").value = f.h;
+    document.getElementById("ed-rot").value = f.rotate || 0;
+    document.getElementById("ed-op").value = f.opacity ?? 1;
+
+    const fontSel = document.getElementById("ed-font");
+    if (f.extraBold && f.fontFamily === "'Roboto', sans-serif") {
+      fontSel.selectedIndex = 1;
+    } else {
+      fontSel.value = f.fontFamily || "'Roboto', sans-serif";
+    }
+
+    document.getElementById("ed-size").value = f.fontSize;
+    document.getElementById("ed-sp").value = f.letterSpacing || 0;
+    document.getElementById("ed-lh").value = f.lineHeight || 1.15;
+    document.getElementById("ed-ovf").value = f.overflow || "visible";
+
+    const isImg = f.type === "image";
+    const showBgBox = isVisualBgField(f);
+    document.getElementById("ed-img-tools").classList.toggle("hidden", !isImg);
+    document.getElementById("ed-admin-lock-img-box").classList.toggle("hidden", !showBgBox);
+    document.getElementById("ed-bg-remover-box").classList.toggle("hidden", !showBgBox);
+
+    const fixedOn = isAdminFixedSource(f);
+    const btnFixOn = document.getElementById("btn-admin-fixed-on");
+    const btnFixOff = document.getElementById("btn-admin-fixed-off");
+    const fixHint = document.getElementById("admin-fixed-hint");
+    if (btnFixOn) btnFixOn.className = "badge-btn " + (fixedOn ? "vis-on" : "");
+    if (btnFixOff) btnFixOff.className = "badge-btn " + (!fixedOn ? "admin-only" : "");
+    if (fixHint) {
+      fixHint.textContent = fixedOn
+        ? "ON: Itachukua picha/saini ya Admin pekee. User hatopakia hapa (ataweza zile zilizo OFF)."
+        : "OFF: User anaweza kuchora/kupakia picha/saini yake mwenyewe.";
+    }
+
+    const autoOn = f.autoBg !== false;
+    const tolVal = f.bgTol ?? 230;
+    const autoChk = document.getElementById("ed-auto-bg");
+    const btnOn = document.getElementById("btn-auto-bg-on");
+    const btnOff = document.getElementById("btn-auto-bg-off");
+    const badge = document.getElementById("auto-bg-badge");
+    const tolRange = document.getElementById("bg-tol-range");
+    const tolLabel = document.getElementById("bg-tol-val");
+    const stEl = document.getElementById("bg-removed-status");
+
+    if (autoChk) autoChk.checked = autoOn;
+    if (btnOn) btnOn.className = "badge-btn " + (autoOn ? "vis-on" : "");
+    if (btnOff) btnOff.className = "badge-btn " + (!autoOn ? "req-on" : "");
+    if (badge) {
+      badge.textContent = autoOn ? "ON" : "OFF";
+      badge.className = "auto-bg-pill " + (autoOn ? "on" : "off");
+    }
+    if (tolRange) tolRange.value = tolVal;
+    if (tolLabel) tolLabel.textContent = tolVal;
+    if (stEl) {
+      stEl.textContent = !autoOn ? "OFF (Haifanyi kazi)" : (f.bgRemoved ? "✓ Auto Background ON · Imetolewa" : "✓ Auto Background ON · Tayari");
+    }
+
+    refreshFormatButtons(f);
+    setInspectorEditingState(isFieldLocked(f));
+  }
+
+  function renderBuilderAll() {
+    renderRulesTable();
+    syncQrControlsFromState();
+    renderCanvas();
+    const f = fields.find(x => x.id === selectedFieldId);
+    document.getElementById("inspector-empty").classList.toggle("hidden", !!f);
+    document.getElementById("inspector-form").classList.toggle("hidden", !f);
+    if (f) fillInspector(f);
+  }
+
+  function changeZoom(d) {
+    zoomLevel = Math.max(0.5, Math.min(1.5, Number((zoomLevel + d).toFixed(1))));
+    document.getElementById("zoom-holder").style.transform = `scale(${zoomLevel})`;
+    document.getElementById("zoom-pct").textContent = Math.round(zoomLevel * 100) + "%";
+  }
+
+  function currentPayload() {
+    const nowStr = new Date().toLocaleDateString("en-US");
+    const payload = {
+      name: document.getElementById("tpl-name").value.trim() || "Untitled Template",
+      slug: document.getElementById("tpl-slug").value.trim(),
+      creditCost: Math.max(0, Number(document.getElementById("tpl-cost").value || 0)),
+      pagesCount: 1,
+      updatedAt: nowStr,
+      description: document.getElementById("tpl-desc").value.trim() || "utakatwa credit moja kila unapotengeneza",
+      icon: iconVal,
+      iconIsImg,
+      qrConfig: JSON.parse(JSON.stringify(qrConfig)),
+      fields: JSON.parse(JSON.stringify(fields))
+    };
+    if (editingId) payload.id = editingId;
+    return payload;
+  }
+
+  function openJsonModal() {
+    document.getElementById("json-box").value = JSON.stringify(currentPayload(), null, 2);
+    document.getElementById("json-modal").classList.remove("hidden");
+  }
+
+  function closeJsonModal() { document.getElementById("json-modal").classList.add("hidden"); }
+
+  function copyJsonBox() {
+    const ta = document.getElementById("json-box");
+    ta.select();
+    document.execCommand("copy");
+    alert("JSON code imenakiliwa!");
+  }
+
+  function normalizeImportedJson(rawObj) {
+    const obj = { ...rawObj };
+    delete obj.baseBgSrc;
+    delete obj.basePdf;
+
+    if (Array.isArray(obj.fields)) {
+      obj.fields = obj.fields.map((f, idx) => {
+        const mediaSrc = f.content ?? f.value ?? f.defaultValue ?? f.src ?? f.url ?? "";
+        return {
+          id: f.id || ("fld_imp_" + idx + "_" + Date.now()),
+          name: f.name || ("field" + (idx + 1)),
+          type: f.type || "text",
+          page: f.page || 1,
+          content: mediaSrc,
+          maxLength: Number(f.maxLength || 0),
+          forceUppercase: f.forceUppercase !== false,
+          separatorChar: f.separatorChar || "",
+          maxSeparators: Number(f.maxSeparators || 0),
+          autoDateFromYmd: !!f.autoDateFromYmd,
+          locked: !!f.locked,
+          adminFixedSource: !!f.adminFixedSource,
+          originalSrc: f.originalSrc || mediaSrc,
+          autoBg: f.autoBg !== false,
+          bgTol: Number(f.bgTol ?? 230),
+          bgRemoved: !!f.bgRemoved,
+          src: f.src || "",
+          url: f.url || "",
+          editable: f.editable !== false,
+          required: !!f.required,
+          visibleToUsers: f.visibleToUsers !== false,
+          objectFit: f.objectFit || "contain",
+          align: f.align || "left",
+          x: Number(f.x ?? 20),
+          y: Number(f.y ?? 20 + idx * 30),
+          w: Number(f.w ?? 180),
+          h: Number(f.h ?? 28),
+          rotate: Number(f.rotate || 0),
+          opacity: Number(f.opacity ?? 1),
+          fontFamily: f.fontFamily || "'Roboto', sans-serif",
+          extraBold: !!f.extraBold,
+          fontSize: Number(f.fontSize || 13),
+          letterSpacing: Number(f.letterSpacing || 0),
+          bold: !!f.bold,
+          italic: !!f.italic,
+          underline: !!f.underline,
+          lineHeight: Number(f.lineHeight || 1.15),
+          overflow: f.overflow || "visible"
+        };
+      });
+    }
+    return obj;
+  }
+
+  function applyParsedTemplateData(obj) {
+    if (!Array.isArray(obj.fields)) throw new Error("JSON lazima iwe na 'fields'.");
+    if (obj.id) editingId = obj.id;
+    document.getElementById("tpl-name").value = obj.name || "";
+    document.getElementById("tpl-slug").value = obj.slug || "";
+    document.getElementById("tpl-cost").value = obj.creditCost ?? 1;
+    document.getElementById("tpl-desc").value = obj.description || "";
+    iconVal = obj.icon || "📄";
+    iconIsImg = !!obj.iconIsImg || (typeof iconVal === "string" && (iconVal.startsWith("data:image") || iconVal.startsWith("http")));
+    qrConfig = obj.qrConfig
+      ? { ...createDefaultQrConfig([]), ...JSON.parse(JSON.stringify(obj.qrConfig)) }
+      : createDefaultQrConfig([]);
+    document.getElementById("tpl-icon-select").value = iconIsImg ? "custom" : iconVal;
+    document.getElementById("btn-save-main").textContent = editingId ? "💾 Update Template" : "💾 Create Template";
+    drawIconLive();
+    fields = JSON.parse(JSON.stringify(obj.fields));
+    selectedFieldId = null;
+    renderBuilderAll();
+  }
+
+  function importJsonToTemplate() {
+    try {
+      const rawObj = JSON.parse(document.getElementById("json-box").value);
+      const obj = normalizeImportedJson(rawObj);
+      applyParsedTemplateData(obj);
+      closeJsonModal();
+      alert("JSON imeingizwa vizuri! Bofya 'Update Template' kuhifadhi.");
+    } catch (err) {
+      alert("Kosa la JSON: " + err.message);
+    }
+  }
+
+  function saveJsonAndTemplate() {
+    if (!sessionUser || sessionUser.role !== "admin") return alert("Admin pekee.");
+    try {
+      const rawObj = JSON.parse(document.getElementById("json-box").value);
+      const obj = normalizeImportedJson(rawObj);
+      applyParsedTemplateData(obj);
+      closeJsonModal();
+      saveTemplate(true);
+    } catch (err) {
+      alert("Kosa la JSON: " + err.message);
+    }
+  }
+
+  function saveTemplate(silentAlert = false) {
+    if (!sessionUser || sessionUser.role !== "admin") return alert("Admin pekee.");
+    const name = document.getElementById("tpl-name").value.trim();
+    if (!name) return alert("Weka Template Name kwanza.");
+    const data = currentPayload();
+    if (!data.slug) data.slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    document.getElementById("tpl-slug").value = data.slug;
+    document.getElementById("tpl-mode").value = "edit_existing";
+
+    let savedId = null;
+    let savedDoc = null;
+    const isUpdating = !!editingId;
+
+    if (editingId) {
+      const i = templates.findIndex(t => t.id === editingId);
+      if (i !== -1) {
+        data.id = editingId;
+        templates[i] = data;
+        savedDoc = data;
+        savedId = editingId;
+      }
+    }
+
+    if (!savedId) {
+      data.id = "tpl_" + Date.now();
+      templates.unshift(data);
+      savedDoc = data;
+      editingId = data.id;
+      savedId = data.id;
+    }
+
+    document.getElementById("btn-save-main").textContent = "💾 Update Template";
+    activeUserTemplate = templates.find(t => t.id === savedId) || null;
+
+    saveDb({ template: savedDoc }, (res) => {
+      if (silentAlert) return;
+      if (res.cloudSaved) {
+        alert(isUpdating
+          ? "Template imehifadhiwa kikamilifu kwenye Firestore!"
+          : "Template imetengenezwa na kuhifadhiwa kwenye Firestore!"
+        );
+      } else {
+        alert("Template imehifadhiwa.");
+      }
+    });
+  }
+
+  function renderSavedCards() {
+    const wrap = document.getElementById("saved-templates-cards");
+    wrap.innerHTML = "";
+    if (templates.length === 0) {
+      wrap.innerHTML = "<p style='color:#64748b;'>Hakuna template iliyohifadhiwa bado.</p>";
+      return;
+    }
+    templates.forEach(t => {
+      const div = document.createElement("div");
+      div.className = "icon-card";
+      const qrBadge = t.qrConfig?.enabled ? `QR: ${t.qrConfig.style || "square"}` : "QR: Hapana";
+      const imgCount = (t.fields || []).filter(f => f.type === "image" || f.type === "signature").length;
+      div.innerHTML = `
+        <span class="big-ico">${renderIconHtml(t)}</span>
+        <div style="font-weight:800;font-size:13px;">${t.name}</div>
+        <div style="font-size:10px;color:#64748b;margin-top:2px;">${(t.fields || []).length} fields · ${imgCount} media · ${qrBadge}</div>
+        <div style="font-size:11px;color:#059669;margin:4px 0 8px;">${t.creditCost || 0} ${t.creditCost === 1 ? "credit" : "credits"}</div>
+        <div style="display:flex;gap:6px;justify-content:center;">
+          <button class="btn btn-warn" style="padding:4px 9px;" onclick="loadIntoEditor('${t.id}')">Edit</button>
+          <button class="btn btn-danger" style="padding:4px 8px;" onclick="removeTemplate('${t.id}')">Delete</button>
+        </div>
+      `;
+      wrap.appendChild(div);
+    });
+  }
+
+  function loadIntoEditor(id) {
+    const t = templates.find(x => x.id === id);
+    if (!t) return;
+    editingId = t.id;
+    document.getElementById("tpl-mode").value = "edit_existing";
+    document.getElementById("tpl-name").value = t.name;
+    document.getElementById("tpl-slug").value = t.slug || "";
+    document.getElementById("tpl-cost").value = t.creditCost || 0;
+    document.getElementById("tpl-desc").value = t.description || "";
+    iconVal = t.icon || "📄";
+    iconIsImg = !!t.iconIsImg || (typeof iconVal === "string" && (iconVal.startsWith("data:image") || iconVal.startsWith("http")));
+    qrConfig = t.qrConfig
+      ? { ...createDefaultQrConfig([]), ...JSON.parse(JSON.stringify(t.qrConfig)) }
+      : createDefaultQrConfig([]);
+    document.getElementById("tpl-icon-select").value = iconIsImg ? "custom" : iconVal;
+    drawIconLive();
+    document.getElementById("btn-save-main").textContent = "💾 Update Template";
+    fields = JSON.parse(JSON.stringify(t.fields || []));
+    selectedFieldId = null;
+    navigateTo("create_template");
+  }
+
+  function removeTemplate(id) {
+    if (!confirm("Futa template hii?")) return;
+    templates = templates.filter(x => x.id !== id);
+    if (editingId === id) {
+      editingId = null;
+      document.getElementById("btn-save-main").textContent = "💾 Create Template";
+    }
+    if (activeUserTemplate && activeUserTemplate.id === id) activeUserTemplate = null;
+    saveDb({ deleteTemplateId: id });
+    renderSavedCards();
+  }
+
+  function renderCreditsAdmin() {
+    const sel = document.getElementById("adm-user-sel");
+    const tbl = document.getElementById("adm-users-table");
+    sel.innerHTML = "";
+    let rows = "<table style='width:100%;border-collapse:collapse;font-size:13px;background:#fff;'><tr><th style='text-align:left;padding:6px;border-bottom:1px solid #cbd5e1;'>Jina</th><th style='text-align:left;padding:6px;border-bottom:1px solid #cbd5e1;'>Simu</th><th style='text-align:left;padding:6px;border-bottom:1px solid #cbd5e1;'>Role</th><th style='text-align:left;padding:6px;border-bottom:1px solid #cbd5e1;'>Credits</th></tr>";
+
+    users.forEach(u => {
+      if (u.role === "user") {
+        const opt = document.createElement("option");
+        opt.value = u.id;
+        opt.textContent = `${u.name} (${u.phone}) — ${u.credits} Cr`;
+        sel.appendChild(opt);
+      }
+      rows += `<tr><td style='padding:6px;border-bottom:1px solid #e2e8f0;'>${u.name}</td><td style='padding:6px;border-bottom:1px solid #e2e8f0;'>${u.phone}</td><td style='padding:6px;border-bottom:1px solid #e2e8f0;'>${u.role}</td><td style='padding:6px;border-bottom:1px solid #e2e8f0;'><b>${u.role === "admin" ? "∞" : u.credits}</b></td></tr>`;
+    });
+    rows += "</table>";
+    tbl.innerHTML = rows;
+  }
+
+  function giveCredits() {
+    const uid = document.getElementById("adm-user-sel").value;
+    const addVal = Number(document.getElementById("adm-credit-val").value || 0);
+    if (!uid || addVal <= 0) return alert("Chagua user na kiasi sahihi.");
+    const u = users.find(x => x.id === uid);
+    if (!u) return;
+    u.credits = (u.credits || 0) + addVal;
+    saveDb({ user: u });
+    renderCreditsAdmin();
+    alert(`Credits ${addVal} zimeongezwa kwa ${u.name}.`);
+  }
+
+  function filterUserCatalog(q) {
+    userSearchQuery = (q || "").trim().toLowerCase();
+    renderUserCatalogList();
+  }
+
+  function renderUserTemplates() {
+    document.getElementById("user-fill-section").classList.add("hidden");
+    document.getElementById("user-generated-sheet-wrap").classList.add("hidden");
+    renderUserCatalogList();
+  }
+
+  function renderUserCatalogList() {
+    const listEl = document.getElementById("user-catalog-list");
+    listEl.innerHTML = "";
+
+    const filtered = templates.filter(t => {
+      if (!userSearchQuery) return true;
+      return (t.name || "").toLowerCase().includes(userSearchQuery) ||
+             (t.description || "").toLowerCase().includes(userSearchQuery);
+    });
+
+    if (filtered.length === 0) {
+      listEl.innerHTML = `<div class="tpl-row-card"><div class="tpl-row-desc">Hakuna template inayofanana na utafutaji.</div></div>`;
+      renderUserDetailPanel(null);
+      return;
+    }
+
+    const currentValid = activeUserTemplate && filtered.some(t => t.id === activeUserTemplate.id);
+    const chosen = currentValid ? templates.find(t => t.id === activeUserTemplate.id) : filtered[0];
+
+    filtered.forEach(t => {
+      const fCount = (t.fields || []).filter(f => f.visibleToUsers !== false).length;
+      const pages = t.pagesCount || 1;
+      const costNum = Number(t.creditCost || 0);
+      const costLabel = costNum === 1 ? "1 credit" : `${costNum} credits`;
+
+      const row = document.createElement("div");
+      row.className = "tpl-row-card" + (chosen && chosen.id === t.id ? " active" : "");
+      row.onclick = () => selectUserCatalogTemplate(t.id);
+      row.innerHTML = `
+        <div class="tpl-row-top">
+          <div class="tpl-row-left">
+            <span class="tpl-row-icon">${renderIconHtml(t)}</span>
+            <span class="tpl-row-title">${t.name}</span>
+          </div>
+          <span class="tpl-row-count">${fCount} ${fCount === 1 ? "field" : "fields"}</span>
+        </div>
+        <div class="tpl-row-sub">${pages} ${pages === 1 ? "page" : "pages"} · <span class="cost-txt">${costLabel}</span></div>
+        <div class="tpl-row-desc">${t.description || "utakatwa credit moja kila unapotengeneza"}</div>
+      `;
+      listEl.appendChild(row);
+    });
+
+    selectUserCatalogTemplate(chosen.id, false);
+  }
+
+  function selectUserCatalogTemplate(id, closeForm = true) {
+    activeUserTemplate = templates.find(t => t.id === id) || null;
+    document.querySelectorAll("#user-catalog-list .tpl-row-card").forEach((el, idx) => {
+      const filtered = templates.filter(t => {
+        if (!userSearchQuery) return true;
+        return (t.name || "").toLowerCase().includes(userSearchQuery) ||
+               (t.description || "").toLowerCase().includes(userSearchQuery);
+      });
+      el.classList.toggle("active", filtered[idx] && filtered[idx].id === id);
+    });
+    renderUserDetailPanel(activeUserTemplate);
+    if (closeForm) {
+      document.getElementById("user-fill-section").classList.add("hidden");
+      document.getElementById("user-generated-sheet-wrap").classList.add("hidden");
+    } else if (!document.getElementById("user-fill-section").classList.contains("hidden")) {
+      buildFillFormInputs();
+    }
+  }
+
+  function renderUserDetailPanel(tpl) {
+    const tbody = document.getElementById("detail-req-tbody");
+    tbody.innerHTML = "";
+
+    if (!tpl) {
+      document.getElementById("detail-tpl-icon").innerHTML = "📄";
+      document.getElementById("detail-tpl-title").textContent = "Hakuna Template";
+      document.getElementById("detail-tpl-meta").textContent = "";
+      document.getElementById("detail-tpl-desc").textContent = "";
+      document.getElementById("detail-input-count").textContent = "Input fields: 0";
+      return;
+    }
+
+    const pages = tpl.pagesCount || 1;
+    const upd = tpl.updatedAt || "12/5/2026";
+    const costNum = Number(tpl.creditCost || 0);
+    const costTxt = costNum === 1 ? "1 credit" : `${costNum} credits`;
+
+    document.getElementById("detail-tpl-icon").innerHTML = renderIconHtml(tpl);
+    document.getElementById("detail-tpl-title").textContent = tpl.name;
+    document.getElementById("detail-tpl-meta").innerHTML = `${pages} ${pages === 1 ? "page" : "pages"} · Updated ${upd} · <span class="cost-hl">Cost: ${costTxt}</span>`;
+    document.getElementById("detail-tpl-desc").textContent = tpl.description || "utakatwa credit moja kila unapotengeneza";
+
+    const visFields = (tpl.fields || []).filter(f => f.visibleToUsers !== false);
+    visFields.forEach(f => {
+      const tr = document.createElement("tr");
+      const modeTxt = isAdminFixedSource(f)
+        ? `${f.type} (Admin ON)`
+        : (f.type === "signature" ? "signature (Admin OFF)" : (f.type || "text"));
+      tr.innerHTML = `
+        <td>${f.name}</td>
+        <td>${modeTxt}</td>
+        <td>${f.page || 1}</td>
+        <td><span class="${f.required ? "req-tag" : "opt-tag"}">${f.required ? "Required" : "Optional"}</span></td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    const inputFieldsCount = visFields.filter(f => f.editable !== false && !isAdminFixedSource(f)).length;
+    document.getElementById("detail-input-count").textContent = `Input fields: ${inputFieldsCount}`;
+  }
+
+  function openFillFormForSelected() {
+    if (!activeUserTemplate) return alert("Chagua template kwanza.");
+    const freshTpl = templates.find(t => t.id === activeUserTemplate.id);
+    if (freshTpl) activeUserTemplate = freshTpl;
+
+    document.getElementById("user-fill-section").classList.remove("hidden");
+    document.getElementById("user-generated-sheet-wrap").classList.add("hidden");
+    document.getElementById("user-pdf-ready-box").classList.add("hidden");
+    document.getElementById("fill-form-tpl-name").textContent = activeUserTemplate.name;
+    buildFillFormInputs();
+    document.getElementById("user-generated-sheet-wrap").classList.remove("hidden");
+    buildGeneratedSheet();
+    document.getElementById("user-fill-section").scrollIntoView({ behavior: "smooth" });
+  }
+
+  function closeFillFormSection() {
+    document.getElementById("user-fill-section").classList.add("hidden");
+    document.getElementById("user-generated-sheet-wrap").classList.add("hidden");
+  }
+
+  function attachSignaturePad(canvas, fieldId) {
+    const rect = canvas.getBoundingClientRect();
+    const ratio = Math.max(1, window.devicePixelRatio || 1);
+    const width = Math.max(260, Math.floor(rect.width || 480));
+    const height = 120;
+    canvas.width = width * ratio;
+    canvas.height = height * ratio;
+    const ctx = canvas.getContext("2d");
+    ctx.scale(ratio, ratio);
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = "#0f172a";
+
+    const fMeta = (activeUserTemplate?.fields || []).find(x => x.id === fieldId);
+    const autoOn = fMeta ? (fMeta.autoBg !== false) : true;
+    const tol = fMeta ? Number(fMeta.bgTol ?? 230) : 230;
+
+    let drawing = false;
+    let hasInk = false;
+
+    function getPt(ev) {
+      const r = canvas.getBoundingClientRect();
+      const clientX = ev.touches ? ev.touches[0].clientX : ev.clientX;
+      const clientY = ev.touches ? ev.touches[0].clientY : ev.clientY;
+      return {
+        x: ((clientX - r.left) / r.width) * width,
+        y: ((clientY - r.top) / r.height) * height
+      };
+    }
+
+    function commitSignature() {
+      if (!hasInk) {
+        userFormValues[fieldId] = "";
+        return;
+      }
+      const rawSig = canvas.toDataURL("image/png");
+      if (autoOn) {
+        processBackgroundRemoval(rawSig, tol, (cleanSig) => {
+          userFormValues[fieldId] = cleanSig || rawSig;
+          refreshGeneratedPreview();
+        });
+      } else {
+        userFormValues[fieldId] = rawSig;
+        refreshGeneratedPreview();
+      }
+    }
+
+    function startDraw(ev) {
+      ev.preventDefault();
+      drawing = true;
+      hasInk = true;
+      const p = getPt(ev);
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+    }
+
+    function moveDraw(ev) {
+      if (!drawing) return;
+      ev.preventDefault();
+      const p = getPt(ev);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+    }
+
+    function endDraw() {
+      if (!drawing) return;
+      drawing = false;
+      ctx.closePath();
+      commitSignature();
+    }
+
+    canvas.addEventListener("mousedown", startDraw);
+    canvas.addEventListener("mousemove", moveDraw);
+    window.addEventListener("mouseup", endDraw);
+
+    canvas.addEventListener("touchstart", startDraw, { passive: false });
+    canvas.addEventListener("touchmove", moveDraw, { passive: false });
+    window.addEventListener("touchend", endDraw);
+
+    canvas._clearPad = () => {
+      ctx.clearRect(0, 0, width, height);
+      hasInk = false;
+      userFormValues[fieldId] = "";
+      refreshGeneratedPreview();
+      const prev = document.getElementById("user-sig-prev-" + fieldId);
+      if (prev) { prev.src = ""; prev.classList.add("hidden"); }
+    };
+
+    canvas._setUploadedImage = (dataUrl) => {
+      hasInk = false;
+      ctx.clearRect(0, 0, width, height);
+      const img = new Image();
+      img.onload = () => {
+        ctx.drawImage(img, 0, 0, width, height);
+      };
+      img.src = dataUrl;
+      userFormValues[fieldId] = dataUrl;
+      refreshGeneratedPreview();
+      const prev = document.getElementById("user-sig-prev-" + fieldId);
+      if (prev) { prev.src = dataUrl; prev.classList.remove("hidden"); }
+    };
+  }
+
+  function clearSignaturePad(fieldId) {
+    const fMeta = (activeUserTemplate?.fields || []).find(x => x.id === fieldId);
+    if (isAdminFixedSource(fMeta)) return;
+    const cnv = document.getElementById("sig-canvas-" + fieldId);
+    if (cnv && cnv._clearPad) cnv._clearPad();
+    else {
+      userFormValues[fieldId] = "";
+      refreshGeneratedPreview();
+      const prev = document.getElementById("user-sig-prev-" + fieldId);
+      if (prev) { prev.src = ""; prev.classList.add("hidden"); }
+    }
+  }
+
+  function onUserSignatureFileChosen(fieldId, inputEl) {
+    const file = inputEl.files && inputEl.files[0];
+    if (!file) return;
+    const fMeta = (activeUserTemplate?.fields || []).find(x => x.id === fieldId);
+    if (isAdminFixedSource(fMeta)) {
+      inputEl.value = "";
+      return alert("Sehemu hii imewashwa ON na Admin — inatumia saini ya Admin pekee.");
+    }
+    const autoOn = fMeta ? (fMeta.autoBg !== false) : true;
+    const tol = fMeta ? Number(fMeta.bgTol ?? 230) : 230;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      compressImageDataUrl(reader.result, 320, 0.78, (opt) => {
+        const applyFinal = (finalSig) => {
+          const cnv = document.getElementById("sig-canvas-" + fieldId);
+          if (cnv && cnv._setUploadedImage) {
+            cnv._setUploadedImage(finalSig || opt);
+          } else {
+            userFormValues[fieldId] = finalSig || opt;
+            refreshGeneratedPreview();
+            const prev = document.getElementById("user-sig-prev-" + fieldId);
+            if (prev) { prev.src = finalSig || opt; prev.classList.remove("hidden"); }
+          }
+        };
+        if (autoOn) {
+          processBackgroundRemoval(opt, tol, applyFinal);
+        } else {
+          applyFinal(opt);
+        }
+      });
+    };
+    reader.readAsDataURL(file);
+    inputEl.value = "";
+  }
+
+  function onUserImageFileChosen(fieldId, inputEl) {
+    const file = inputEl.files && inputEl.files[0];
+    if (!file) return;
+    const fMeta = (activeUserTemplate?.fields || []).find(x => x.id === fieldId);
+    if (isAdminFixedSource(fMeta)) {
+      inputEl.value = "";
+      return alert("Sehemu hii imewashwa ON na Admin — inatumia picha ya Admin pekee.");
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const autoOn = fMeta ? (fMeta.autoBg !== false) : true;
+      const tol = fMeta ? Number(fMeta.bgTol ?? 230) : 230;
+
+      const setPrev = (finalUrl) => {
+        userFormValues[fieldId] = finalUrl || reader.result;
+        const prev = document.getElementById("user-img-prev-" + fieldId);
+        if (prev) { prev.src = finalUrl || reader.result; prev.classList.remove("hidden"); }
+        refreshGeneratedPreview();
+      };
+
+      if (autoOn) {
+        processBackgroundRemoval(reader.result, tol, setPrev);
+      } else {
+        compressImageDataUrl(reader.result, 520, 0.75, setPrev);
+      }
+    };
+    reader.readAsDataURL(file);
+    inputEl.value = "";
+  }
+
+  function clearUserImageField(fieldId) {
+    const fMeta = (activeUserTemplate?.fields || []).find(x => x.id === fieldId);
+    if (isAdminFixedSource(fMeta)) return;
+    userFormValues[fieldId] = "";
+    refreshGeneratedPreview();
+    const prev = document.getElementById("user-img-prev-" + fieldId);
+    if (prev) { prev.src = ""; prev.classList.add("hidden"); }
+  }
+
+  function buildFillFormInputs() {
+    userFormValues = {};
+    const area = document.getElementById("user-inputs-area");
+    if (!area) return;
+    area.innerHTML = "";
+    document.getElementById("user-no-credit-box").classList.add("hidden");
+
+    const sigCanvases = [];
+
+    (activeUserTemplate.fields || []).forEach(f => {
+      if (f.visibleToUsers === false) return;
+      const adminSrc = getImageSrc(f);
+      const fixedByAdmin = isAdminFixedSource(f);
+      userFormValues[f.id] = fixedByAdmin ? adminSrc : "";
+
+      if (!fixedByAdmin && f.editable === false) return;
+
+      const box = document.createElement("div");
+      box.className = "field-box";
+      box.style.marginBottom = "12px";
+
+      if (f.type === "signature") {
+        if (fixedByAdmin) {
+          const prevHtml = adminSrc
+            ? `<img src="${adminSrc}" class="user-upload-preview" alt="Admin Signature" />`
+            : `<span>(Hakuna saini iliyowekwa na Admin)</span>`;
+          box.innerHTML = `
+            <label>${f.name} (Admin ON · Saini ya Admin pekee)</label>
+            <div class="admin-fixed-box" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+              <span>🔒 Imewashwa ON na Admin — itatokea moja kwa moja bila user kupakia.</span>
+              ${prevHtml}
+            </div>
+          `;
+          area.appendChild(box);
+        } else {
+          box.innerHTML = `
+            <label>${f.name}${f.required ? " *" : ""} (Admin OFF · Chora au Pakia Saini · Auto BG ${f.autoBg !== false ? "ON" : "OFF"})</label>
+            <div class="sig-pad-wrap">
+              <canvas id="sig-canvas-${f.id}" class="sig-canvas"></canvas>
+              <div class="sig-actions">
+                <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                  <button type="button" class="btn btn-dark" style="padding:4px 10px;font-size:11px;" onclick="document.getElementById('user-sig-file-${f.id}').click()">⬆ Upload Saini</button>
+                  <button type="button" class="btn" style="padding:4px 9px;font-size:11px;" onclick="clearSignaturePad('${f.id}')">↺ Futa Saini</button>
+                  <input type="file" id="user-sig-file-${f.id}" accept="image/*" class="hidden" onchange="onUserSignatureFileChosen('${f.id}', this)" />
+                </div>
+                <img id="user-sig-prev-${f.id}" class="user-upload-preview hidden" alt="Signature preview" />
+              </div>
+            </div>
+          `;
+          area.appendChild(box);
+          sigCanvases.push({ id: f.id });
+        }
+      } else if (f.type === "image") {
+        if (fixedByAdmin) {
+          const prevHtml = adminSrc
+            ? `<img src="${adminSrc}" class="user-upload-preview" alt="Admin Image" />`
+            : `<span>(Hakuna picha iliyowekwa na Admin)</span>`;
+          box.innerHTML = `
+            <label>${f.name} (Admin ON · Picha ya Admin pekee)</label>
+            <div class="admin-fixed-box" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+              <span>🔒 Imewashwa ON na Admin — itatokea moja kwa moja bila user kupakia.</span>
+              ${prevHtml}
+            </div>
+          `;
+          area.appendChild(box);
+        } else {
+          box.innerHTML = `
+            <label>${f.name}${f.required ? " *" : ""} (Admin OFF · Pakia Picha · Auto BG ${f.autoBg !== false ? "ON" : "OFF"})</label>
+            <div class="user-upload-box">
+              <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                <button type="button" class="btn btn-dark" style="padding:5px 11px;font-size:11px;" onclick="document.getElementById('user-img-file-${f.id}').click()">⬆ Upload Image</button>
+                <button type="button" class="btn" style="padding:5px 9px;font-size:11px;" onclick="clearUserImageField('${f.id}')">✕ Ondoa</button>
+                <input type="file" id="user-img-file-${f.id}" accept="image/*" class="hidden" onchange="onUserImageFileChosen('${f.id}', this)" />
+              </div>
+              <img id="user-img-prev-${f.id}" class="user-upload-preview hidden" alt="Uploaded preview" />
+            </div>
+          `;
+          area.appendChild(box);
+        }
+      } else if (f.type === "checkbox") {
+        const safeText = encodeURIComponent(f.content || f.name || "");
+        box.innerHTML = `<label><input type="checkbox" onchange="onUserInput('${f.id}', this.checked ? '☑ ' + decodeURIComponent('${safeText}') : '')" /> ${f.name}${f.required ? " *" : ""}</label>`;
+        area.appendChild(box);
+      } else {
+        const maxAttr = Number(f.maxLength || 0) > 0 ? `maxlength="${Number(f.maxLength)}"` : "";
+        const hintParts = [];
+        if (Number(f.maxLength || 0) > 0) hintParts.push(`Ukomo: ${Number(f.maxLength)}`);
+        if (f.separatorChar && Number(f.maxSeparators || 0) > 0) hintParts.push(`Mkato '${f.separatorChar}' max ${Number(f.maxSeparators)}`);
+        if (f.autoDateFromYmd) hintParts.push(`Mf. 19990101 → 01 JAN 1999`);
+        const subHint = hintParts.length ? ` <span style="color:#64748b;font-weight:500;">(${hintParts.join(" · ")})</span>` : "";
+
+        const dateBtnHtml = f.autoDateFromYmd
+          ? `<button type="button" class="btn btn-green" style="padding:7px 10px;font-size:11px;white-space:nowrap;" onclick="detectDateInUserField('${f.id}')">📅 Tambua Tarehe</button>`
+          : "";
+
+        box.innerHTML = `
+          <label>${f.name}${f.required ? " *" : ""}${subHint}</label>
+          <div class="date-detect-row">
+            <input id="user-inp-${f.id}" type="text" ${maxAttr} placeholder="Ingiza ${f.name}" oninput="onUserInput('${f.id}', this.value)" />
+            ${dateBtnHtml}
+          </div>
+          <div id="user-warn-${f.id}" class="rule-warn-inline"></div>
+        `;
+        area.appendChild(box);
+      }
+    });
+
+    requestAnimationFrame(() => {
+      sigCanvases.forEach(s => {
+        const c = document.getElementById("sig-canvas-" + s.id);
+        if (c) attachSignaturePad(c, s.id);
+      });
+    });
+  }
+
+  function onUserInput(id, val) {
+    const fMeta = (activeUserTemplate?.fields || []).find(x => x.id === id);
+    const inp = document.getElementById("user-inp-" + id);
+    const warnEl = document.getElementById("user-warn-" + id);
+
+    if (!fMeta) {
+      userFormValues[id] = val;
+      return;
+    }
+
+    const res = applyFieldTextRules(val, fMeta);
+    userFormValues[id] = res.value;
+
+    if (inp && inp.value !== res.value) {
+      inp.value = res.value;
+    }
+    if (warnEl) {
+      warnEl.textContent = res.rejectedMsg || "";
+    }
+    refreshGeneratedPreview();
+  }
+
+  function refreshGeneratedPreview() {
+    const wrap = document.getElementById("user-generated-sheet-wrap");
+    if (!wrap || wrap.classList.contains("hidden") || !activeUserTemplate) return;
+    buildGeneratedSheet();
+  }
+
+  function waitForPreviewAssets(root) {
+    const images = Array.from(root.querySelectorAll("img"));
+    const imageTasks = images.map(img => {
+      if (img.complete && img.naturalWidth > 0) {
+        return typeof img.decode === "function" ? img.decode().catch(() => {}) : Promise.resolve();
+      }
+      return new Promise(resolve => {
+        img.onload = () => resolve();
+        img.onerror = () => resolve();
+      });
+    });
+    const fontsTask = document.fonts && document.fonts.ready ? document.fonts.ready.catch(() => {}) : Promise.resolve();
+    return Promise.all([fontsTask, ...imageTasks]);
+  }
+
+  async function buildGeneratedSheet() {
+    const firstSheet = document.getElementById("user-print-sheet");
+    if (!firstSheet) return;
+    const tpl = (activeUserTemplate && templates.find(t => t.id === activeUserTemplate.id)) || activeUserTemplate;
+    if (!tpl) return;
+    activeUserTemplate = tpl;
+
+    const stage = firstSheet.parentElement;
+    stage.querySelectorAll(".user-print-page").forEach(el => {
+      if (el !== firstSheet) el.remove();
+    });
+
+    const fieldsList = Array.isArray(tpl.fields) ? tpl.fields : [];
+    const maxFieldPage = fieldsList.reduce((m, f) => Math.max(m, Number(f.page || 1)), 1);
+    const pageCount = Math.max(1, Math.min(20, Math.max(Number(tpl.pagesCount || 1), maxFieldPage)));
+    const pages = [firstSheet];
+    firstSheet.classList.add("user-print-page");
+    firstSheet.innerHTML = "";
+    firstSheet.dataset.page = "1";
+
+    for (let pageNo = 2; pageNo <= pageCount; pageNo++) {
+      const page = document.createElement("div");
+      page.className = "a4-sheet user-print-page";
+      page.dataset.page = String(pageNo);
+      stage.appendChild(page);
+      pages.push(page);
+    }
+
+    fieldsList.forEach(item => {
+      const pageNo = Math.max(1, Number(item.page || 1));
+      const sheet = pages[pageNo - 1];
+      if (!sheet) return;
+
+      // Keep Admin-fixed media (including saved background/card images) in the output,
+      // even when that field is intentionally hidden from the customer's input form.
+      const adminMedia = isAdminFixedSource(item) ||
+        ((item.visibleToUsers === false || item.editable === false) &&
+          isVisualBgField(item) && !!getImageSrc(item));
+      if (item.visibleToUsers === false && !adminMedia) return;
+
+      const dom = document.createElement("div");
+      dom.style.position = "absolute";
+      dom.style.zIndex = (item.type === "image" && adminMedia) ? "1" : "5";
+      applyElementStyle(dom, item);
+      dom.style.border = "none";
+      dom.style.background = "transparent";
+      dom.style.pointerEvents = "none";
+
+      if (item.type === "signature") {
+        const sigData = adminMedia ? getImageSrc(item) : (userFormValues[item.id] || "");
+        if (sigData) {
+          const img = document.createElement("img");
+          img.src = sigData;
+          img.style.width = "100%";
+          img.style.height = "100%";
+          img.style.objectFit = item.objectFit || "contain";
+          img.alt = item.name || "Signature";
+          dom.appendChild(img);
+        }
+      } else if (item.type === "image") {
+        const imgSrc = adminMedia ? getImageSrc(item) : (userFormValues[item.id] || "");
+        if (imgSrc) {
+          const img = document.createElement("img");
+          img.src = imgSrc;
+          img.style.width = "100%";
+          img.style.height = "100%";
+          img.style.objectFit = item.objectFit || "contain";
+          img.alt = item.name || "Template image";
+          dom.appendChild(img);
+        }
+      } else if (item.type === "checkbox") {
+        dom.textContent = userFormValues[item.id] || item.content || item.name || "";
+      } else {
+        let outTxt = userFormValues[item.id] ?? item.content ?? "";
+        if (item.autoDateFromYmd) {
+          const dtConv = formatYmdCompactToDdMmmYyyy(outTxt);
+          if (dtConv) outTxt = dtConv;
+        }
+        if (item.forceUppercase !== false) outTxt = String(outTxt).toUpperCase();
+        dom.textContent = outTxt;
+      }
+      sheet.appendChild(dom);
+    });
+
+    const qCfg = tpl.qrConfig;
+    if (qCfg && qCfg.enabled) {
+      const qrHolder = document.createElement("div");
+      qrHolder.className = "qr-node printed";
+      qrHolder.style.left = (qCfg.x ?? 440) + "px";
+      qrHolder.style.top = (qCfg.y ?? 685) + "px";
+      qrHolder.style.zIndex = "8";
+      const cnv = document.createElement("canvas");
+      const payload = buildQrPayloadText(tpl, userFormValues);
+      renderQrStyledToCanvas(cnv, payload, qCfg.size || 105, qCfg.style || "square", qCfg.logoSrc || "");
+      qrHolder.appendChild(cnv);
+      pages[0].appendChild(qrHolder);
+    }
+
+    await Promise.all(pages.map(waitForPreviewAssets));
+  }
+
+  async function useCreditsAndDownloadPdf() {
+    if (!activeUserTemplate || !sessionUser) return;
+
+    const latestTpl = templates.find(t => t.id === activeUserTemplate.id);
+    if (latestTpl) activeUserTemplate = latestTpl;
+
+    const missingReq = (activeUserTemplate.fields || []).find(f => {
+      if (f.visibleToUsers === false || f.editable === false || !f.required) return false;
+      if (isAdminFixedSource(f)) return false;
+      const effectiveVal = userFormValues[f.id];
+      return !String(effectiveVal || "").trim();
+    });
+    if (missingReq) {
+      if (missingReq.type === "signature") {
+        return alert(`Tafadhali chora au pakia saini kwanza kwenye sehemu ya: ${missingReq.name}`);
+      }
+      if (missingReq.type === "image") {
+        return alert(`Tafadhali pakia picha kwanza kwenye sehemu ya: ${missingReq.name}`);
+      }
+      return alert(`Tafadhali jaza sehemu ya lazima: ${missingReq.name}`);
+    }
+
+    // Render the saved template and wait for every image/font before charging or printing.
+    document.getElementById("user-generated-sheet-wrap").classList.remove("hidden");
+    await buildGeneratedSheet();
+
+    const cost = Number(activeUserTemplate.creditCost || 0);
+    let updatedUserObj = null;
+
+    if (sessionUser.role !== "admin" && cost > 0) {
+      if ((sessionUser.credits || 0) < cost) {
+        document.getElementById("user-no-credit-box").classList.remove("hidden");
+        document.getElementById("user-generated-sheet-wrap").classList.add("hidden");
+        document.getElementById("user-pdf-ready-box").classList.add("hidden");
+        return;
+      }
+      sessionUser.credits -= cost;
+      const u = users.find(x => x.id === sessionUser.id);
+      if (u) {
+        u.credits = sessionUser.credits;
+        updatedUserObj = u;
+      }
+      updateTopUserBar();
+    }
+
+    const logEntry = {
+      id: "log_" + Date.now(),
+      userId: sessionUser.id,
+      templateName: activeUserTemplate.name,
+      cost,
+      date: new Date().toLocaleString()
+    };
+    docLogs.unshift(logEntry);
+    saveDb({ user: updatedUserObj, log: logEntry });
+
+    document.getElementById("user-no-credit-box").classList.add("hidden");
+    document.getElementById("user-generated-sheet-wrap").classList.remove("hidden");
+    document.getElementById("user-pdf-ready-box").classList.remove("hidden");
+    document.getElementById("user-generated-sheet-wrap").scrollIntoView({ behavior: "smooth" });
+
+    requestAnimationFrame(() => requestAnimationFrame(() => window.print()));
+  }
+
+  bootApp();
+</script>
+
+<!-- FIREBASE FIRESTORE SYNC BRIDGE -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import {
+    getFirestore,
+    collection,
+    doc,
+    getDocs,
+    setDoc,
+    deleteDoc
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  const FIREBASE_CONFIG = {
+    apiKey: "AIzaSyDDyCIYPcV-zFrIZzg_HtUEZ-4qqT4X-34",
+    authDomain: "docment-nida.firebaseapp.com",
+    projectId: "docment-nida",
+    storageBucket: "docment-nida.firebasestorage.app",
+    messagingSenderId: "245007670104",
+    appId: "1:245007670104:web:cd9102837b0adfa96b632d",
+    measurementId: "G-N10MX7NT23"
+  };
+
+  const hasValidConfig =
+    FIREBASE_CONFIG.apiKey &&
+    !FIREBASE_CONFIG.apiKey.startsWith("WEKA_") &&
+    Boolean(FIREBASE_CONFIG.projectId);
+
+  if (!hasValidConfig) {
+    window.fsSync = {
+      projectId: FIREBASE_CONFIG.projectId || "local",
+      isConnected: () => false,
+      saveUser: async () => {},
+      saveTemplate: async () => {},
+      deleteTemplate: async () => {},
+      saveLog: async () => {},
+      pullAll: async (localUsers, localTpls, localLogs) => ({
+        users: localUsers,
+        templates: localTpls,
+        logs: localLogs
+      })
+    };
+    window.dispatchEvent(new Event("firestoreReady"));
+  } else {
+    try {
+      const app = initializeApp(FIREBASE_CONFIG);
+      const db = getFirestore(app);
+
+      window.fsSync = {
+        projectId: FIREBASE_CONFIG.projectId,
+        isConnected: () => true,
+
+        async saveUser(u) {
+          if (!u) return;
+          const docId = String(u.id || (u.role === "admin" ? "admin-1" : "usr_" + Date.now()));
+          await setDoc(doc(db, "og_users", docId), { ...u, id: docId }, { merge: true });
+        },
+
+        async saveTemplate(t) {
+          if (!t || !t.id) return;
+          const clean = { ...t };
+          delete clean.baseBgSrc;
+          delete clean.basePdf;
+          await setDoc(doc(db, "og_templates", String(t.id)), clean);
+        },
+
+        async deleteTemplate(id) {
+          if (!id) return;
+          await deleteDoc(doc(db, "og_templates", String(id)));
+        },
+
+        async saveLog(l) {
+          if (!l || !l.id) return;
+          await setDoc(doc(db, "og_logs", String(l.id)), l, { merge: true });
+        },
+
+        async pullAll(localUsers, localTpls, localLogs) {
+          const [uSnap, tSnap, lSnap] = await Promise.all([
+            getDocs(collection(db, "og_users")),
+            getDocs(collection(db, "og_templates")),
+            getDocs(collection(db, "og_logs"))
+          ]);
+
+          const mergedUsers = [...(localUsers || [])];
+          uSnap.forEach(d => {
+            const data = { id: d.id, ...d.data() };
+            const idx = mergedUsers.findIndex(
+              x => x.id === data.id || (data.phone && normalizePhone(x.phone) === normalizePhone(data.phone))
+            );
+            if (idx !== -1) mergedUsers[idx] = { ...mergedUsers[idx], ...data };
+            else mergedUsers.push(data);
+          });
+
+          const cloudTpls = [];
+          tSnap.forEach(d => {
+            const data = { id: d.id, ...d.data() };
+            delete data.baseBgSrc;
+            cloudTpls.push(data);
+          });
+
+          const mergedLogs = [...(localLogs || [])];
+          lSnap.forEach(d => {
+            const data = { id: d.id, ...d.data() };
+            if (!mergedLogs.some(x => x.id === data.id)) {
+              mergedLogs.push(data);
+            }
+          });
+
+          return {
+            users: mergedUsers,
+            templates: cloudTpls.length > 0 ? cloudTpls : localTpls,
+            logs: mergedLogs
+          };
+        }
+      };
+
+      window.dispatchEvent(new Event("firestoreReady"));
+    } catch (err) {
+      window.fsSync = {
+        projectId: FIREBASE_CONFIG.projectId || "local",
+        isConnected: () => false,
+        saveUser: async () => {},
+        saveTemplate: async () => {},
+        deleteTemplate: async () => {},
+        saveLog: async () => {},
+        pullAll: async (localUsers, localTpls, localLogs) => ({
+          users: localUsers,
+          templates: localTpls,
+          logs: localLogs
+        })
+      };
+      window.dispatchEvent(new Event("firestoreReady"));
+    }
+  }
+</script>
+</body>
+</html>
