@@ -1269,9 +1269,9 @@
                   </div>
                   <button class="btn btn-primary" onclick="openFillFormForSelected()">TENGENEZA SASA</button>
                 </div>
-                <p id="detail-tpl-desc" style="font-size:12px;color:#475569;margin:0 0 10px;"></p>
-                <div id="detail-input-count" style="font-size:12px;font-weight:800;color:#065f46;margin-bottom:8px;">Input fields: 0</div>
-                <table class="rules-table">
+                <p id="detail-tpl-desc" style="font-size:12px;color:#475569;margin:0;"></p>
+                <div id="detail-input-count" class="hidden"></div>
+                <table class="rules-table hidden" aria-hidden="true">
                   <thead>
                     <tr>
                       <th>Field</th>
@@ -3415,12 +3415,17 @@
     const freshTpl = templates.find(t => t.id === activeUserTemplate.id);
     if (freshTpl) activeUserTemplate = freshTpl;
 
-    document.getElementById("user-fill-section").classList.remove("hidden");
+    const fillSec = document.getElementById("user-fill-section");
+    fillSec.classList.remove("hidden");
     document.getElementById("user-generated-sheet-wrap").classList.add("hidden");
     document.getElementById("user-pdf-ready-box").classList.add("hidden");
     document.getElementById("fill-form-tpl-name").textContent = activeUserTemplate.name;
     buildFillFormInputs();
-    document.getElementById("user-fill-section").scrollIntoView({ behavior: "smooth" });
+    fillSec.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    const firstInp = fillSec.querySelector("input[type='text'], input[type='checkbox'], canvas");
+    if (firstInp && typeof firstInp.focus === "function") {
+      setTimeout(() => firstInp.focus({ preventScroll: true }), 120);
+    }
   }
 
   function closeFillFormSection() {
