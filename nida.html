@@ -1279,6 +1279,24 @@
                   </div>
                 </div>
 
+                <!-- BACKGROUND IMAGE SWITCH (FOR IMAGE FIELD) -->
+                <div id="ed-bg-switch-box" class="admin-fixed-box hidden" style="background:#f0fdf4;border-color:#86efac;color:#14532d;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
+                    <span style="font-size:11px;font-weight:800;">🖼 Background Image (Kwa Mteja Kwenye Fomu)</span>
+                    <div style="display:flex;gap:4px;">
+                      <button type="button" id="btn-bg-mode-on" class="badge-btn vis-on" onclick="setIsBackgroundImage(true)">ON (Background)</button>
+                      <button type="button" id="btn-bg-mode-off" class="badge-btn" onclick="setIsBackgroundImage(false)">OFF (Kawaida)</button>
+                    </div>
+                  </div>
+                  <label style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;margin-bottom:4px;">
+                    <input id="ed-is-bg-image" type="checkbox" onchange="setIsBackgroundImage(this.checked)" />
+                    Weka kama Background Image (Inatokea moja kwa moja mteja akifungua fomu)
+                  </label>
+                  <div id="bg-image-mode-hint" style="font-size:11px;font-weight:500;color:#166534;">
+                    Ikiswitchiwa ON: Picha hii inatokea moja kwa moja mteja anapobonyeza fomu na inabaki hata akipakua PDF.
+                  </div>
+                </div>
+
                 <!-- AUTO REMOVE BACKGROUND (FOR IMAGE & SIGNATURE) -->
                 <div id="ed-bg-remover-box" class="bg-remover-box hidden">
                   <div class="bg-remover-head">
@@ -1537,7 +1555,26 @@
   }
 
   function isAdminFixedSource(item) {
-    return !!(item && isVisualBgField(item) && item.adminFixedSource);
+    return !!(item && isVisualBgField(item) && (item.adminFixedSource || item.isBackgroundImage));
+  }
+
+  function isBackgroundImageField(item) {
+    return !!(item && item.type === "image" && item.isBackgroundImage);
+  }
+
+  function setIsBackgroundImage(isBg) {
+    const f = fields.find(x => x.id === selectedFieldId);
+    if (!f || f.type !== "image" || isFieldLocked(f)) return;
+    f.isBackgroundImage = !!isBg;
+    if (isBg) {
+      f.adminFixedSource = true;
+      f.visibleToUsers = true;
+      f.editable = false;
+      if (!getImageSrc(f) && f.originalSrc) {
+        f.content = f.originalSrc;
+      }
+    }
+    renderBuilderAll();
   }
 
   function getVisualSource(item) {
@@ -3164,6 +3201,7 @@
     const isImg = f.type === "image";
     const showBgBox = isVisualBgField(f);
     document.getElementById("ed-img-tools").classList.toggle("hidden", !isImg);
+    document.getElementById("ed-bg-switch-box").classList.toggle("hidden", !isImg);
     document.getElementById("ed-admin-lock-img-box").classList.toggle("hidden", !showBgBox);
     document.getElementById("ed-bg-remover-box").classList.toggle("hidden", !showBgBox);
   }
@@ -3231,9 +3269,24 @@
 
     const isImg = f.type === "image";
     const showBgBox = isVisualBgField(f);
+    const bgOn = isBackgroundImageField(f);
     document.getElementById("ed-img-tools").classList.toggle("hidden", !isImg);
+    document.getElementById("ed-bg-switch-box").classList.toggle("hidden", !isImg);
     document.getElementById("ed-admin-lock-img-box").classList.toggle("hidden", !showBgBox);
     document.getElementById("ed-bg-remover-box").classList.toggle("hidden", !showBgBox);
+
+    const bgChk = document.getElementById("ed-is-bg-image");
+    const btnBgOn = document.getElementById("btn-bg-mode-on");
+    const btnBgOff = document.getElementById("btn-bg-mode-off");
+    const bgHint = document.getElementById("bg-image-mode-hint");
+    if (bgChk) bgChk.checked = bgOn;
+    if (btnBgOn) btnBgOn.className = "badge-btn " + (bgOn ? "vis-on" : "");
+    if (btnBgOff) btnBgOff.className = "badge-btn " + (!bgOn ? "admin-only" : "");
+    if (bgHint) {
+      bgHint.textContent = bgOn
+        ? "ON: Hii ni Background Image — itatokea moja kwa moja mteja akifungua fomu na kwenye PDF."
+        : "OFF: Picha ya kawaida (si background maalum ya mteja).";
+    }
 
     const fixedOn = isAdminFixedSource(f);
     const btnFixOn = document.getElementById("btn-admin-fixed-on");
@@ -3713,10 +3766,17 @@
 
     const fillSec = document.getElementById("user-fill-section");
     fillSec.classList.remove("hidden");
-    document.getElementById("user-generated-sheet-wrap").classList.add("hidden");
     document.getElementById("user-pdf-ready-box").classList.add("hidden");
     document.getElementById("fill-form-tpl-name").textContent = activeUserTemplate.name;
     buildFillFormInputs();
+    const hasBgImg = (activeUserTemplate.fields || []).some(f => isBackgroundImageField(f) && !!getImageSrc(f));
+    const prevWrap = document.getElementById("user-generated-sheet-wrap");
+    if (hasBgImg && prevWrap) {
+      prevWrap.classList.remove("hidden");
+      buildGeneratedSheet();
+    } else if (prevWrap) {
+      prevWrap.classList.add("hidden");
+    }
     fillSec.scrollIntoView({ behavior: "smooth", block: "nearest" });
     const firstInp = fillSec.querySelector("input[type='text'], input[type='checkbox'], canvas");
     if (firstInp && typeof firstInp.focus === "function") {
@@ -3959,7 +4019,7 @@
           box.innerHTML = `
             <label>${f.name} (Admin ON · Saini ya Admin pekee)</label>
             <div class="admin-fixed-box" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-              <span>🔒 Imewashwa ON na Admin — itatokea moja kwa moja bila user kupakia.</span>
+              <span>${f.isBackgroundImage ? "🖼 Background Image (ON) — inatokea moja kwa moja kwenye fomu ya mteja." : "🔒 Imewashwa ON na Admin — itatokea moja kwa moja bila user kupakia."}</span>
               ${prevHtml}
             </div>
           `;
