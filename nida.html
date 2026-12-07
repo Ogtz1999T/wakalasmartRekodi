@@ -1221,7 +1221,6 @@
           <button id="nav-create-tpl" class="nav-btn active" onclick="navigateTo('create_template')">➕ Create Template</button>
           <button id="nav-saved-list" class="nav-btn" onclick="navigateTo('saved_templates')">📁 Edit / Saved Templates</button>
           <button id="nav-approvals" class="nav-btn" onclick="navigateTo('approvals_admin')">✅ Maombi / Approvals <span id="adm-pending-badge" class="status-pill status-pending hidden" style="margin-left:auto;">0</span></button>
-          <button id="nav-all-user-docs" class="nav-btn" onclick="navigateTo('all_user_docs_admin')">📂 Nyaraka za Users <span id="adm-all-docs-badge" class="status-pill status-approved" style="margin-left:auto;">0</span></button>
           <button id="nav-credits" class="nav-btn" onclick="navigateTo('credits_admin')">🪙 Weka Credits (Admin)</button>
         </div>
 
@@ -1682,27 +1681,6 @@
             </div>
           </div>
           <div id="adm-approvals-list"></div>
-        </section>
-
-        <!-- ADMIN: ALL USER GENERATED DOCUMENTS (DIRECT & APPROVED) -->
-        <section id="view-all-user-docs-admin" class="panel panel-emerald hidden">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
-            <div>
-              <h3 style="margin:0;color:#065f46;">📂 Nyaraka Zote Zilizotengenezwa na Users</h3>
-              <div style="font-size:12px;color:#475569;margin-top:2px;">
-                Kila nyaraka yoyote ambayo user anatengeneza (iwe <b>Direct Download</b> au <b>Approved Request</b>) inaonekana hapa moja kwa moja ili Admin uweze kuikagua, kuona taarifa zake, na kuipakua kama <b>Image (PNG)</b>.
-              </div>
-            </div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-              <input id="adm-user-docs-search" type="text" placeholder="🔍 Tafuta jina la user, simu, au template..." style="width:240px;padding:6px 10px;font-size:12px;" oninput="renderAllUserDocsAdmin()" />
-              <select id="adm-user-docs-filter" style="width:auto;padding:6px 10px;font-size:12px;font-weight:700;" onchange="renderAllUserDocsAdmin()">
-                <option value="all">Zote (Direct &amp; Approved)</option>
-                <option value="direct">Direct Download Pekee</option>
-                <option value="approved_request">Approved Request Pekee</option>
-              </select>
-            </div>
-          </div>
-          <div id="adm-all-user-docs-list"></div>
         </section>
 
         <!-- ADMIN: CREDITS -->
@@ -2672,7 +2650,6 @@
         updateTopUserBar();
         if (!document.getElementById("view-saved-templates").classList.contains("hidden")) renderSavedCards();
         if (!document.getElementById("view-approvals-admin").classList.contains("hidden")) renderApprovalsAdmin();
-        if (!document.getElementById("view-all-user-docs-admin").classList.contains("hidden")) renderAllUserDocsAdmin();
         if (!document.getElementById("view-credits-admin").classList.contains("hidden")) renderCreditsAdmin();
         if (!document.getElementById("view-user-templates").classList.contains("hidden")) {
           renderUserCatalogList();
@@ -2879,16 +2856,10 @@
 
   function updatePendingBadge() {
     const badge = document.getElementById("adm-pending-badge");
-    if (badge) {
-      const pCount = docSubmissions.filter(s => s.status === "pending").length;
-      badge.textContent = pCount;
-      badge.classList.toggle("hidden", pCount === 0);
-    }
-    const allDocsBadge = document.getElementById("adm-all-docs-badge");
-    if (allDocsBadge) {
-      const totalDocs = Array.isArray(userSavedDocs) ? userSavedDocs.length : 0;
-      allDocsBadge.textContent = totalDocs;
-    }
+    if (!badge) return;
+    const pCount = docSubmissions.filter(s => s.status === "pending").length;
+    badge.textContent = pCount;
+    badge.classList.toggle("hidden", pCount === 0);
   }
 
   let cloudPollTimer = null;
@@ -2923,21 +2894,18 @@
     document.getElementById("view-create-template").classList.toggle("hidden", route !== "create_template");
     document.getElementById("view-saved-templates").classList.toggle("hidden", route !== "saved_templates");
     document.getElementById("view-approvals-admin").classList.toggle("hidden", route !== "approvals_admin");
-    document.getElementById("view-all-user-docs-admin").classList.toggle("hidden", route !== "all_user_docs_admin");
     document.getElementById("view-credits-admin").classList.toggle("hidden", route !== "credits_admin");
     document.getElementById("view-user-templates").classList.toggle("hidden", route !== "user_templates");
 
     document.getElementById("nav-create-tpl").classList.toggle("active", route === "create_template");
     document.getElementById("nav-saved-list").classList.toggle("active", route === "saved_templates");
     document.getElementById("nav-approvals").classList.toggle("active", route === "approvals_admin");
-    document.getElementById("nav-all-user-docs").classList.toggle("active", route === "all_user_docs_admin");
     document.getElementById("nav-credits").classList.toggle("active", route === "credits_admin");
 
     const titles = {
       create_template: "Create Template",
       saved_templates: "Edit / Saved Templates",
       approvals_admin: "Maombi / Approvals (Admin)",
-      all_user_docs_admin: "Nyaraka Zote za Users (Admin)",
       credits_admin: "Weka Credits (Admin)",
       user_templates: "Templates"
     };
@@ -2946,7 +2914,6 @@
     if (route === "create_template") renderBuilderAll();
     if (route === "saved_templates") renderSavedCards();
     if (route === "approvals_admin") renderApprovalsAdmin();
-    if (route === "all_user_docs_admin") renderAllUserDocsAdmin();
     if (route === "credits_admin") renderCreditsAdmin();
     if (route === "user_templates") switchUserSubTab("templates");
   }
@@ -5440,96 +5407,6 @@
     }
 
     document.getElementById("user-pdf-ready-box").classList.remove("hidden");
-  }
-
-  async function adminDownloadUserDocument(docId, hdMode = false) {
-    if (!sessionUser || sessionUser.role !== "admin") return alert("Admin pekee.");
-    const rec = userSavedDocs.find(d => d.id === docId);
-    if (!rec) return alert("Nyaraka haikupatikana.");
-    const tpl = templates.find(t => t.id === rec.templateId);
-    if (!tpl) return alert("Template ya nyaraka hii haipo tena.");
-    const valsToUse = (rec.values && Object.keys(rec.values).length > 0) ? rec.values : {};
-    await downloadImageForTemplateAndValues(tpl, valsToUse, hdMode || rec.approvedDownloadMode === "image_hd");
-  }
-
-  function renderAllUserDocsAdmin() {
-    updatePendingBadge();
-    const wrap = document.getElementById("adm-all-user-docs-list");
-    if (!wrap) return;
-
-    const searchQ = (document.getElementById("adm-user-docs-search")?.value || "").trim().toLowerCase();
-    const typeFlt = document.getElementById("adm-user-docs-filter")?.value || "all";
-
-    // Hakikisha approved submissions zote zina rekodi kwenye userSavedDocs pia
-    (docSubmissions || []).forEach(s => {
-      if (s.status === "approved" && !userSavedDocs.some(d => d.submissionId === s.id)) {
-        upsertUserDocumentRecord({
-          submissionId: s.id,
-          userId: s.userId,
-          userName: s.userName,
-          userPhone: s.userPhone,
-          templateId: s.templateId,
-          templateName: s.templateName,
-          cost: s.cost,
-          values: s.values,
-          sourceType: "approved_request",
-          approvedOptionLabel: s.approvedOptionLabel,
-          adminNote: s.adminNote,
-          approvedDownloadMode: s.approvedDownloadMode,
-          createdAt: s.approvedAt || s.date
-        });
-      }
-    });
-
-    const filteredDocs = (userSavedDocs || []).filter(d => {
-      if (typeFlt !== "all" && (d.sourceType || "direct") !== typeFlt) return false;
-      if (!searchQ) return true;
-      const hay = `${d.userName || ""} ${d.userPhone || ""} ${d.templateName || ""} ${JSON.stringify(d.values || {})}`.toLowerCase();
-      return hay.includes(searchQ);
-    });
-
-    if (filteredDocs.length === 0) {
-      wrap.innerHTML = `<div class="req-card" style="color:#64748b;font-size:13px;">Hakuna nyaraka zilizotengenezwa na users zinazolingana na utafutaji huu bado.</div>`;
-      return;
-    }
-
-    wrap.innerHTML = filteredDocs.map(d => {
-      const tpl = templates.find(t => t.id === d.templateId);
-      const tplExists = !!tpl;
-      const isApprovedReq = d.sourceType === "approved_request";
-      const modePill = isApprovedReq
-        ? `<span class="status-pill status-approved">✓ APPROVED REQUEST</span>`
-        : `<span class="status-pill" style="background:#e0e7ff;color:#3730a3;border:1px solid #a5b4fc;">⚡ DIRECT TEMPLATE</span>`;
-
-      const dataSummaryHtml = formatFullDataSummaryHtml(d.values || {}, tpl);
-
-      return `
-        <div class="req-card">
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
-            <div>
-              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                <b style="font-size:14px;color:#0f172a;">${d.templateName || "Nyaraka"}</b>
-                ${modePill}
-              </div>
-              <div style="font-size:12px;color:#334155;margin-top:4px;">
-                👤 Mteja: <b>${d.userName || "Mteja"}</b> (${d.userPhone || "-"}) · 🕒 Tarehe: <b>${d.createdAt || d.date || "-"}</b> · 🪙 Cost: <b>${d.cost || 0} cr</b>
-              </div>
-            </div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              ${tplExists
-                ? `<button type="button" class="btn btn-green" onclick="adminDownloadUserDocument('${d.id}', false)">⬇ Download Image (PNG)</button>
-                   <button type="button" class="btn btn-dark" onclick="adminDownloadUserDocument('${d.id}', true)">✨ Download HD</button>`
-                : `<span style="font-size:11px;color:#991b1b;font-weight:700;">Template imefutwa</span>`
-              }
-            </div>
-          </div>
-          <div style="margin-top:8px;">
-            <div style="font-size:11px;font-weight:800;color:#475569;">📋 Taarifa Alizojaza User:</div>
-            ${dataSummaryHtml}
-          </div>
-        </div>
-      `;
-    }).join("");
   }
 
   function setAdminApprovalFilter(flt) {
