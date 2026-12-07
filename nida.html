@@ -2558,6 +2558,27 @@
     return merged;
   }
 
+  function resolveLatestCreditsForUser(userObj) {
+    if (!userObj) return 0;
+    const uPhone = normalizePhone(userObj.phone);
+    const matches = users.filter(
+      u => u.id === userObj.id || (uPhone && normalizePhone(u.phone) === uPhone)
+    );
+    const userTxs = creditTransactions.filter(
+      tx => tx.userId === userObj.id || (uPhone && normalizePhone(tx.userPhone) === uPhone)
+    );
+    let maxVal = Number(userObj.credits || 0);
+    matches.forEach(m => {
+      const c = Number(m.credits || 0);
+      if (c > maxVal) maxVal = c;
+    });
+    userTxs.forEach(tx => {
+      const c = Number(tx.balanceAfter || 0);
+      if (c > maxVal) maxVal = c;
+    });
+    return maxVal;
+  }
+
   async function syncAllCloudState(renderNow = true, showFeedback = false) {
     updateDbBadge();
     if (!window.fsSync || !window.fsSync.isConnected()) {
@@ -2585,11 +2606,28 @@
       }
 
       if (sessionUser) {
-        const updatedSess = users.find(
-          u => u.id === sessionUser.id || normalizePhone(u.phone) === normalizePhone(sessionUser.phone)
+        const matchedUsers = users.filter(
+          u => u.id === sessionUser.id || (sessionUser.phone && normalizePhone(u.phone) === normalizePhone(sessionUser.phone))
         );
-        if (updatedSess) {
-          sessionUser = updatedSess;
+        if (matchedUsers.length > 0) {
+          const bestMatch = matchedUsers.reduce((best, cur) =>
+            Number(cur.credits || 0) > Number(best.credits || 0) ? cur : best
+          , matchedUsers[0]);
+          const resolvedCr = resolveLatestCreditsForUser({
+            ...sessionUser,
+            ...bestMatch,
+            credits: Math.max(Number(sessionUser.credits || 0), Number(bestMatch.credits || 0))
+          });
+          sessionUser = {
+            ...sessionUser,
+            ...bestMatch,
+            credits: resolvedCr
+          };
+          users.forEach(usr => {
+            if (usr.id === sessionUser.id || (sessionUser.phone && normalizePhone(usr.phone) === normalizePhone(sessionUser.phone))) {
+              usr.credits = sessionUser.credits;
+            }
+          });
           try { localStorage.setItem(DB_SESS, JSON.stringify(sessionUser)); } catch (e) {}
         }
       }
@@ -2726,9 +2764,13 @@
         });
         docLogs = pulled.logs;
         if (Array.isArray(pulled.submissions)) docSubmissions = pulled.submissions;
+        if (Array.isArray(pulled.creditTransactions)) creditTransactions = pulled.creditTransactions;
+        if (Array.isArray(pulled.userSavedDocs)) userSavedDocs = pulled.userSavedDocs;
         try {
           localStorage.setItem(DB_USERS, JSON.stringify(users));
           localStorage.setItem(DB_TPLS, JSON.stringify(templates.map(compactTemplateForLocalStorage)));
+          localStorage.setItem(DB_TX, JSON.stringify(creditTransactions.slice(0, 150)));
+          localStorage.setItem(DB_DOCS, JSON.stringify(userSavedDocs.slice(0, 150)));
         } catch (e) {}
       }
 
@@ -2741,7 +2783,7 @@
           setAuthStatus("");
           return alert("Namba imeshasajiliwa.");
         }
-        const u = { id: "usr_" + Date.now(), name, phone, pass, role: "user", credits: 0 };
+        const u = { id: "usr_" + Date.now(), name, phone, pass, role: "user", credits: 0, updatedAt: new Date().toISOString() };
         users.push(u);
         sessionUser = u;
         await new Promise(resolve => saveDb({ user: u }, resolve));
@@ -2753,7 +2795,7 @@
         const adminFound = resolveAdminLogin(phone, pass);
         if (adminFound) {
           sessionUser = adminFound;
-          saveDb({ user: adminFound });
+          await new Promise(resolve => saveDb({ user: adminFound }, resolve));
           setAuthStatus("");
           bootApp();
           return;
@@ -2768,9 +2810,17 @@
           setAuthStatus("Akaunti haikupatikana kwenye Firestore au neno siri si sahihi.");
           return alert("Taarifa za kuingia si sahihi.");
         }
+        const latestCredits = resolveLatestCreditsForUser(found);
+        found.credits = latestCredits;
+        users.forEach(item => {
+          if (item.id === found.id || (found.phone && normalizePhone(item.phone) === normalizePhone(found.phone))) {
+            item.credits = latestCredits;
+          }
+        });
         sessionUser = found;
         await new Promise(resolve => saveDb({ user: found }, resolve));
         await syncAllCloudState(false, false);
+        sessionUser.credits = resolveLatestCreditsForUser(sessionUser);
         setAuthStatus("");
         bootApp();
       }
@@ -2812,6 +2862,16 @@
     badge.classList.toggle("hidden", pCount === 0);
   }
 
+  let cloudPollTimer = null;
+  function startCloudAutoPoll() {
+    if (cloudPollTimer) clearInterval(cloudPollTimer);
+    cloudPollTimer = setInterval(() => {
+      if (sessionUser && window.fsSync && window.fsSync.isConnected()) {
+        syncAllCloudState(true, false);
+      }
+    }, 20000);
+  }
+
   function bootApp() {
     updateDbBadge();
     if (!sessionUser) {
@@ -2822,6 +2882,8 @@
     document.getElementById("auth-screen").classList.add("hidden");
     document.getElementById("app-shell").classList.remove("hidden");
     updateTopUserBar();
+    startCloudAutoPoll();
+    syncAllCloudState(true, false);
     navigateTo(sessionUser.role === "admin" ? "create_template" : "user_templates");
   }
 
@@ -4109,22 +4171,59 @@
     const uid = document.getElementById("adm-user-sel").value;
     const addVal = Number(document.getElementById("adm-credit-val").value || 0);
     if (!uid || addVal <= 0) return alert("Chagua user na kiasi sahihi.");
-    const u = users.find(x => x.id === uid);
-    if (!u) return;
-    u.credits = Number(u.credits || 0) + addVal;
+    const u = users.find(x => x.id === uid || normalizePhone(x.phone) === normalizePhone(uid));
+    if (!u) return alert("Mtumiaji hakupatikana.");
+
+    const baseCredits = Number(u.credits || 0);
+    const updatedCredits = baseCredits + addVal;
+    users.forEach(usr => {
+      if (usr.id === u.id || (u.phone && normalizePhone(usr.phone) === normalizePhone(u.phone))) {
+        usr.credits = updatedCredits;
+        usr.updatedAt = new Date().toISOString();
+      }
+    });
+    if (sessionUser && (sessionUser.id === u.id || (u.phone && normalizePhone(sessionUser.phone) === normalizePhone(u.phone)))) {
+      sessionUser.credits = updatedCredits;
+    }
+
+    u.credits = updatedCredits;
     const tx = recordCreditTransaction({
       userId: u.id,
       userName: u.name,
       userPhone: u.phone,
       creditsAdded: addVal,
-      amountPaid: addVal * 1000,
+      amountPaid: addVal * 500,
       channel: "Admin Credit Top-Up",
-      note: `Ameongezewa credits ${addVal} na ${sessionUser?.name || "Admin"}`
+      note: `Ameongezewa credits ${addVal} na ${sessionUser?.name || "Admin"} (Salio jipya: ${updatedCredits})`
     });
+    tx.balanceAfter = updatedCredits;
+
     await new Promise(resolve => saveDb({ user: u, creditTx: tx }, resolve));
-    await syncAllCloudState(true, false);
+
+    if (window.fsSync && window.fsSync.isConnected()) {
+      try {
+        const pulled = await window.fsSync.pullAll(users, templates, docLogs, docSubmissions);
+        if (Array.isArray(pulled.users) && pulled.users.length) {
+          users = pulled.users.map(pu => {
+            if (pu.id === u.id || (u.phone && normalizePhone(pu.phone) === normalizePhone(u.phone))) {
+              return { ...pu, credits: Math.max(Number(pu.credits || 0), updatedCredits) };
+            }
+            return pu;
+          });
+        }
+        if (Array.isArray(pulled.creditTransactions)) {
+          creditTransactions = pulled.creditTransactions;
+        }
+        try {
+          localStorage.setItem(DB_USERS, JSON.stringify(users));
+          localStorage.setItem(DB_TX, JSON.stringify(creditTransactions.slice(0, 150)));
+        } catch (e) {}
+      } catch (e) {}
+    }
+
+    updateTopUserBar();
     renderCreditsAdmin();
-    alert(`Credits ${addVal} zimeongezwa kwa ${u.name} kwenye database.`);
+    alert(`Credits ${addVal} zimeongezwa kwa ${u.name} (${u.phone})! Salio jipya: ${updatedCredits} Credits.`);
   }
 
   function filterUserCatalog(q) {
@@ -4984,7 +5083,6 @@
     downloadImageForTemplateAndValues(tpl, sub.values || {}, isHd);
   }
 
-
   function sanitizeValuesForStorage(vals) {
     const out = {};
     if (!vals || typeof vals !== "object") return out;
@@ -5130,239 +5228,185 @@
       const val = valuesMap && valuesMap[f.id] !== undefined ? valuesMap[f.id] : "";
       if (f.type === "image" || f.type === "signature") {
         const hasImg = !!(val || getImageSrc(f));
-        entries.push({ label: f.name, value: hasImg ? "[Picha / Saini Ipo]" : "(Hakuna picha)" });
+        entries.push({ label: f.name, display: hasImg ? "[Picha / Saini Imeambatanishwa]" : "[Hakuna Picha]" });
       } else {
-        entries.push({ label: f.name, value: String(val || "").trim() || "(Tupu)" });
+        entries.push({ label: f.name, display: String(val || "—") });
       }
     });
     if (entries.length === 0 && valuesMap && typeof valuesMap === "object") {
       Object.keys(valuesMap).forEach(k => {
-        entries.push({ label: k, value: String(valuesMap[k] || "(Tupu)") });
+        entries.push({ label: k, display: String(valuesMap[k] || "—") });
       });
     }
-    if (entries.length === 0) {
-      return `<div style="font-size:11px;color:#64748b;margin-top:6px;">Full Data: Hakuna taarifa zilizojazwa.</div>`;
-    }
-    const itemsHtml = entries.map(e =>
-      `<div style="padding:3px 7px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;font-size:11px;">
-        <span style="color:#475569;font-weight:700;">${e.label}:</span>
-        <span style="color:#0f172a;font-weight:800;">${String(e.value).replace(/</g, "&lt;")}</span>
-      </div>`
-    ).join("");
-
-    return `
-      <div style="margin-top:8px;padding-top:8px;border-top:1px dashed #cbd5e1;">
-        <div style="font-size:11px;font-weight:800;color:#1e1b4b;margin-bottom:5px;">📋 Full Data (Taarifa Zote):</div>
-        <div style="display:flex;flex-wrap:wrap;gap:5px;">${itemsHtml}</div>
-      </div>
-    `;
+    if (entries.length === 0) return "<span style='color:#64748b;'>Hakuna taarifa zilizojazwa.</span>";
+    return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:6px;margin-top:6px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px;">` +
+      entries.map(e => `<div style="font-size:11px;"><span style="color:#475569;font-weight:700;">${e.label}:</span> <span style="color:#0f172a;font-weight:800;">${e.display}</span></div>`).join("") +
+      `</div>`;
   }
 
-  function renderUserSecondaryTab(tab) {
-    const body = document.getElementById("sec-panel-body");
-    if (!body || !sessionUser) return;
+  function validateRequiredFields(tpl) {
+    for (const f of (tpl.fields || [])) {
+      if (f.visibleToUsers === false) continue;
+      if (isAdminFixedSource(f)) continue;
+      if (!f.required) continue;
 
-    docSubmissions.forEach(s => {
-      if (s.userId === sessionUser.id && s.status === "approved") {
-        const exists = userSavedDocs.some(d => d.submissionId === s.id);
-        if (!exists) {
-          upsertUserDocumentRecord({
-            submissionId: s.id,
-            userId: s.userId,
-            userName: s.userName,
-            userPhone: s.userPhone,
-            templateId: s.templateId,
-            templateName: s.templateName,
-            cost: s.cost,
-            values: s.values || {},
-            sourceType: "approved_request",
-            approvedOptionLabel: s.approvedOptionLabel || "",
-            adminNote: s.adminNote || "",
-            approvedDownloadMode: s.approvedDownloadMode || "image_png",
-            createdAt: s.createdAt,
-            redownloadedAt: s.lastRedownloadedAt || null
-          });
+      if (f.type === "signature") {
+        const sigVal = userFormValues[f.id] || "";
+        if (!sigVal) {
+          alert(`Sehemu ya saini "${f.name}" inahitajika (chora au pakia saini).`);
+          return false;
+        }
+      } else if (f.type === "image") {
+        const imgVal = userFormValues[f.id] || getImageSrc(f) || "";
+        if (!imgVal) {
+          alert(`Picha "${f.name}" inahitajika (pakia picha).`);
+          return false;
+        }
+      } else {
+        const v = (userFormValues[f.id] || "").trim();
+        if (!v) {
+          alert(`Jaza sehemu inayohitajika: ${f.name}`);
+          return false;
         }
       }
+    }
+    return true;
+  }
+
+  function getApprovedPresetLabel(presetKey, customNote = "") {
+    if (presetKey === "priority_fast") return "⚡ Haraka / Kipaumbele (Priority Approved)";
+    if (presetKey === "watermark_stamp") return " Stamp / Muhuri Maalum wa Approved";
+    if (presetKey === "custom_note") return customNote.trim() || "✍️ Ujumbe Maalum wa Admin";
+    return "✓ Imeidhinishwa Rasmi (Standard Approved)";
+  }
+
+  function onApprovedPresetChange(val) {
+    const noteInp = document.getElementById("rev-admin-note");
+    if (!noteInp) return;
+    if (val === "standard_verified") {
+      noteInp.value = "Imekaguliwa na kuidhinishwa rasmi · Tayari kupakuliwa kama Image.";
+    } else if (val === "priority_fast") {
+      noteInp.value = "Imepewa kipaumbele cha haraka · Imethibitishwa na Admin.";
+    } else if (val === "watermark_stamp") {
+      noteInp.value = "Imewekwa uthibitisho wa Approved na Admin · Pakua Image sasa.";
+    } else if (val === "custom_note") {
+      noteInp.placeholder = "Andika maelezo au chaguo lako maalum hapa...";
+    }
+  }
+
+  async function useCreditsAndDownloadPdf() {
+    if (!activeUserTemplate || !sessionUser) return;
+    const freshTpl = templates.find(t => t.id === activeUserTemplate.id) || activeUserTemplate;
+    activeUserTemplate = freshTpl;
+
+    if (!validateRequiredFields(freshTpl)) return;
+
+    const cost = Number(freshTpl.creditCost || 0);
+    const isAdmin = sessionUser.role === "admin";
+    const needsApproval = !!freshTpl.requireApproval && !isAdmin;
+
+    if (!isAdmin) {
+      const latestCredits = resolveLatestCreditsForUser(sessionUser);
+      sessionUser.credits = latestCredits;
+      const uObj = users.find(x => x.id === sessionUser.id || normalizePhone(x.phone) === normalizePhone(sessionUser.phone));
+      if (uObj) uObj.credits = latestCredits;
+      updateTopUserBar();
+    }
+
+    if (!isAdmin && sessionUser.credits < cost) {
+      document.getElementById("user-no-credit-box").classList.remove("hidden");
+      return;
+    }
+    document.getElementById("user-no-credit-box").classList.add("hidden");
+
+    if (!isAdmin && cost > 0) {
+      sessionUser.credits -= cost;
+      const uObj = users.find(x => x.id === sessionUser.id || normalizePhone(x.phone) === normalizePhone(sessionUser.phone));
+      if (uObj) {
+        uObj.credits = sessionUser.credits;
+        uObj.updatedAt = new Date().toISOString();
+      }
+      users.forEach(usr => {
+        if (usr.id === sessionUser.id || (sessionUser.phone && normalizePhone(usr.phone) === normalizePhone(sessionUser.phone))) {
+          usr.credits = sessionUser.credits;
+          usr.updatedAt = new Date().toISOString();
+        }
+      });
+    }
+
+    const logItem = {
+      id: "log_" + Date.now(),
+      userId: sessionUser.id,
+      userName: sessionUser.name,
+      templateId: freshTpl.id,
+      templateName: freshTpl.name,
+      cost,
+      status: needsApproval ? "pending" : "approved",
+      date: new Date().toLocaleString()
+    };
+    docLogs.unshift(logItem);
+
+    if (needsApproval) {
+      const subItem = {
+        id: "sub_" + Date.now(),
+        userId: sessionUser.id,
+        userName: sessionUser.name,
+        userPhone: sessionUser.phone || "-",
+        templateId: freshTpl.id,
+        templateName: freshTpl.name,
+        cost,
+        values: sanitizeValuesForStorage(userFormValues),
+        status: "pending",
+        approvedPreset: "standard_verified",
+        approvedOptionLabel: "",
+        approvedDownloadMode: "image_png",
+        adminNote: "",
+        date: new Date().toLocaleString(),
+        approvedAt: null,
+        lastRedownloadedAt: null,
+        redownloadCount: 0
+      };
+      docSubmissions.unshift(subItem);
+      const userObj = users.find(x => x.id === sessionUser.id || normalizePhone(x.phone) === normalizePhone(sessionUser.phone)) || sessionUser;
+      updateTopUserBar();
+      await new Promise(resolve => saveDb({ user: userObj, log: logItem, submission: subItem }, resolve));
+      if (window.fsSync && window.fsSync.isConnected()) {
+        await syncAllCloudState(false, false);
+        updateTopUserBar();
+      }
+
+      document.getElementById("user-pdf-ready-box").classList.add("hidden");
+      const pendBox = document.getElementById("user-pending-sent-box");
+      if (pendBox) pendBox.classList.remove("hidden");
+      alert("Maombi yako yametumwa na yako PENDING! Subiri Admin aikague na kuipe Approved ndipo upakue Image.");
+      return;
+    }
+
+    const savedDoc = upsertUserDocumentRecord({
+      userId: sessionUser.id,
+      userName: sessionUser.name,
+      userPhone: sessionUser.phone || "-",
+      templateId: freshTpl.id,
+      templateName: freshTpl.name,
+      cost,
+      values: userFormValues,
+      sourceType: "direct",
+      approvedOptionLabel: "Direct Download",
+      adminNote: "Imetengenezwa moja kwa moja na kupakuliwa kama Image (PNG)."
     });
 
-    if (tab === "my_documents") {
-      const myDocs = userSavedDocs.filter(d => d.userId === sessionUser.id);
-      const myDirectLogs = docLogs.filter(
-        x => x.userId === sessionUser.id && !String(x.templateName || "").includes("(Pending Approval)")
-      );
+    const userObj = users.find(x => x.id === sessionUser.id || normalizePhone(x.phone) === normalizePhone(sessionUser.phone)) || sessionUser;
+    updateTopUserBar();
+    await new Promise(resolve => saveDb({ user: userObj, log: logItem, savedDoc }, resolve));
 
-      let htmlOut = "";
-      if (myDocs.length > 0) {
-        htmlOut += myDocs.map(d => {
-          const tpl = templates.find(t => t.id === d.templateId);
-          const fullDataHtml = formatFullDataSummaryHtml(d.values || {}, tpl);
-          const redlBadge = d.lastRedownloadedAt
-            ? `<div style="font-size:11px;color:#047857;font-weight:800;margin-top:4px;">🔁 Imepakuliwa upya tarehe: ${d.lastRedownloadedAt} (${d.redownloadCount || 1}x)</div>`
-            : `<div style="font-size:11px;color:#64748b;margin-top:4px;">Bado haijapakuliwa upya baada ya kutengenezwa.</div>`;
-          const optTag = d.approvedOptionLabel
-            ? `<span class="status-pill status-approved">${d.approvedOptionLabel}</span>`
-            : `<span class="status-pill status-approved">✓ TAYARI</span>`;
-          const noteHtml = d.adminNote
-            ? `<div style="font-size:11px;color:#334155;margin-top:4px;"><b>Ujumbe wa Admin:</b> ${d.adminNote}</div>`
-            : "";
+    await downloadImageForTemplateAndValues(freshTpl, userFormValues, false);
 
-          return `
-            <div class="req-card">
-              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
-                <div>
-                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                    <b style="font-size:14px;color:#0f172a;">${d.templateName}</b>
-                    ${optTag}
-                  </div>
-                  <div style="font-size:11px;color:#64748b;margin-top:3px;">
-                    Imetengenezwa: ${d.createdAt} · Gharama: ${d.cost} Credits
-                  </div>
-                  ${redlBadge}
-                  ${noteHtml}
-                </div>
-                <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                  <button type="button" class="btn btn-green" onclick="redownloadUserDocument('${d.id}')">⬇ Pakua Upya (PNG)</button>
-                </div>
-              </div>
-              ${fullDataHtml}
-            </div>
-          `;
-        }).join("");
-      }
-
-      if (myDirectLogs.length > 0 && myDocs.length === 0) {
-        htmlOut += myDirectLogs.map(m =>
-          `<div class="req-card">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-              <div>
-                <b style="font-size:14px;">${m.templateName}</b>
-                <div style="font-size:11px;color:#64748b;margin-top:2px;">Tarehe: ${m.date} · Gharama: ${m.cost} Credits</div>
-              </div>
-              <span class="status-pill status-approved">✓ IMEPAKULIWA</span>
-            </div>
-          </div>`
-        ).join("");
-      }
-
-      if (!htmlOut) {
-        body.innerHTML = `<div class="req-card" style="color:#64748b;font-size:13px;">Hakuna nyaraka zilizohifadhiwa kwenye <b>My Documents</b> bado. Nenda <b>Templates</b> na utengeneze nyaraka yako.</div>`;
-      } else {
-        body.innerHTML = htmlOut;
-      }
-      return;
+    if (window.fsSync && window.fsSync.isConnected()) {
+      await syncAllCloudState(false, false);
+      updateTopUserBar();
     }
 
-    if (tab === "my_requests") {
-      const mySubs = docSubmissions.filter(s => s.userId === sessionUser.id);
-      if (mySubs.length === 0) {
-        body.innerHTML = `<div class="req-card" style="color:#64748b;font-size:13px;">Hakuna maombi (requests) yaliyotumwa bado.</div>`;
-        return;
-      }
-
-      body.innerHTML = mySubs.map(s => {
-        const tpl = templates.find(t => t.id === s.templateId);
-        const isApp = s.status === "approved";
-        const pill = isApp
-          ? `<span class="status-pill status-approved">✓ APPROVED</span>`
-          : `<span class="status-pill status-pending">⏳ PENDING</span>`;
-        const optTag = isApp && s.approvedOptionLabel
-          ? `<span class="status-pill status-approved" style="background:#ecfdf5;">${s.approvedOptionLabel}</span>`
-          : "";
-        const redlInfo = s.lastRedownloadedAt
-          ? `<div style="font-size:11px;color:#047857;font-weight:700;margin-top:3px;">🔁 Imepakuliwa upya: ${s.lastRedownloadedAt} (${s.redownloadCount || 1}x)</div>`
-          : "";
-        const noteHtml = s.adminNote
-          ? `<div style="font-size:11px;color:#334155;margin-top:4px;"><b>Ujumbe wa Admin:</b> ${s.adminNote}</div>`
-          : "";
-        const fullDataHtml = formatFullDataSummaryHtml(s.values || {}, tpl);
-        const actionBtn = isApp
-          ? `<button type="button" class="btn btn-green" onclick="downloadApprovedSubmission('${s.id}')">⬇ Pakua Image (PNG)</button>`
-          : `<button type="button" class="btn" disabled>🔒 Inasubiri Idhini</button>`;
-
-        return `
-          <div class="req-card">
-            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
-              <div>
-                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                  <b style="font-size:14px;color:#0f172a;">${s.templateName}</b>
-                  ${pill}
-                  ${optTag}
-                </div>
-                <div style="font-size:11px;color:#64748b;margin-top:3px;">
-                  Imetumwa: ${s.createdAt} · Gharama: ${s.cost} Credits
-                </div>
-                ${redlInfo}
-                ${noteHtml}
-              </div>
-              <div>${actionBtn}</div>
-            </div>
-            ${fullDataHtml}
-          </div>
-        `;
-      }).join("");
-      return;
-    }
-
-    const myCreditHistory = creditTransactions.filter(tx => tx.userId === sessionUser.id);
-    const mineDocLogs = docLogs.filter(x => x.userId === sessionUser.id);
-
-    let txHtml = `
-      <div class="panel panel-emerald" style="margin-bottom:12px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
-          <div>
-            <div style="font-size:13px;font-weight:800;color:#065f46;">🪙 Historia ya Kununua / Kuongezewa Credits</div>
-            <div style="font-size:11px;color:#334155;">Salio la sasa la Credits: <b>${sessionUser.credits || 0} Credits</b> · WhatsApp: <b>${WHATSAPP_CREDITS_DISPLAY}</b></div>
-          </div>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn wa-buy-btn" onclick="openWhatsAppCredits('transactions')">💬 Nunua Credits WhatsApp (0699230406)</button>
-            <span class="pill db-ok">Manunuzi: ${myCreditHistory.length}</span>
-          </div>
-        </div>
-      </div>
-    `;
-
-    if (myCreditHistory.length === 0) {
-      txHtml += `<div class="req-card" style="color:#475569;font-size:13px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-        <span>Hakuna historia ya kununua credits iliyorekodiwa bado. Wasiliana nasi WhatsApp <b>0699230406</b> kununua credits.</span>
-        <button type="button" class="btn wa-buy-btn" onclick="openWhatsAppCredits('transactions_empty')">💬 Nunua Credits WhatsApp</button>
-      </div>`;
-    } else {
-      txHtml += myCreditHistory.map(tx => `
-        <div class="req-card" style="border-left:4px solid #059669;">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-            <div>
-              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                <b style="font-size:14px;color:#065f46;">+${tx.creditsAdded} Credits Zimenunuliwa</b>
-                <span class="status-pill status-approved">${tx.channel || "Credit Purchase"}</span>
-              </div>
-              <div style="font-size:11px;color:#475569;margin-top:3px;">
-                Tarehe: <b>${tx.date}</b> · Salio baada ya muamala: <b>${tx.balanceAfter} Credits</b>
-              </div>
-              <div style="font-size:11px;color:#334155;margin-top:2px;">${tx.note || ""}</div>
-            </div>
-            <div style="text-align:right;">
-              <div style="font-size:13px;font-weight:900;color:#0f172a;">+${tx.creditsAdded} Cr</div>
-              ${tx.amountPaid ? `<div style="font-size:11px;color:#64748b;">TZS ${Number(tx.amountPaid).toLocaleString()}</div>` : ""}
-            </div>
-          </div>
-        </div>
-      `).join("");
-    }
-
-    if (mineDocLogs.length > 0) {
-      txHtml += `<h4 style="margin:14px 0 8px;font-size:13px;color:#334155;">📄 Matumizi ya Credits Kwenye Nyaraka</h4>`;
-      txHtml += mineDocLogs.map(m =>
-        `<div style="padding:9px 10px;background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;margin-bottom:6px;font-size:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
-          <span><b>${m.templateName}</b> · <span style="color:#64748b;">${m.date}</span></span>
-          <span style="font-weight:800;color:#b91c1c;">-${m.cost} Credits</span>
-        </div>`
-      ).join("");
-    }
-
-    txHtml += renderMyTransactionsWhatsAppSwitchHtml();
-    body.innerHTML = txHtml;
-    initMyTransactionsWhatsAppSwitch();
+    document.getElementById("user-pdf-ready-box").classList.remove("hidden");
   }
 
   function setAdminApprovalFilter(flt) {
@@ -5375,106 +5419,161 @@
 
   function renderApprovalsAdmin() {
     updatePendingBadge();
-    const listEl = document.getElementById("adm-approvals-list");
-    if (!listEl) return;
+    const wrap = document.getElementById("adm-approvals-list");
+    if (!wrap) return;
+    wrap.innerHTML = "";
 
-    const filtered = docSubmissions.filter(s => {
-      if (adminApprovalFilter === "all") return true;
-      return s.status === adminApprovalFilter;
-    });
-
-    if (filtered.length === 0) {
-      listEl.innerHTML = `<div class="req-card" style="color:#64748b;font-size:13px;">Hakuna maombi kwenye sehemu hii (${adminApprovalFilter}).</div>`;
+    const list = docSubmissions.filter(s => adminApprovalFilter === "all" ? true : s.status === adminApprovalFilter);
+    if (list.length === 0) {
+      wrap.innerHTML = `<div class="req-card" style="color:#64748b;font-size:13px;">Hakuna maombi ya nyaraka katika kundi hili (${adminApprovalFilter}).</div>`;
       return;
     }
 
-    listEl.innerHTML = filtered.map(s => {
-      const isApp = s.status === "approved";
-      const pill = isApp
-        ? `<span class="status-pill status-approved">✓ APPROVED</span>`
-        : `<span class="status-pill status-pending">⏳ PENDING</span>`;
-      const optBadge = s.approvedOptionLabel
-        ? `<span class="status-pill status-approved" style="background:#ecfdf5;">${s.approvedOptionLabel}</span>`
+    list.forEach(s => {
+      const tpl = templates.find(t => t.id === s.templateId);
+      const pillClass = s.status === "approved" ? "status-approved" : (s.status === "rejected" ? "status-rejected" : "status-pending");
+      const pillLabel = s.status === "approved" ? "✓ APPROVED" : (s.status === "rejected" ? "✕ REJECTED" : "⏳ PENDING");
+
+      const valEntries = Object.entries(s.values || {}).map(([k, v]) => {
+        const fMeta = (tpl?.fields || []).find(x => x.id === k);
+        const fLabel = fMeta ? fMeta.name : k;
+        if (fMeta && (fMeta.type === "signature" || fMeta.type === "image")) {
+          const hasImg = !!v;
+          return `<span style="background:#f1f5f9;padding:2px 7px;border-radius:6px;font-size:11px;"><b>${fLabel}:</b> ${hasImg ? "[Imeambatanishwa]" : "[Tupu]"}</span>`;
+        }
+        return `<span style="background:#f1f5f9;padding:2px 7px;border-radius:6px;font-size:11px;"><b>${fLabel}:</b> ${v || "-"}</span>`;
+      }).join(" ");
+
+      const optBadgeHtml = s.status === "approved" && (s.approvedOptionLabel || s.adminNote)
+        ? `<div style="margin-top:6px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;padding:5px 8px;border-radius:7px;font-size:11px;font-weight:700;">
+             ⚙️ Chaguo la Approved: ${s.approvedOptionLabel || "Standard Approved"}${s.adminNote ? ` · ${s.adminNote}` : ""}
+           </div>`
         : "";
-      const noteLine = s.adminNote ? `<div style="font-size:11px;color:#334155;margin-top:3px;"><b>Chaguo / Note:</b> ${s.adminNote}</div>` : "";
-      return `
-        <div class="req-card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+
+      const card = document.createElement("div");
+      card.className = "req-card";
+      card.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
           <div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
               <b style="font-size:14px;color:#0f172a;">${s.templateName}</b>
-              ${pill}
-              ${optBadge}
+              <span class="status-pill ${pillClass}">${pillLabel}</span>
             </div>
-            <div style="font-size:12px;color:#334155;margin-top:3px;">
-              Mteja: <b>${s.userName}</b> (${s.userPhone || "-"}) · ${s.createdAt}
+            <div style="font-size:12px;color:#475569;margin-top:3px;">
+              Mteja: <b>${s.userName}</b> (${s.userPhone || "-"}) · Tarehe: ${s.date} · Cost: ${s.cost || 0} cr
             </div>
-            ${noteLine}
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button type="button" class="btn btn-primary" onclick="openAdminReviewModal('${s.id}')">✏️ Kagua &amp; Machaguo</button>
-            <button type="button" class="btn btn-green" onclick="quickApproveSubmission('${s.id}')">✅ Approve</button>
-            <button type="button" class="btn" onclick="downloadApprovedSubmission('${s.id}')">🖼 Pakua Image</button>
+            ${s.status !== "approved" ? `<button type="button" class="btn btn-green" onclick="quickApproveSubmission('${s.id}')">✓ Approve</button>` : `<button type="button" class="btn btn-green" onclick="downloadApprovedSubmission('${s.id}')">🖼 Pakua Image</button>`}
+            ${s.status !== "rejected" ? `<button type="button" class="btn btn-danger" onclick="rejectSubmission('${s.id}')">✕ Kataa</button>` : ""}
           </div>
         </div>
+        ${optBadgeHtml}
+        <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">${valEntries || "<span style='font-size:11px;color:#64748b;'>Hakuna taarifa</span>"}</div>
       `;
-    }).join("");
+      wrap.appendChild(card);
+    });
   }
 
-  function onApprovedPresetChange(presetVal) {
-    const noteInp = document.getElementById("rev-admin-note");
-    if (!noteInp) return;
-    if (presetVal === "standard_verified") {
-      noteInp.value = "Imekaguliwa na kuidhinishwa rasmi · Tayari kupakuliwa kama Image.";
-    } else if (presetVal === "priority_fast") {
-      noteInp.value = "Imeidhinishwa kwa kipaumbele (Priority Approved) · Pakua Image sasa.";
-    } else if (presetVal === "watermark_stamp") {
-      noteInp.value = "Imeidhinishwa pamoja na muhuri maalum wa uthibitisho.";
-    }
+  function quickApproveSubmission(subId) {
+    const s = docSubmissions.find(x => x.id === subId);
+    if (!s) return;
+    s.status = "approved";
+    s.approvedPreset = s.approvedPreset || "standard_verified";
+    s.approvedOptionLabel = s.approvedOptionLabel || getApprovedPresetLabel(s.approvedPreset);
+    s.approvedDownloadMode = s.approvedDownloadMode || "image_png";
+    s.adminNote = s.adminNote || "Imekaguliwa na kuidhinishwa · Tayari kupakuliwa kama Image.";
+    s.approvedAt = new Date().toLocaleString();
+
+    const log = docLogs.find(l => l.userId === s.userId && l.templateId === s.templateId && l.date === s.date);
+    if (log) log.status = "approved";
+
+    const savedDoc = upsertUserDocumentRecord({
+      submissionId: s.id,
+      userId: s.userId,
+      userName: s.userName,
+      userPhone: s.userPhone,
+      templateId: s.templateId,
+      templateName: s.templateName,
+      cost: s.cost,
+      values: s.values,
+      sourceType: "approved_request",
+      approvedOptionLabel: s.approvedOptionLabel,
+      adminNote: s.adminNote,
+      approvedDownloadMode: s.approvedDownloadMode,
+      createdAt: s.approvedAt
+    });
+
+    saveDb({ submission: s, log, savedDoc });
+    renderApprovalsAdmin();
+    alert(`Maombi ya ${s.userName} (${s.templateName}) yamekuwa APPROVED! Sasa mteja anaweza kupakua Image (PNG).`);
+  }
+
+  function rejectSubmission(subId) {
+    const s = docSubmissions.find(x => x.id === subId);
+    if (!s) return;
+    if (!confirm(`Una uhakika unakataa maombi ya ${s.userName} (${s.templateName})?`)) return;
+    s.status = "rejected";
+    s.approvedAt = new Date().toLocaleString();
+    const log = docLogs.find(l => l.userId === s.userId && l.templateId === s.templateId && l.date === s.date);
+    if (log) log.status = "rejected";
+    saveDb({ submission: s, log });
+    renderApprovalsAdmin();
   }
 
   function openAdminReviewModal(subId) {
-    const sub = docSubmissions.find(s => s.id === subId);
-    if (!sub) return;
+    const s = docSubmissions.find(x => x.id === subId);
+    if (!s) return;
     reviewingSubId = subId;
-    const tpl = templates.find(t => t.id === sub.templateId);
+    const tpl = templates.find(t => t.id === s.templateId);
 
-    document.getElementById("rev-modal-title").textContent = `Kagua & Machaguo: ${sub.templateName}`;
-    document.getElementById("rev-modal-sub").textContent = `Mteja: ${sub.userName} (${sub.userPhone || "-"}) · Status: ${sub.status.toUpperCase()}`;
+    document.getElementById("rev-modal-title").textContent = `Kagua & Machaguo: ${s.templateName}`;
+    document.getElementById("rev-modal-sub").textContent = `Mteja: ${s.userName} (${s.userPhone || "-"}) · Hali: ${s.status.toUpperCase()}`;
 
     const presetSel = document.getElementById("rev-approved-preset");
     const dlModeSel = document.getElementById("rev-approved-dl-mode");
     const noteInp = document.getElementById("rev-admin-note");
 
-    if (presetSel) presetSel.value = sub.approvedOptionPreset || "standard_verified";
-    if (dlModeSel) dlModeSel.value = sub.approvedDownloadMode || "image_png";
-    if (noteInp) noteInp.value = sub.adminNote || "Imekaguliwa na kuidhinishwa rasmi · Tayari kupakuliwa kama Image.";
+    if (presetSel) presetSel.value = s.approvedPreset || "standard_verified";
+    if (dlModeSel) dlModeSel.value = s.approvedDownloadMode || "image_png";
+    if (noteInp) {
+      noteInp.value = s.adminNote || "Imekaguliwa na kuidhinishwa · Tayari kupakuliwa kama Image.";
+    }
 
-    const container = document.getElementById("rev-modal-fields");
-    container.innerHTML = "";
+    const body = document.getElementById("rev-modal-fields");
+    body.innerHTML = "";
 
-    const tplFields = tpl?.fields || [];
-    const vals = sub.values || {};
+    const fieldList = (tpl?.fields || []).filter(f => f.visibleToUsers !== false && !isAdminFixedSource(f));
+    if (fieldList.length === 0) {
+      Object.entries(s.values || {}).forEach(([k, v]) => {
+        const div = document.createElement("div");
+        div.className = "field-box";
+        div.style.marginBottom = "8px";
+        div.innerHTML = `<label>${k}</label><input type="text" data-rev-key="${k}" value="${v || ""}" />`;
+        body.appendChild(div);
+      });
+    } else {
+      fieldList.forEach(f => {
+        const val = (s.values && s.values[f.id]) || "";
+        const div = document.createElement("div");
+        div.className = "field-box";
+        div.style.marginBottom = "10px";
 
-    tplFields.forEach(f => {
-      if (isAdminFixedSource(f)) return;
-      const curVal = vals[f.id] ?? "";
-      const div = document.createElement("div");
-      div.className = "field-box";
-      div.style.marginBottom = "10px";
-
-      if (f.type === "image" || f.type === "signature") {
-        const imgHtml = curVal
-          ? `<img src="${curVal}" class="user-upload-preview" style="max-height:90px;max-width:200px;" />`
-          : `<span style="font-size:11px;color:#64748b;">(Hakuna picha/saini iliyowekwa)</span>`;
-        div.innerHTML = `<label>${f.name} (${f.type})</label><div style="padding:6px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;">${imgHtml}</div>`;
-      } else {
-        div.innerHTML = `
-          <label>${f.name} (${f.type})</label>
-          <input type="text" data-rev-fid="${f.id}" value="${String(curVal).replace(/"/g, "&quot;")}" />
-        `;
-      }
-      container.appendChild(div);
-    });
+        if (f.type === "signature" || f.type === "image") {
+          div.innerHTML = `
+            <label>${f.name} (${f.type})</label>
+            <div style="display:flex;align-items:center;gap:10px;background:#f8fafc;padding:8px;border-radius:8px;border:1px solid #cbd5e1;">
+              ${val ? `<img src="${val}" style="max-height:64px;max-width:140px;object-fit:contain;" />` : `<span style="font-size:11px;color:#64748b;">Hakuna picha/saini</span>`}
+              <input type="file" accept="image/*" onchange="onAdminReviewImageChange('${f.id}', this)" style="font-size:11px;" />
+            </div>
+          `;
+        } else {
+          div.innerHTML = `<label>${f.name}</label><input type="text" data-rev-key="${f.id}" value="${val}" />`;
+        }
+        body.appendChild(div);
+      });
+    }
 
     document.getElementById("admin-review-modal").classList.remove("hidden");
   }
@@ -5484,332 +5583,437 @@
     document.getElementById("admin-review-modal").classList.add("hidden");
   }
 
-  function collectReviewModalValues(sub) {
-    const updatedVals = { ...(sub.values || {}) };
-    document.querySelectorAll("#rev-modal-fields [data-rev-fid]").forEach(inp => {
-      const fid = inp.getAttribute("data-rev-fid");
-      updatedVals[fid] = inp.value;
+  function onAdminReviewImageChange(fieldId, inputEl) {
+    const file = inputEl.files && inputEl.files[0];
+    if (!file || !reviewingSubId) return;
+    const s = docSubmissions.find(x => x.id === reviewingSubId);
+    if (!s) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      compressImageDataUrl(reader.result, 520, 0.78, (opt) => {
+        s.values = s.values || {};
+        s.values[fieldId] = opt;
+        openAdminReviewModal(reviewingSubId);
+      });
+    };
+    reader.readAsDataURL(file);
+    inputEl.value = "";
+  }
+
+  function collectReviewFormValuesIntoSubmission(s) {
+    s.values = s.values || {};
+    document.querySelectorAll("#rev-modal-fields input[data-rev-key]").forEach(inp => {
+      const k = inp.getAttribute("data-rev-key");
+      s.values[k] = inp.value;
     });
     const presetVal = document.getElementById("rev-approved-preset")?.value || "standard_verified";
     const dlModeVal = document.getElementById("rev-approved-dl-mode")?.value || "image_png";
-    const noteVal = document.getElementById("rev-admin-note")?.value.trim() || "";
-    const presetLabels = {
-      standard_verified: "✓ Standard Approved",
-      priority_fast: "⚡ Priority Approved",
-      watermark_stamp: "🛡 Stamp Approved",
-      custom_note: "✍️ Custom Approved"
-    };
-    return {
-      updatedVals,
-      presetVal,
-      dlModeVal,
-      noteVal,
-      optionLabel: presetLabels[presetVal] || "✓ Approved"
-    };
+    const noteVal = document.getElementById("rev-admin-note")?.value?.trim() || "";
+
+    s.approvedPreset = presetVal;
+    s.approvedDownloadMode = dlModeVal;
+    s.adminNote = noteVal;
+    s.approvedOptionLabel = getApprovedPresetLabel(presetVal, noteVal);
   }
 
   function previewAdminSubmissionImage() {
     if (!reviewingSubId) return;
-    const sub = docSubmissions.find(s => s.id === reviewingSubId);
-    if (!sub) return;
-    const tpl = templates.find(t => t.id === sub.templateId);
+    const s = docSubmissions.find(x => x.id === reviewingSubId);
+    if (!s) return;
+    collectReviewFormValuesIntoSubmission(s);
+    const tpl = templates.find(t => t.id === s.templateId);
     if (!tpl) return alert("Template haikupatikana.");
-    const collected = collectReviewModalValues(sub);
-    downloadImageForTemplateAndValues(tpl, collected.updatedVals, collected.dlModeVal === "image_hd");
+    downloadImageForTemplateAndValues(tpl, s.values || {}, s.approvedDownloadMode === "image_hd");
   }
 
-  function saveAdminSubmissionEdits(markApproved = false) {
+  function saveAdminSubmissionEdits(alsoApprove) {
     if (!reviewingSubId) return;
-    const sub = docSubmissions.find(s => s.id === reviewingSubId);
-    if (!sub) return;
+    const s = docSubmissions.find(x => x.id === reviewingSubId);
+    if (!s) return;
 
-    const collected = collectReviewModalValues(sub);
-    sub.values = collected.updatedVals;
-    sub.approvedOptionPreset = collected.presetVal;
-    sub.approvedDownloadMode = collected.dlModeVal;
-    sub.approvedOptionLabel = collected.optionLabel;
-    sub.adminNote = collected.noteVal;
-    if (markApproved) {
-      sub.status = "approved";
-      sub.approvedAt = new Date().toLocaleString();
+    collectReviewFormValuesIntoSubmission(s);
+
+    let savedDoc = null;
+    if (alsoApprove) {
+      s.status = "approved";
+      s.approvedAt = new Date().toLocaleString();
+      const log = docLogs.find(l => l.userId === s.userId && l.templateId === s.templateId && l.date === s.date);
+      if (log) log.status = "approved";
+
+      savedDoc = upsertUserDocumentRecord({
+        submissionId: s.id,
+        userId: s.userId,
+        userName: s.userName,
+        userPhone: s.userPhone,
+        templateId: s.templateId,
+        templateName: s.templateName,
+        cost: s.cost,
+        values: s.values,
+        sourceType: "approved_request",
+        approvedOptionLabel: s.approvedOptionLabel,
+        adminNote: s.adminNote,
+        approvedDownloadMode: s.approvedDownloadMode,
+        createdAt: s.approvedAt
+      });
+    } else if (s.status === "approved") {
+      savedDoc = upsertUserDocumentRecord({
+        submissionId: s.id,
+        userId: s.userId,
+        userName: s.userName,
+        userPhone: s.userPhone,
+        templateId: s.templateId,
+        templateName: s.templateName,
+        cost: s.cost,
+        values: s.values,
+        sourceType: "approved_request",
+        approvedOptionLabel: s.approvedOptionLabel,
+        adminNote: s.adminNote,
+        approvedDownloadMode: s.approvedDownloadMode
+      });
     }
 
-    const savedDoc = sub.status === "approved"
-      ? upsertUserDocumentRecord({
-          submissionId: sub.id,
-          userId: sub.userId,
-          userName: sub.userName,
-          userPhone: sub.userPhone,
-          templateId: sub.templateId,
-          templateName: sub.templateName,
-          cost: sub.cost,
-          values: sub.values,
-          sourceType: "approved_request",
-          approvedOptionLabel: sub.approvedOptionLabel,
-          adminNote: sub.adminNote,
-          approvedDownloadMode: sub.approvedDownloadMode,
-          createdAt: sub.createdAt
-        })
-      : null;
-
-    saveDb({ submission: sub, savedDoc });
+    saveDb(savedDoc ? { submission: s, savedDoc } : { submission: s });
     closeAdminReviewModal();
     renderApprovalsAdmin();
-    alert(markApproved
+    alert(alsoApprove
       ? "Machaguo ya Approved yamehifadhiwa na nyaraka imepewa APPROVED! Mteja anaweza kupakua Image (PNG)."
-      : "Machaguo ya Admin yamehifadhiwa."
+      : "Mabadiliko na machaguo ya Approved yamehifadhiwa."
     );
   }
 
-  function quickApproveSubmission(subId) {
-    const sub = docSubmissions.find(s => s.id === subId);
-    if (!sub) return;
-    sub.status = "approved";
-    sub.approvedAt = new Date().toLocaleString();
-    if (!sub.approvedOptionLabel) sub.approvedOptionLabel = "✓ Standard Approved";
-    if (!sub.approvedDownloadMode) sub.approvedDownloadMode = "image_png";
-    if (!sub.adminNote) sub.adminNote = "Imekaguliwa na kuidhinishwa rasmi · Tayari kupakuliwa kama Image.";
+  function renderUserSecondaryTab(tab) {
+    const body = document.getElementById("sec-panel-body");
+    if (!body || !sessionUser) return;
 
-    const savedDoc = upsertUserDocumentRecord({
-      submissionId: sub.id,
-      userId: sub.userId,
-      userName: sub.userName,
-      userPhone: sub.userPhone,
-      templateId: sub.templateId,
-      templateName: sub.templateName,
-      cost: sub.cost,
-      values: sub.values || {},
-      sourceType: "approved_request",
-      approvedOptionLabel: sub.approvedOptionLabel,
-      adminNote: sub.adminNote,
-      approvedDownloadMode: sub.approvedDownloadMode,
-      createdAt: sub.createdAt
-    });
+    const myPhone = normalizePhone(sessionUser.phone);
+    const isMyRecord = (rec) =>
+      rec && (rec.userId === sessionUser.id || (myPhone && normalizePhone(rec.userPhone) === myPhone));
 
-    saveDb({ submission: sub, savedDoc });
-    renderApprovalsAdmin();
-    alert(`Nyaraka ya ${sub.userName} imepewa APPROVED! Mteja anaweza kuipakua kama Image (PNG).`);
-  }
-
-  async function useCreditsAndDownloadPdf() {
-    if (!activeUserTemplate || !sessionUser) return;
-    const tpl = templates.find(t => t.id === activeUserTemplate.id) || activeUserTemplate;
-    activeUserTemplate = tpl;
-    const isAdminUser = sessionUser.role === "admin";
-    const needsApproval = !!tpl.requireApproval && !isAdminUser;
-
-    document.querySelectorAll("#user-inputs-area .rule-warn-inline").forEach(el => {
-      el.textContent = "";
-    });
-
-    for (const f of (tpl.fields || [])) {
-      if (f.visibleToUsers === false) continue;
-      if (isAdminFixedSource(f)) continue;
-      if (!f.editable) continue;
-      const val = userFormValues[f.id];
-      const isEmpty = !val || String(val).trim() === "";
-      if (f.required && isEmpty) {
-        const warnEl = document.getElementById("user-warn-" + f.id);
-        if (warnEl) warnEl.textContent = `${f.name} inahitajika (Required).`;
-        return alert(`Tafadhali jaza/weka: ${f.name}`);
-      }
-      if (!isEmpty && (f.type === "text" || f.type === "date")) {
-        const check = applyFieldTextRules(val, f);
-        if (check.rejectedMsg) {
-          const warnEl = document.getElementById("user-warn-" + f.id);
-          if (warnEl) warnEl.textContent = check.rejectedMsg;
-          return alert(`${f.name}: ${check.rejectedMsg}`);
+    if (tab === "my_documents") {
+      const approvedSubs = docSubmissions.filter(s => isMyRecord(s) && s.status === "approved");
+      approvedSubs.forEach(s => {
+        const exists = userSavedDocs.some(d => d.submissionId === s.id);
+        if (!exists) {
+          upsertUserDocumentRecord({
+            submissionId: s.id,
+            userId: sessionUser.id,
+            userName: s.userName || sessionUser.name,
+            userPhone: s.userPhone || sessionUser.phone || "-",
+            templateId: s.templateId,
+            templateName: s.templateName,
+            cost: s.cost,
+            values: s.values,
+            sourceType: "approved_request",
+            approvedOptionLabel: s.approvedOptionLabel,
+            adminNote: s.adminNote,
+            approvedDownloadMode: s.approvedDownloadMode,
+            createdAt: s.approvedAt || s.date,
+            redownloadedAt: s.lastRedownloadedAt || null
+          });
         }
-      }
-    }
-
-    const cost = Number(tpl.creditCost || 0);
-    if (!isAdminUser) {
-      if (Number(sessionUser.credits || 0) < cost) {
-        document.getElementById("user-no-credit-box").classList.remove("hidden");
-        return;
-      }
-      sessionUser.credits = Number(sessionUser.credits || 0) - cost;
-      const uRef = users.find(u => u.id === sessionUser.id);
-      if (uRef) uRef.credits = sessionUser.credits;
-      updateTopUserBar();
-    }
-
-    if (needsApproval) {
-      const subRecord = {
-        id: "sub_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
-        userId: sessionUser.id,
-        userName: sessionUser.name,
-        userPhone: sessionUser.phone || "",
-        templateId: tpl.id,
-        templateName: tpl.name,
-        cost: cost,
-        status: "pending",
-        values: { ...userFormValues },
-        createdAt: new Date().toLocaleString()
-      };
-      docSubmissions.unshift(subRecord);
-
-      const logEntry = {
-        id: "log_" + Date.now(),
-        userId: sessionUser.id,
-        userName: sessionUser.name,
-        templateId: tpl.id,
-        templateName: tpl.name + " (Pending Approval)",
-        cost,
-        date: new Date().toLocaleString()
-      };
-      docLogs.unshift(logEntry);
-
-      saveDb({
-        user: isAdminUser ? null : sessionUser,
-        submission: subRecord,
-        log: logEntry
       });
 
-      updatePendingBadge();
-      const pendBox = document.getElementById("user-pending-sent-box");
-      if (pendBox) pendBox.classList.remove("hidden");
-      document.getElementById("user-pdf-ready-box").classList.add("hidden");
-      alert("Maombi yako yametumwa kwa Admin na yako PENDING! Admin akishaipa Approved, utapakua Image (PNG).");
+      const myDocs = userSavedDocs.filter(d => isMyRecord(d));
+      if (myDocs.length === 0) {
+        body.innerHTML = `<p style="font-size:13px;color:#64748b;">Hakuna nyaraka zilizohifadhiwa kwenye My Documents bado. Ukishatengeneza au kupewa Approved na Admin, zitaonekana hapa ili upakue au upakue upya (Re-download) wakati wowote.</p>`;
+        return;
+      }
+
+      body.innerHTML = myDocs.map(d => {
+        const tpl = templates.find(t => t.id === d.templateId);
+        const tplExists = !!tpl;
+        const badgeTxt = d.sourceType === "approved_request" ? "✓ APPROVED" : "✓ READY";
+        const optInfo = (d.approvedOptionLabel || d.adminNote)
+          ? `<div style="margin-top:6px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;padding:5px 8px;border-radius:7px;font-size:11px;font-weight:700;">
+               ⚙️ ${d.approvedOptionLabel || "Approved"}${d.adminNote ? ` · ${d.adminNote}` : ""}
+             </div>`
+          : "";
+        const reDlInfo = d.lastRedownloadedAt
+          ? `<div style="font-size:11px;color:#047857;font-weight:700;margin-top:4px;">
+               ↻ Ilipakuliwa upya mwisho: ${d.lastRedownloadedAt} (Jumla ya kupakua upya: ${d.redownloadCount || 1})
+             </div>`
+          : `<div style="font-size:11px;color:#64748b;margin-top:4px;">
+               ↻ Bado haijapakuliwa upya — unaweza kupakua upya bila kukatwa credits.
+             </div>`;
+        const dataSummaryHtml = formatFullDataSummaryHtml(d.values || {}, tpl);
+
+        return `
+          <div class="req-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+              <div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <b style="font-size:14px;">${d.templateName}</b>
+                  <span class="status-pill status-approved">${badgeTxt}</span>
+                </div>
+                <div style="font-size:12px;color:#475569;margin-top:3px;">
+                  Imetengenezwa: <b>${d.createdAt || d.date || "-"}</b> · Credits zilizotumika: <b>${d.cost || 0}</b>
+                </div>
+                ${reDlInfo}
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                ${tplExists
+                  ? `<button type="button" class="btn btn-green" onclick="redownloadUserDocument('${d.id}')">⬇ Pakua Upya (Re-download PNG)</button>`
+                  : `<span style="font-size:11px;color:#991b1b;font-weight:700;">Template imefutwa</span>`
+                }
+              </div>
+            </div>
+            ${optInfo}
+            <div style="margin-top:8px;">
+              <div style="font-size:11px;font-weight:800;color:#334155;">📋 Taarifa Kamili Zilizojazwa:</div>
+              ${dataSummaryHtml}
+            </div>
+          </div>
+        `;
+      }).join("");
       return;
     }
 
-    const createdStamp = new Date().toLocaleString();
-    const logEntry = {
+    if (tab === "my_requests") {
+      const mySubs = docSubmissions.filter(s => isMyRecord(s));
+      const tplOptions = templates
+        .filter(t => t.requireApproval)
+        .map(t => `<option value="${t.id}">${t.name} (${t.creditCost || 0} cr)</option>`)
+        .join("");
+
+      const reqFormHtml = `
+        <div class="req-card" style="background:#f8faff;border-color:#c7d2fe;margin-bottom:14px;">
+          <h4 style="margin:0 0 8px;font-size:13px;color:#1e1b4b;">📩 Tuma Ombi / Request ya Nyaraka kwa Admin</h4>
+          ${tplOptions
+            ? `<div class="row-2" style="margin-bottom:8px;">
+                 <div class="field-box">
+                   <label>Chagua Template ya Kuomba</label>
+                   <select id="my-req-tpl-sel">${tplOptions}</select>
+                 </div>
+                 <div class="field-box">
+                   <label>Maelezo / Taarifa ya Ombi</label>
+                   <input id="my-req-note-inp" type="text" placeholder="Mfano: Naomba ikaguliwe haraka..." />
+                 </div>
+               </div>
+               <button type="button" class="btn btn-primary" onclick="submitQuickDocumentRequest()">📤 Tuma Ombi (Pending)</button>`
+            : `<div style="font-size:12px;color:#475569;">Hakuna template yenye Admin Approval ON kwa sasa. Unaweza kujaza template yoyote moja kwa moja kwenye <b>Templates</b>.</div>`
+          }
+        </div>
+      `;
+
+      if (mySubs.length === 0) {
+        body.innerHTML = reqFormHtml + `<p style="font-size:13px;color:#64748b;">Hujatuma ombi lolote la nyaraka linalohitaji Admin Approval bado.</p>`;
+        return;
+      }
+
+      body.innerHTML = reqFormHtml + mySubs.map(s => {
+        const pillClass = s.status === "approved" ? "status-approved" : (s.status === "rejected" ? "status-rejected" : "status-pending");
+        const pillLabel = s.status === "approved" ? "✓ APPROVED" : (s.status === "rejected" ? "✕ REJECTED" : "⏳ PENDING");
+        const optBanner = s.status === "approved" && (s.approvedOptionLabel || s.adminNote)
+          ? `<div style="margin-top:6px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;padding:5px 8px;border-radius:7px;font-size:11px;font-weight:700;">
+               ⚙️ Chaguo la Approved: ${s.approvedOptionLabel || "Approved"}${s.adminNote ? ` · ${s.adminNote}` : ""}
+             </div>`
+          : "";
+        return `
+          <div class="req-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+              <div>
+                <b>${s.templateName}</b> <span class="status-pill ${pillClass}">${pillLabel}</span>
+                <div style="font-size:12px;color:#475569;margin-top:3px;">Tarehe: ${s.date}${s.approvedAt ? ` · Imeshughulikiwa: ${s.approvedAt}` : ""}</div>
+              </div>
+              <div>
+                ${s.status === "approved"
+                  ? `<button type="button" class="btn btn-green" onclick="downloadApprovedSubmission('${s.id}')">🖼 Pakua Image (PNG)</button>`
+                  : (s.status === "pending" ? `<span style="font-size:11px;color:#92400e;font-weight:700;">Inasubiri idhini ya Admin...</span>` : `<span style="font-size:11px;color:#991b1b;font-weight:700;">Ilikataliwa</span>`)
+                }
+              </div>
+            </div>
+            ${optBanner}
+          </div>
+        `;
+      }).join("");
+      return;
+    }
+
+    if (tab === "my_transactions") {
+      const myTxs = creditTransactions.filter(tx => isMyRecord(tx));
+      const myLogs = docLogs.filter(l => l.userId === sessionUser.id);
+      const currentCredits = resolveLatestCreditsForUser(sessionUser);
+      sessionUser.credits = currentCredits;
+
+      const summaryCard = `
+        <div class="req-card" style="background:#f0fdf4;border-color:#86efac;margin-bottom:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+            <div>
+              <div style="font-size:12px;font-weight:800;color:#065f46;">💳 Salio Lako la Sasa la Credits</div>
+              <div style="font-size:20px;font-weight:900;color:#0f172a;margin-top:2px;">${currentCredits} Credits</div>
+            </div>
+            <div style="font-size:11px;color:#047857;font-weight:700;">
+              Jumla ya ununuzi/kuongezewa: ${myTxs.length} · Nyaraka zilizotengenezwa: ${myLogs.length}
+            </div>
+          </div>
+        </div>
+      `;
+
+      let txListHtml = `<h4 style="margin:0 0 8px;font-size:13px;color:#0f172a;">📥 Historia ya Kuongezewa / Kununua Credits</h4>`;
+      if (myTxs.length === 0) {
+        txListHtml += `<div class="req-card" style="font-size:12px;color:#64748b;">Hakuna muamala wa kuongezewa credits uliorekodiwa bado. Tumia switch ya WhatsApp hapa chini kununua credits haraka.</div>`;
+      } else {
+        txListHtml += myTxs.map(tx => `
+          <div class="req-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div>
+                <b style="color:#059669;">+${tx.creditsAdded} Credits</b>
+                <span class="status-pill status-approved" style="margin-left:6px;">${tx.channel || "Top-Up"}</span>
+                <div style="font-size:12px;color:#475569;margin-top:3px;">${tx.note || "Ununuzi wa credits"} · Tarehe: ${tx.date}</div>
+              </div>
+              <div style="text-align:right;font-size:12px;">
+                <div>Salio baada ya muamala: <b>${tx.balanceAfter ?? "-"} Cr</b></div>
+              </div>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      let usageHtml = `<h4 style="margin:14px 0 8px;font-size:13px;color:#0f172a;">📤 Historia ya Matumizi ya Credits (Nyaraka)</h4>`;
+      if (myLogs.length === 0) {
+        usageHtml += `<div class="req-card" style="font-size:12px;color:#64748b;">Hakuna matumizi ya credits kwenye nyaraka bado.</div>`;
+      } else {
+        usageHtml += myLogs.map(l => `
+          <div class="req-card">
+            <b>${l.templateName}</b> — <span style="color:#b91c1c;font-weight:800;">-${l.cost} ${l.cost === 1 ? "credit" : "credits"}</span> · <span style="color:#64748b;">${l.date}</span>
+          </div>
+        `).join("");
+      }
+
+      const waSwitchHtml = buildWhatsAppCreditsSwitchCardHtml(sessionUser);
+      body.innerHTML = summaryCard + txListHtml + usageHtml + waSwitchHtml;
+      updateWhatsAppCalculatorLink();
+    }
+  }
+
+  function submitQuickDocumentRequest() {
+    if (!sessionUser) return;
+    const tplId = document.getElementById("my-req-tpl-sel")?.value;
+    const note = document.getElementById("my-req-note-inp")?.value?.trim() || "";
+    const tpl = templates.find(t => t.id === tplId);
+    if (!tpl) return alert("Chagua template.");
+
+    const subItem = {
+      id: "sub_" + Date.now(),
+      userId: sessionUser.id,
+      userName: sessionUser.name,
+      userPhone: sessionUser.phone || "-",
+      templateId: tpl.id,
+      templateName: tpl.name,
+      cost: Number(tpl.creditCost || 0),
+      values: note ? { Maelezo_Ombi: note } : {},
+      status: "pending",
+      approvedPreset: "standard_verified",
+      approvedOptionLabel: "",
+      approvedDownloadMode: "image_png",
+      adminNote: "",
+      date: new Date().toLocaleString(),
+      approvedAt: null,
+      lastRedownloadedAt: null,
+      redownloadCount: 0
+    };
+    docSubmissions.unshift(subItem);
+    const logItem = {
       id: "log_" + Date.now(),
       userId: sessionUser.id,
       userName: sessionUser.name,
       templateId: tpl.id,
       templateName: tpl.name,
-      cost,
-      date: createdStamp
+      cost: subItem.cost,
+      status: "pending",
+      date: subItem.date
     };
-    docLogs.unshift(logEntry);
+    docLogs.unshift(logItem);
+    saveDb({ submission: subItem, log: logItem });
+    alert("Ombi lako limetumwa na lina hali ya PENDING. Admin atakagua na kutoa Approved.");
+    renderUserSecondaryTab("my_requests");
+  }
 
-    const savedDoc = upsertUserDocumentRecord({
-      userId: sessionUser.id,
-      userName: sessionUser.name,
-      userPhone: sessionUser.phone || "",
-      templateId: tpl.id,
-      templateName: tpl.name,
-      cost: cost,
-      values: { ...userFormValues },
-      sourceType: "direct",
-      approvedDownloadMode: "image_png",
-      createdAt: createdStamp
-    });
+  const WHATSAPP_ADMIN_PHONE = "255699230406";
+  const WHATSAPP_ADMIN_DISPLAY = "0699230406";
+  const CREDIT_UNIT_PRICE_TZS = 500;
+  let txWhatsAppSwitchOpen = true;
+  let selectedWaCreditsQty = 10;
 
-    saveDb({ user: isAdminUser ? null : sessionUser, log: logEntry, savedDoc });
-
-    const prevWrap = document.getElementById("user-generated-sheet-wrap");
-    if (prevWrap) {
-      prevWrap.classList.remove("hidden");
-      await buildGeneratedSheet();
+  function buildWhatsAppMessageText(customQty = null) {
+    const qty = Math.max(1, Number(customQty ?? selectedWaCreditsQty ?? 10));
+    const amount = qty * CREDIT_UNIT_PRICE_TZS;
+    if (sessionUser) {
+      return `Habari Admin wa OG-TZ Legal Service, naomba kununua *${qty} Credits* (TZS ${amount.toLocaleString()}).\n\nTaarifa za Akaunti Yangu:\n- Jina: ${sessionUser.name}\n- Namba ya Simu: ${sessionUser.phone}\n- Salio la Sasa: ${sessionUser.credits ?? 0} Credits\n\nNaomba mwongozo wa malipo na kuongezewa credits haraka.`;
     }
-
-    document.getElementById("user-pdf-ready-box").classList.remove("hidden");
-    await downloadImageForTemplateAndValues(tpl, userFormValues, false);
+    return `Habari Admin wa OG-TZ Legal Service, naomba kununua *${qty} Credits* (TZS ${amount.toLocaleString()}). Naomba mwongozo wa malipo na kuongezewa credits.`;
   }
 
-  function closePrintPreview() {
-    const wrap = document.getElementById("user-generated-sheet-wrap");
-    if (wrap) wrap.classList.add("hidden");
+  function openWhatsAppCredits(source = "button", customQty = null) {
+    const msg = buildWhatsAppMessageText(customQty);
+    const url = `https://wa.me/${WHATSAPP_ADMIN_PHONE}?text=${encodeURIComponent(msg)}`;
+    window.open(url, "_blank", "noopener,noreferrer");
   }
 
-  function printGeneratedDocument() {
-    if (!activeUserTemplate) return alert("Chagua template kwanza.");
-    downloadImageForTemplateAndValues(activeUserTemplate, userFormValues, false);
-  }
+  function buildWhatsAppCreditsSwitchCardHtml(userObj) {
+    const uName = userObj?.name || "Mteja";
+    const uPhone = userObj?.phone || "-";
+    const uCredits = resolveLatestCreditsForUser(userObj);
+    const checkedAttr = txWhatsAppSwitchOpen ? "checked" : "";
+    const panelHiddenClass = txWhatsAppSwitchOpen ? "" : "hidden";
+    const offers = [5, 10, 20, 50, 100];
 
+    const chipsHtml = offers.map(q => {
+      const activeCls = Number(selectedWaCreditsQty) === q ? "active" : "";
+      return `<button type="button" class="tx-offer-chip ${activeCls}" onclick="selectWaCreditOffer(${q})">${q} Cr (TZS ${(q * CREDIT_UNIT_PRICE_TZS).toLocaleString()})</button>`;
+    }).join("");
 
-  let txWaSwitchOpen = true;
-  let txWaSelectedOfferCredits = null;
-  let txWaCustomCredits = 2;
-
-  function computeCreditOfferPrice(qty) {
-    const c = Math.max(1, Number(qty || 1));
-    // Bei ya kawaida 1 credit = TZS 500; vifurushi vya ofa kwa wanaochukua vifurushi maalum
-    if (c === 10) return { price: 4500, isOffer: true, offerLabel: "Ofa ya 10 Credits (TZS 4,500 badala ya TZS 5,000)" };
-    if (c === 6) return { price: 2800, isOffer: true, offerLabel: "Ofa ya 6 Credits (TZS 2,800 badala ya TZS 3,000)" };
-    if (c === 4) return { price: 1900, isOffer: true, offerLabel: "Ofa ya 4 Credits (TZS 1,900 badala ya TZS 2,000)" };
-    if (c === 2) return { price: 1000, isOffer: false, offerLabel: "2 Credits (TZS 1,000)" };
-    return { price: c * 500, isOffer: false, offerLabel: `${c} Credits (1 Credit = TZS 500)` };
-  }
-
-  function renderMyTransactionsWhatsAppSwitchHtml() {
-    const defName = sessionUser?.name || "";
-    const defPhone = sessionUser?.phone || "";
     return `
-      <div id="my-tx-wa-switch-card" class="tx-wa-switch-card">
+      <div class="tx-wa-switch-card" id="tx-wa-credits-card">
         <div class="tx-wa-switch-head">
           <div>
-            <div class="tx-wa-switch-title">💬 Nunua Credits / Salio Kupitia WhatsApp (0699230406)</div>
-            <div class="tx-wa-switch-sub">1 Credit = TZS 500 · Weka idadi ya credits &amp; bei ya ofa · Fungua WhatsApp moja kwa moja</div>
+            <div class="tx-wa-switch-title">💬 Nunua Credits Moja kwa Moja WhatsApp (${WHATSAPP_ADMIN_DISPLAY})</div>
+            <div class="tx-wa-switch-sub">Washa au zima mwongozo na kitufe cha kununua credits kupitia WhatsApp</div>
           </div>
-          <label class="ios-switch" title="Washa au zima paneli ya kununua Credits WhatsApp">
-            <input id="tx-wa-toggle-input" type="checkbox" ${txWaSwitchOpen ? "checked" : ""} onchange="onToggleTxWaSwitch(this.checked)" />
+          <label class="ios-switch" title="Washa / Zima WhatsApp Credits">
+            <input type="checkbox" id="tx-wa-toggle-switch" ${checkedAttr} onchange="toggleTxWhatsAppSwitch(this.checked)" />
             <span class="ios-slider"></span>
           </label>
         </div>
 
-        <div id="tx-wa-panel-body" class="tx-wa-panel ${txWaSwitchOpen ? "" : "hidden"}">
+        <div id="tx-wa-switch-panel" class="tx-wa-panel ${panelHiddenClass}">
           <div class="tx-wa-lead">
-            Ununuzi wa <b>Credits</b> au <b>Salio</b> hufanyika moja kwa moja kupitia WhatsApp ya Admin kwa namba <b>0699230406</b>.
-            Bei ya kawaida ya Credit moja ni <b>TZS 500</b>; weka idadi ya credits unazohitaji hapa chini (pia kuna <b>bei ya ofa</b> kwa wanaochukua vifurushi maalum).
+            <b>Unahitaji Credits za kutengeneza nyaraka?</b> Nunua credits haraka kwa kuwasiliana na Admin wetu kupitia WhatsApp namba <b>${WHATSAPP_ADMIN_DISPLAY}</b>. Ukishafanya malipo, credits zako zinaongezwa moja kwa moja kwenye akaunti yako (<b>${uName} · ${uPhone}</b>).
           </div>
 
           <div class="tx-wa-steps">
-            <h4>Hatua za kufuata ili kupata huduma hiyo kwa haraka:</h4>
+            <h4>📌 Jinsi ya Kununua Credits Hatua kwa Hatua:</h4>
             <ul>
-              <li><b>Tuma ujumbe WhatsApp:</b> Andika kwenda namba <b>0699230406</b> ukieleza unachohitaji—kwa mfano Credits (kiasi cha TZS 1,000 hadi 5,000) au Salio la Fedha (kiasi cha TZS 1,000 hadi 10,000).</li>
-              <li><b>Jumuisha taarifa za akaunti:</b> Weka jina la akaunti yako na namba yako ya simu ndani ya ujumbe huo ili salio liingizwe kwenye akaunti sahihi bila kuchelewa.</li>
-              <li><b>Subiri uthibitisho na ujazaji wa salio:</b> Admin ataweka Credits au Salio kwenye mfumo wako baada ya malipo kuthibitishwa.</li>
+              <li><b>Hatua 1:</b> Chagua idadi ya credits unazotaka hapa chini (mfano: 10 Credits au weka idadi yako).</li>
+              <li><b>Hatua 2:</b> Bonyeza kitufe cha <b>"Endelea WhatsApp · Nunua Credits Sasa"</b> ili kufungua chat ya WhatsApp kwenda namba <b>${WHATSAPP_ADMIN_DISPLAY}</b> ukiwa na ujumbe uliotayarishwa tayari.</li>
+              <li><b>Hatua 3:</b> Tuma ujumbe huo WhatsApp na ufuate maelekezo ya malipo utakayopewa na Admin.</li>
+              <li><b>Hatua 4:</b> Baada ya malipo kuthibitishwa, credits zako zitawekwa kwenye akaunti yako na utaweza kuona muamala hapa kwenye <b>My Transactions</b>.</li>
             </ul>
           </div>
 
           <div class="tx-wa-calc-box">
             <div class="tx-wa-calc-title">
-              <span>🧮 Weka Idadi ya Credits &amp; Angalia Bei / Ofa</span>
-              <span class="status-pill status-approved">1 Credit = TZS 500</span>
+              <span>🧮 Chagua Kifurushi cha Credits</span>
+              <span style="font-size:11px;color:#059669;">Salio la sasa: ${uCredits} Cr</span>
             </div>
 
-            <div class="tx-offer-chips" id="tx-offer-chips-row">
-              <button type="button" class="tx-offer-chip" data-offer-qty="2" onclick="selectTxOfferQty(2)">2 Cr · TZS 1,000</button>
-              <button type="button" class="tx-offer-chip" data-offer-qty="4" onclick="selectTxOfferQty(4)">🔥 Ofa 4 Cr · TZS 1,900</button>
-              <button type="button" class="tx-offer-chip" data-offer-qty="6" onclick="selectTxOfferQty(6)">🔥 Ofa 6 Cr · TZS 2,800</button>
-              <button type="button" class="tx-offer-chip" data-offer-qty="10" onclick="selectTxOfferQty(10)">🔥 Ofa 10 Cr · TZS 4,500</button>
+            <div class="tx-offer-chips">
+              ${chipsHtml}
             </div>
 
-            <div class="row-3" style="margin-bottom:8px;">
-              <div class="field-box">
-                <label>Idadi ya Credits</label>
-                <input id="tx-wa-credits-qty" type="number" min="1" max="500" value="${txWaCustomCredits}" oninput="onTxWaCalcChange()" />
-              </div>
-              <div class="field-box">
-                <label>Jina la Akaunti</label>
-                <input id="tx-wa-acc-name" type="text" value="${String(defName).replace(/"/g, "&quot;")}" placeholder="Jina la akaunti yako" oninput="onTxWaCalcChange()" />
-              </div>
-              <div class="field-box">
-                <label>Namba ya Simu</label>
-                <input id="tx-wa-acc-phone" type="text" value="${String(defPhone).replace(/"/g, "&quot;")}" placeholder="07XXXXXXXX" oninput="onTxWaCalcChange()" />
-              </div>
+            <div class="field-box" style="margin-bottom:8px;">
+              <label>Idadi ya Credits Unazotaka</label>
+              <input id="tx-wa-qty-input" type="number" min="1" max="10000" value="${selectedWaCreditsQty}" oninput="onWaQtyInputChange(this.value)" />
             </div>
 
             <div class="tx-wa-total-row">
-              <div>
-                <div id="tx-wa-price-detail" style="font-weight:800;color:#065f46;">2 Credits · 1 Credit = TZS 500</div>
-                <div id="tx-wa-offer-note" style="font-size:11px;color:#047857;">Bei ya kawaida: TZS 500 kwa credit moja</div>
-              </div>
-              <div style="text-align:right;">
-                <div style="font-size:10px;color:#475569;font-weight:700;">JUMLA YA KULIPA</div>
-                <div id="tx-wa-total-price" style="font-size:15px;font-weight:900;color:#065f46;">TZS 1,000</div>
-              </div>
+              <span>Kifurushi: <b id="tx-wa-sum-qty">${selectedWaCreditsQty} Credits</b></span>
+              <span>Makadirio ya Malipo: <b id="tx-wa-sum-amt" style="color:#059669;">TZS ${(selectedWaCreditsQty * CREDIT_UNIT_PRICE_TZS).toLocaleString()}</b></span>
             </div>
 
-            <a id="tx-wa-direct-link" class="tx-wa-go-btn" href="https://wa.me/255699230406" target="_blank" rel="noopener noreferrer">
+            <a id="tx-wa-direct-link" class="tx-wa-go-btn" href="https://wa.me/${WHATSAPP_ADMIN_PHONE}?text=${encodeURIComponent(buildWhatsAppMessageText(selectedWaCreditsQty))}" target="_blank" rel="noopener noreferrer">
               <span>💬</span>
-              <span id="tx-wa-btn-label">Fungua WhatsApp (0699230406) · 2 Credits (TZS 1,000)</span>
+              <span>Endelea WhatsApp (${WHATSAPP_ADMIN_DISPLAY}) · Nunua Credits Sasa</span>
             </a>
           </div>
         </div>
@@ -5817,133 +6021,95 @@
     `;
   }
 
-  function onToggleTxWaSwitch(isChecked) {
-    txWaSwitchOpen = !!isChecked;
-    const panel = document.getElementById("tx-wa-panel-body");
+  function toggleTxWhatsAppSwitch(isChecked) {
+    txWhatsAppSwitchOpen = !!isChecked;
+    const panel = document.getElementById("tx-wa-switch-panel");
     if (panel) {
-      panel.classList.toggle("hidden", !txWaSwitchOpen);
-    }
-    if (txWaSwitchOpen) {
-      onTxWaCalcChange();
+      panel.classList.toggle("hidden", !txWhatsAppSwitchOpen);
     }
   }
 
-  function selectTxOfferQty(qty) {
-    const q = Math.max(1, Number(qty || 1));
-    txWaCustomCredits = q;
-    txWaSelectedOfferCredits = q;
-    const inp = document.getElementById("tx-wa-credits-qty");
-    if (inp) inp.value = q;
-    onTxWaCalcChange();
-  }
-
-  function onTxWaCalcChange() {
-    const qtyInp = document.getElementById("tx-wa-credits-qty");
-    const nameInp = document.getElementById("tx-wa-acc-name");
-    const phoneInp = document.getElementById("tx-wa-acc-phone");
-    if (!qtyInp) return;
-
-    const rawQty = parseInt(qtyInp.value, 10);
-    const qty = (!isNaN(rawQty) && rawQty > 0) ? rawQty : 1;
-    txWaCustomCredits = qty;
-
-    const calc = computeCreditOfferPrice(qty);
-    const accName = (nameInp?.value || sessionUser?.name || "Mteja").trim();
-    const accPhone = (phoneInp?.value || sessionUser?.phone || "-").trim();
-
-    document.querySelectorAll("#tx-offer-chips-row .tx-offer-chip").forEach(btn => {
-      const bQty = Number(btn.getAttribute("data-offer-qty") || 0);
-      btn.classList.toggle("active", bQty === qty);
+  function selectWaCreditOffer(qty) {
+    selectedWaCreditsQty = Math.max(1, Number(qty || 10));
+    const inp = document.getElementById("tx-wa-qty-input");
+    if (inp) inp.value = selectedWaCreditsQty;
+    updateWhatsAppCalculatorLink();
+    document.querySelectorAll(".tx-offer-chip").forEach(btn => {
+      const match = btn.textContent.trim().startsWith(selectedWaCreditsQty + " Cr");
+      btn.classList.toggle("active", match);
     });
+  }
 
-    const detailEl = document.getElementById("tx-wa-price-detail");
-    const noteEl = document.getElementById("tx-wa-offer-note");
-    const totalEl = document.getElementById("tx-wa-total-price");
-    const btnLbl = document.getElementById("tx-wa-btn-label");
-    const linkEl = document.getElementById("tx-wa-direct-link");
+  function onWaQtyInputChange(val) {
+    selectedWaCreditsQty = Math.max(1, Number(val || 1));
+    updateWhatsAppCalculatorLink();
+    document.querySelectorAll(".tx-offer-chip").forEach(btn => {
+      const match = btn.textContent.trim().startsWith(selectedWaCreditsQty + " Cr");
+      btn.classList.toggle("active", match);
+    });
+  }
 
-    if (detailEl) detailEl.textContent = `${qty} ${qty === 1 ? "Credit" : "Credits"} · 1 Credit = TZS 500`;
-    if (noteEl) {
-      noteEl.textContent = calc.isOffer
-        ? `🔥 ${calc.offerLabel}`
-        : `Bei ya kawaida: 1 Credit = TZS 500`;
-    }
-    if (totalEl) totalEl.textContent = `TZS ${calc.price.toLocaleString("en-US")}`;
-    if (btnLbl) btnLbl.textContent = `Fungua WhatsApp (0699230406) · ${qty} Cr (TZS ${calc.price.toLocaleString("en-US")})`;
-
-    const waMsg =
-      `Habari Admin (0699230406), nahitaji kununua Credits ${qty} — Jumla: TZS ${calc.price.toLocaleString("en-US")}${calc.isOffer ? " (Bei ya Ofa)" : ""}.\n` +
-      `Jina la Akaunti: ${accName}\n` +
-      `Namba ya Simu: ${accPhone}`;
-
-    if (linkEl) {
-      linkEl.href = `https://wa.me/${WHATSAPP_CREDITS_PHONE}?text=${encodeURIComponent(waMsg)}`;
+  function updateWhatsAppCalculatorLink() {
+    const qty = Math.max(1, Number(selectedWaCreditsQty || 1));
+    const amt = qty * CREDIT_UNIT_PRICE_TZS;
+    const qEl = document.getElementById("tx-wa-sum-qty");
+    const aEl = document.getElementById("tx-wa-sum-amt");
+    const lnk = document.getElementById("tx-wa-direct-link");
+    if (qEl) qEl.textContent = `${qty} ${qty === 1 ? "Credit" : "Credits"}`;
+    if (aEl) aEl.textContent = `TZS ${amt.toLocaleString()}`;
+    if (lnk) {
+      lnk.href = `https://wa.me/${WHATSAPP_ADMIN_PHONE}?text=${encodeURIComponent(buildWhatsAppMessageText(qty))}`;
     }
   }
 
-  function initMyTransactionsWhatsAppSwitch() {
-    onTxWaCalcChange();
-  }
-
-  const WHATSAPP_CREDITS_PHONE = "255699230406";
-  const WHATSAPP_CREDITS_DISPLAY = "0699230406";
-
-  function buildWhatsAppCreditsUrl(contextTag = "general") {
-    const uName = sessionUser?.name || "Mteja";
-    const uPhone = sessionUser?.phone || "-";
-    const uCredits = Number(sessionUser?.credits ?? 0);
-    const tplName = activeUserTemplate?.name ? ` | Nyaraka: ${activeUserTemplate.name}` : "";
-    const msg = `Habari OG-TZ Legal Service, naomba kununua credits. Jina: ${uName} | Simu: ${uPhone} | Salio la sasa: ${uCredits} Cr${tplName}`;
-    return `https://wa.me/${WHATSAPP_CREDITS_PHONE}?text=${encodeURIComponent(msg)}`;
-  }
-
-  function openWhatsAppCredits(contextTag = "general") {
-    const url = buildWhatsAppCreditsUrl(contextTag);
-    window.open(url, "_blank", "noopener,noreferrer");
-  }
-
-  window.addEventListener("DOMContentLoaded", () => {
-    drawIconLive();
-    renderBuilderAll();
+  function initApp() {
+    if (sessionUser) {
+      const found = users.find(u => u.id === sessionUser.id || normalizePhone(u.phone) === normalizePhone(sessionUser.phone));
+      if (found) {
+        found.credits = resolveLatestCreditsForUser(found);
+        sessionUser = found;
+      }
+    }
+    syncTemplateApprovalUI();
     bootApp();
-    if (window.fsSync && window.fsSync.isConnected()) {
-      initFromFirestore();
-    }
-  });
-</script>
+  }
 
-<!-- FIREBASE FIRESTORE SYNC (REST API — NO SDK / NO BUILD STEP NEEDED) -->
+  initApp();
+</script>
 <script>
 (function () {
   const PROJECT_ID = "docment-nida";
   const BASE_URL = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents`;
+  const COL_USERS = "users";
+  const COL_TPLS = "templates";
+  const COL_LOGS = "logs";
+  const COL_SUBS = "submissions";
+  const COL_TX = "credit_transactions";
+  const COL_DOCS = "user_documents";
 
-  const COL_USERS = "og_users";
-  const COL_TPLS = "og_templates";
-  const COL_LOGS = "og_doc_logs";
-  const COL_SUBS = "og_doc_submissions";
-  const COL_TX = "og_credit_transactions";
-  const COL_DOCS = "og_user_documents";
+  let isReady = false;
+  let lastPullAt = 0;
+  let inflightPullPromise = null;
 
-  function toFsValue(v) {
-    if (v === null || v === undefined) return { nullValue: null };
-    if (typeof v === "boolean") return { booleanValue: v };
-    if (typeof v === "number") {
-      if (Number.isInteger(v) && Math.abs(v) < 2147483647) return { integerValue: String(v) };
-      return { doubleValue: v };
+  function toFsValue(val) {
+    if (val === null || val === undefined) return { nullValue: null };
+    if (typeof val === "boolean") return { booleanValue: val };
+    if (typeof val === "number") {
+      if (Number.isInteger(val)) return { integerValue: String(val) };
+      return { doubleValue: val };
     }
-    if (typeof v === "string") return { stringValue: v };
-    if (Array.isArray(v)) {
-      return { arrayValue: { values: v.map(toFsValue) } };
+    if (typeof val === "string") return { stringValue: val };
+    if (Array.isArray(val)) {
+      return { arrayValue: { values: val.map(toFsValue) } };
     }
-    if (typeof v === "object") {
+    if (typeof val === "object") {
       const fields = {};
-      Object.keys(v).forEach(k => {
-        if (v[k] !== undefined) fields[k] = toFsValue(v[k]);
-      });
+      for (const [k, v] of Object.entries(val)) {
+        if (v !== undefined) fields[k] = toFsValue(v);
+      }
       return { mapValue: { fields } };
     }
-    return { stringValue: String(v) };
+    return { stringValue: String(val) };
   }
 
   function fromFsValue(fsVal) {
@@ -5951,172 +6117,142 @@
     if ("stringValue" in fsVal) return fsVal.stringValue;
     if ("integerValue" in fsVal) return Number(fsVal.integerValue);
     if ("doubleValue" in fsVal) return Number(fsVal.doubleValue);
-    if ("booleanValue" in fsVal) return fsVal.booleanValue;
+    if ("booleanValue" in fsVal) return Boolean(fsVal.booleanValue);
     if ("nullValue" in fsVal) return null;
     if ("arrayValue" in fsVal) {
       const arr = fsVal.arrayValue.values || [];
       return arr.map(fromFsValue);
     }
     if ("mapValue" in fsVal) {
-      const obj = {};
+      const out = {};
       const fMap = fsVal.mapValue.fields || {};
-      Object.keys(fMap).forEach(k => {
-        obj[k] = fromFsValue(fMap[k]);
-      });
-      return obj;
+      for (const [k, v] of Object.entries(fMap)) {
+        out[k] = fromFsValue(v);
+      }
+      return out;
     }
     return null;
   }
 
   function docToObj(doc) {
-    const out = {};
-    const fMap = doc.fields || {};
-    Object.keys(fMap).forEach(k => {
-      out[k] = fromFsValue(fMap[k]);
-    });
-    if (!out.id && doc.name) {
-      out.id = doc.name.split("/").pop();
+    if (!doc || !doc.fields) return null;
+    const obj = {};
+    for (const [k, v] of Object.entries(doc.fields)) {
+      obj[k] = fromFsValue(v);
     }
-    return out;
+    if (!obj.id && doc.name) {
+      const parts = doc.name.split("/");
+      obj.id = parts[parts.length - 1];
+    }
+    return obj;
   }
 
-  function sanitizeForFirestore(obj) {
-    const copy = JSON.parse(JSON.stringify(obj));
+  function sanitizeDocId(rawId) {
+    return String(rawId || "doc_" + Date.now()).replace(/[^a-zA-Z0-9_-]/g, "_");
+  }
+
+  function compactForFirestore(obj) {
+    const copy = JSON.parse(JSON.stringify(obj || {}));
     delete copy.baseBgSrc;
     delete copy.basePdf;
     if (Array.isArray(copy.fields)) {
       copy.fields = copy.fields.map(f => {
-        const item = { ...f };
-        const hasSrc = !!(item.content || item.src || item.url);
-        if (hasSrc && item.originalSrc && item.originalSrc.length > 90000) {
-          delete item.originalSrc;
+        const fc = { ...f };
+        if (typeof fc.content === "string" && fc.content.length > 260000) {
+          fc.content = fc.originalSrc && fc.originalSrc.length <= 260000 ? fc.originalSrc : "";
         }
-        return item;
+        if (typeof fc.originalSrc === "string" && fc.originalSrc.length > 260000) {
+          delete fc.originalSrc;
+        }
+        return fc;
+      });
+    }
+    if (copy.values && typeof copy.values === "object") {
+      Object.keys(copy.values).forEach(k => {
+        if (typeof copy.values[k] === "string" && copy.values[k].length > 260000) {
+          copy.values[k] = "";
+        }
       });
     }
     return copy;
   }
 
-  function encodePathSegment(seg) {
-    return encodeURIComponent(String(seg || "doc").replace(/\//g, "_"));
-  }
+  async function upsertDoc(colName, id, dataObj) {
+    const cleanId = sanitizeDocId(id);
+    const payloadObj = compactForFirestore({ ...dataObj, id: cleanId });
+    const fsFields = {};
+    for (const [k, v] of Object.entries(payloadObj)) {
+      if (v !== undefined) fsFields[k] = toFsValue(v);
+    }
 
-  async function upsertDoc(collectionName, docId, dataObj) {
-    const clean = sanitizeForFirestore(dataObj);
-    const safeId = encodePathSegment(docId || clean.id || ("id_" + Date.now()));
-    clean.id = clean.id || safeId;
-
-    const body = { fields: {} };
-    Object.keys(clean).forEach(k => {
-      if (clean[k] !== undefined) body.fields[k] = toFsValue(clean[k]);
-    });
-
-    const url = `${BASE_URL}/${collectionName}/${safeId}`;
+    const url = `${BASE_URL}/${colName}/${encodeURIComponent(cleanId)}`;
     const res = await fetch(url, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body)
+      body: JSON.stringify({ fields: fsFields })
     });
     if (!res.ok) {
-      const errTxt = await res.text();
-      throw new Error(`Firestore write error (${collectionName}/${safeId}): ${res.status} ${errTxt}`);
+      const errText = await res.text();
+      throw new Error(`Firestore PATCH ${colName}/${cleanId} failed (${res.status}): ${errText}`);
     }
-    return await res.json();
+    return res.json();
   }
 
-  async function removeDoc(collectionName, docId) {
-    const safeId = encodePathSegment(docId);
-    const url = `${BASE_URL}/${collectionName}/${safeId}`;
+  async function deleteDoc(colName, id) {
+    const cleanId = sanitizeDocId(id);
+    const url = `${BASE_URL}/${colName}/${encodeURIComponent(cleanId)}`;
     const res = await fetch(url, { method: "DELETE" });
     if (!res.ok && res.status !== 404) {
-      throw new Error(`Firestore delete error (${collectionName}/${safeId}): ${res.status}`);
+      throw new Error(`Firestore DELETE ${colName}/${cleanId} failed (${res.status})`);
     }
   }
 
-  async function listCollection(collectionName) {
-    const items = [];
+  async function listCollection(colName) {
+    const allDocs = [];
     let pageToken = "";
     do {
-      const q = pageToken ? `?pageSize=100&pageToken=${encodeURIComponent(pageToken)}` : `?pageSize=100`;
-      const url = `${BASE_URL}/${collectionName}${q}`;
-      const res = await fetch(url);
+      const q = pageToken ? `?pageSize=100&pageToken=${encodeURIComponent(pageToken)}` : "?pageSize=100";
+      const res = await fetch(`${BASE_URL}/${colName}${q}`);
       if (!res.ok) {
-        throw new Error(`Firestore read error (${collectionName}): ${res.status}`);
+        if (res.status === 404) return [];
+        throw new Error(`Firestore GET ${colName} failed (${res.status})`);
       }
-      const json = await res.json();
-      if (Array.isArray(json.documents)) {
-        json.documents.forEach(d => items.push(docToObj(d)));
-      }
-      pageToken = json.nextPageToken || "";
-    } while (pageToken);
-    return items;
-  }
-
-  function mergeById(localArr, cloudArr, preferCloud = true) {
-    const map = new Map();
-    const putItem = (item) => {
-      if (!item || !item.id) return;
-      if (!map.has(item.id)) {
-        map.set(item.id, item);
-      } else if (preferCloud) {
-        const prev = map.get(item.id);
-        const merged = { ...prev, ...item };
-        if (Array.isArray(item.fields) && Array.isArray(prev.fields)) {
-          merged.fields = item.fields.map(cf => {
-            const pf = prev.fields.find(x => x.id === cf.id || (x.name && x.name === cf.name));
-            const out = { ...cf };
-            if (!out.content && !out.src && !out.url && pf && (pf.content || pf.src || pf.url)) {
-              out.content = pf.content || pf.src || pf.url;
-            }
-            if (!out.originalSrc && pf && pf.originalSrc) {
-              out.originalSrc = pf.originalSrc;
-            }
-            return out;
-          });
+      const data = await res.json();
+      if (Array.isArray(data.documents)) {
+        for (const d of data.documents) {
+          const parsed = docToObj(d);
+          if (parsed) allDocs.push(parsed);
         }
-        map.set(item.id, merged);
       }
-    };
-
-    if (preferCloud) {
-      (cloudArr || []).forEach(putItem);
-      (localArr || []).forEach(putItem);
-    } else {
-      (localArr || []).forEach(putItem);
-      (cloudArr || []).forEach(putItem);
-    }
-    return Array.from(map.values());
+      pageToken = data.nextPageToken || "";
+    } while (pageToken);
+    return allDocs;
   }
 
-  window.fsSync = {
-    projectId: PROJECT_ID,
-    isConnected() {
-      return !!PROJECT_ID;
-    },
-    async saveUser(u) {
-      return upsertDoc(COL_USERS, u.id, u);
-    },
-    async saveTemplate(t) {
-      return upsertDoc(COL_TPLS, t.id, t);
-    },
-    async deleteTemplate(id) {
-      return removeDoc(COL_TPLS, id);
-    },
-    async saveLog(l) {
-      return upsertDoc(COL_LOGS, l.id, l);
-    },
-    async saveSubmission(s) {
-      return upsertDoc(COL_SUBS, s.id, s);
-    },
-    async saveCreditTx(tx) {
-      return upsertDoc(COL_TX, tx.id, tx);
-    },
-    async saveUserDoc(d) {
-      return upsertDoc(COL_DOCS, d.id, d);
-    },
-    async pullAll(localUsers, localTpls, localLogs, localSubs = []) {
-      const localTx = JSON.parse(localStorage.getItem("og_tz_credit_tx_v1") || "[]");
-      const localDocs = JSON.parse(localStorage.getItem("og_tz_my_docs_v1") || "[]");
+  function normPhoneKey(p) {
+    const s = String(p || "").trim().replace(/\s+/g, "");
+    if (s.startsWith("+255")) return "0" + s.slice(4);
+    if (s.startsWith("255") && s.length >= 12) return "0" + s.slice(3);
+    return s;
+  }
+
+  async function pullAll(localUsers, localTemplates, localLogs, localSubs = []) {
+    const now = Date.now();
+    if (inflightPullPromise) {
+      return inflightPullPromise;
+    }
+    if (now - lastPullAt < 1800 && arguments.length === 0) {
+      return {
+        users: JSON.parse(localStorage.getItem("og_tz_users_v1") || "[]"),
+        templates: JSON.parse(localStorage.getItem("og_tz_tpls_v1") || "[]"),
+        logs: JSON.parse(localStorage.getItem("og_tz_logs_v1") || "[]"),
+        submissions: JSON.parse(localStorage.getItem("og_tz_subs_v1") || "[]"),
+        creditTransactions: JSON.parse(localStorage.getItem("og_tz_credit_tx_v1") || "[]"),
+        userSavedDocs: JSON.parse(localStorage.getItem("og_tz_my_docs_v1") || "[]")
+      };
+    }
+
+    inflightPullPromise = (async () => {
       try {
         const [cUsers, cTpls, cLogs, cSubs, cTx, cDocs] = await Promise.all([
           listCollection(COL_USERS),
@@ -6127,42 +6263,132 @@
           listCollection(COL_DOCS).catch(() => [])
         ]);
 
-        const mergedUsers = mergeById(localUsers, cUsers, true);
-        let mergedTpls = mergeById(localTpls, cTpls, true);
-        mergedTpls = mergedTpls.map(t => {
-          const c = { ...t };
-          delete c.baseBgSrc;
-          return c;
-        });
-        const mergedLogs = mergeById(localLogs, cLogs, true);
-        const mergedSubs = mergeById(localSubs, cSubs, true);
-        const mergedTx = mergeById(localTx, cTx, true);
-        const mergedDocs = mergeById(localDocs, cDocs, true);
+        const baseUsers = Array.isArray(localUsers) && localUsers.length
+          ? localUsers
+          : JSON.parse(localStorage.getItem("og_tz_users_v1") || "[]");
+        const baseTpls = Array.isArray(localTemplates) && localTemplates.length
+          ? localTemplates
+          : JSON.parse(localStorage.getItem("og_tz_tpls_v1") || "[]");
+        const baseLogs = Array.isArray(localLogs) && localLogs.length
+          ? localLogs
+          : JSON.parse(localStorage.getItem("og_tz_logs_v1") || "[]");
+        const baseSubs = Array.isArray(localSubs) && localSubs.length
+          ? localSubs
+          : JSON.parse(localStorage.getItem("og_tz_subs_v1") || "[]");
+        const baseTx = JSON.parse(localStorage.getItem("og_tz_credit_tx_v1") || "[]");
+        const baseDocs = JSON.parse(localStorage.getItem("og_tz_my_docs_v1") || "[]");
 
+        const userMap = new Map();
+        for (const u of baseUsers) {
+          if (u && u.id) userMap.set(u.id, { ...u });
+        }
+        for (const cu of cUsers) {
+          if (!cu || !cu.id) continue;
+          const prev = userMap.get(cu.id);
+          if (prev) {
+            const mergedCredits = Math.max(Number(prev.credits || 0), Number(cu.credits || 0));
+            userMap.set(cu.id, { ...prev, ...cu, credits: mergedCredits });
+          } else {
+            userMap.set(cu.id, cu);
+          }
+        }
+        const allUsers = Array.from(userMap.values());
+        for (let i = 0; i < allUsers.length; i++) {
+          const pk = normPhoneKey(allUsers[i].phone);
+          if (!pk) continue;
+          const maxPhoneCredits = allUsers
+            .filter(x => normPhoneKey(x.phone) === pk)
+            .reduce((m, x) => Math.max(m, Number(x.credits || 0)), Number(allUsers[i].credits || 0));
+          allUsers[i].credits = maxPhoneCredits;
+        }
+
+        const tplMap = new Map();
+        for (const t of baseTpls) {
+          if (t && t.id) tplMap.set(t.id, t);
+        }
+        for (const ct of cTpls) {
+          if (ct && ct.id) tplMap.set(ct.id, ct);
+        }
+
+        const logMap = new Map();
+        for (const l of baseLogs) {
+          if (l && l.id) logMap.set(l.id, l);
+        }
+        for (const cl of cLogs) {
+          if (cl && cl.id) logMap.set(cl.id, cl);
+        }
+
+        const subMap = new Map();
+        for (const s of baseSubs) {
+          if (s && s.id) subMap.set(s.id, s);
+        }
+        for (const cs of cSubs) {
+          if (cs && cs.id) subMap.set(cs.id, cs);
+        }
+
+        const txMap = new Map();
+        for (const tx of baseTx) {
+          if (tx && tx.id) txMap.set(tx.id, tx);
+        }
+        for (const ctx of cTx) {
+          if (ctx && ctx.id) txMap.set(ctx.id, ctx);
+        }
+
+        const docMap = new Map();
+        for (const d of baseDocs) {
+          if (d && d.id) docMap.set(d.id, d);
+        }
+        for (const cd of cDocs) {
+          if (cd && cd.id) docMap.set(cd.id, cd);
+        }
+
+        lastPullAt = Date.now();
         return {
-          users: mergedUsers,
-          templates: mergedTpls,
-          logs: mergedLogs,
-          submissions: mergedSubs,
-          creditTransactions: mergedTx,
-          userSavedDocs: mergedDocs
+          users: allUsers,
+          templates: Array.from(tplMap.values()),
+          logs: Array.from(logMap.values()),
+          submissions: Array.from(subMap.values()),
+          creditTransactions: Array.from(txMap.values()),
+          userSavedDocs: Array.from(docMap.values())
         };
-      } catch (e) {
-        return {
-          users: localUsers,
-          templates: localTpls,
-          logs: localLogs,
-          submissions: localSubs,
-          creditTransactions: localTx,
-          userSavedDocs: localDocs
-        };
+      } finally {
+        inflightPullPromise = null;
       }
-    }
+    })();
+
+    return inflightPullPromise;
+  }
+
+  window.fsSync = {
+    projectId: PROJECT_ID,
+    isConnected: () => isReady,
+    saveUser: (u) => upsertDoc(COL_USERS, u.id, u),
+    saveTemplate: (t) => upsertDoc(COL_TPLS, t.id, t),
+    deleteTemplate: (id) => deleteDoc(COL_TPLS, id),
+    saveLog: (l) => upsertDoc(COL_LOGS, l.id, l),
+    saveSubmission: (s) => upsertDoc(COL_SUBS, s.id, s),
+    saveCreditTx: (tx) => upsertDoc(COL_TX, tx.id, tx),
+    saveUserDoc: (d) => upsertDoc(COL_DOCS, d.id, d),
+    pullAll
   };
 
-  window.addEventListener("load", () => {
-    window.dispatchEvent(new Event("firestoreReady"));
-  });
+  async function init() {
+    try {
+      const probe = await fetch(`${BASE_URL}/${COL_TPLS}?pageSize=1`);
+      if (probe.ok || probe.status === 404) {
+        isReady = true;
+      }
+    } catch (_) {
+      isReady = false;
+    }
+    window.dispatchEvent(new CustomEvent("firestoreReady", { detail: { connected: isReady } }));
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
 })();
 </script>
 </body>
