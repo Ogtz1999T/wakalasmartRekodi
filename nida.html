@@ -1906,6 +1906,9 @@
                 <button class="btn" onclick="closeFillFormSection()">✕ Funga</button>
               </div>
 
+              <div style="font-size:11px;color:#166534;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:7px;padding:8px 10px;margin-bottom:10px;">
+                ✓ Taarifa unazoandika zinahifadhiwa moja kwa moja kwenye kifaa hiki. Ukichelewa kujaza au ukurasa ukijifungua upya, utaendelea ulipoishia.
+              </div>
               <div id="user-inputs-area"></div>
 
               <div id="user-no-credit-box" class="alert-box alert-err hidden">
@@ -2607,6 +2610,76 @@
 
   let activeUserTemplate = null;
   let userFormValues = {};
+
+  // Rasimu ya fomu huhifadhiwa kwenye kifaa cha mteja kila anapobadilisha taarifa.
+  // Inarudishwa hata ukurasa ukijirefresh au mtandao ukikatika.
+  function getUserFormDraftKey() {
+    const userKey = sessionUser ? (sessionUser.id || normalizePhone(sessionUser.phone)) : "guest";
+    const tplKey = activeUserTemplate ? activeUserTemplate.id : "no-template";
+    return "ogtz_user_form_draft_v1_" + userKey + "_" + tplKey;
+  }
+
+  function saveUserFormDraft() {
+    if (!activeUserTemplate || !sessionUser) return;
+    try {
+      localStorage.setItem(getUserFormDraftKey(), JSON.stringify({
+        values: userFormValues || {},
+        savedAt: Date.now()
+      }));
+    } catch (err) {
+      // Ikiwa kifaa kimejaa, fomu iendelee kufanya kazi bila kusimamisha mteja.
+      console.warn("Rasimu haikuweza kuhifadhiwa kwenye kifaa hiki.", err);
+    }
+  }
+
+  function loadUserFormDraft() {
+    if (!activeUserTemplate || !sessionUser) return null;
+    try {
+      const raw = localStorage.getItem(getUserFormDraftKey());
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return parsed && parsed.values && typeof parsed.values === "object" ? parsed.values : null;
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function clearUserFormDraft() {
+    try {
+      if (activeUserTemplate && sessionUser) localStorage.removeItem(getUserFormDraftKey());
+    } catch (err) {}
+  }
+
+  function restoreUserFormDraft(values) {
+    if (!values || typeof values !== "object") return;
+    Object.keys(values).forEach(id => {
+      userFormValues[id] = values[id];
+      const input = document.getElementById("user-inp-" + id);
+      if (input) input.value = values[id] == null ? "" : String(values[id]);
+
+      const checkbox = document.querySelector('#user-inputs-area input[type="checkbox"][onchange*="' + id + '"]');
+      if (checkbox) checkbox.checked = !!String(values[id] || "");
+
+      const imagePreview = document.getElementById("user-img-prev-" + id);
+      if (imagePreview && values[id]) {
+        imagePreview.src = values[id];
+        imagePreview.classList.remove("hidden");
+      }
+
+      const sigPreview = document.getElementById("user-sig-prev-" + id);
+      if (sigPreview && values[id]) {
+        sigPreview.src = values[id];
+        sigPreview.classList.remove("hidden");
+      }
+
+      const canvas = document.getElementById("sig-canvas-" + id);
+      if (canvas && values[id]) {
+        requestAnimationFrame(() => {
+          if (canvas._setUploadedImage) canvas._setUploadedImage(values[id]);
+        });
+      }
+    });
+  }
   let userSearchQuery = "";
 
   let fields = [
@@ -3051,6 +3124,12 @@
   function startCloudAutoPoll() {
     if (cloudPollTimer) clearInterval(cloudPollTimer);
     cloudPollTimer = setInterval(() => {
+      // Usivute/kubadilisha data ya ukurasa wakati mteja anajaza fomu.
+      // Hii huzuia fomu kujengwa upya na kufuta alichoandika.
+      const fillSection = document.getElementById("user-fill-section");
+      const isTypingForm = fillSection && !fillSection.classList.contains("hidden");
+      if (isTypingForm) return;
+
       if (sessionUser && window.fsSync && window.fsSync.isConnected()) {
         syncAllCloudState(true, false);
       }
@@ -4613,10 +4692,12 @@
       if (autoOn) {
         processBackgroundRemoval(rawSig, tol, (cleanSig) => {
           userFormValues[fieldId] = cleanSig || rawSig;
+          saveUserFormDraft();
           refreshGeneratedPreview();
         });
       } else {
         userFormValues[fieldId] = rawSig;
+        saveUserFormDraft();
         refreshGeneratedPreview();
       }
     }
@@ -4657,6 +4738,7 @@
       ctx.clearRect(0, 0, width, height);
       hasInk = false;
       userFormValues[fieldId] = "";
+      saveUserFormDraft();
       refreshGeneratedPreview();
       const prev = document.getElementById("user-sig-prev-" + fieldId);
       if (prev) { prev.src = ""; prev.classList.add("hidden"); }
@@ -4671,6 +4753,7 @@
       };
       img.src = dataUrl;
       userFormValues[fieldId] = dataUrl;
+      saveUserFormDraft();
       refreshGeneratedPreview();
       const prev = document.getElementById("user-sig-prev-" + fieldId);
       if (prev) { prev.src = dataUrl; prev.classList.remove("hidden"); }
@@ -4710,6 +4793,7 @@
             cnv._setUploadedImage(finalSig || opt);
           } else {
             userFormValues[fieldId] = finalSig || opt;
+            saveUserFormDraft();
             refreshGeneratedPreview();
             const prev = document.getElementById("user-sig-prev-" + fieldId);
             if (prev) { prev.src = finalSig || opt; prev.classList.remove("hidden"); }
@@ -4775,6 +4859,7 @@
   }
 
   function buildFillFormInputs() {
+    const savedDraft = loadUserFormDraft();
     userFormValues = {};
     const area = document.getElementById("user-inputs-area");
     if (!area) return;
@@ -4896,6 +4981,8 @@
         const c = document.getElementById("sig-canvas-" + s.id);
         if (c) attachSignaturePad(c, s.id);
       });
+      // Rudisha majibu ya awali baada ya sehemu zote za fomu kujengwa.
+      if (savedDraft) restoreUserFormDraft(savedDraft);
     });
   }
 
@@ -4906,6 +4993,7 @@
 
     if (!fMeta) {
       userFormValues[id] = val;
+      saveUserFormDraft();
       return;
     }
 
@@ -4926,6 +5014,7 @@
     if (warnEl) {
       warnEl.textContent = res.rejectedMsg || "";
     }
+    saveUserFormDraft();
     refreshGeneratedPreview();
   }
 
@@ -5572,6 +5661,7 @@
       const pendBox = document.getElementById("user-pending-sent-box");
       if (pendBox) pendBox.classList.remove("hidden");
       alert("Maombi yako yametumwa na yako PENDING! Subiri Admin aikague na kuipe Approved ndipo upakue Image.");
+      clearUserFormDraft();
       return;
     }
 
@@ -5593,6 +5683,7 @@
     await new Promise(resolve => saveDb({ user: userObj, log: logItem, savedDoc }, resolve));
 
     await downloadImageForTemplateAndValues(freshTpl, userFormValues, false);
+    clearUserFormDraft();
 
     if (window.fsSync && window.fsSync.isConnected()) {
       await syncAllCloudState(false, false);
