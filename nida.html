@@ -1160,6 +1160,102 @@
     }
 
 
+  
+    /* ADMIN CREDITS & BLOCK/UNBLOCK ENHANCEMENTS */
+    .cr-mode-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .cr-mode-btn {
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .cr-mode-btn.active-add {
+      background: #059669;
+      border-color: #047857;
+      color: #ffffff;
+    }
+    .cr-mode-btn.active-sub {
+      background: #dc2626;
+      border-color: #b91c1c;
+      color: #ffffff;
+    }
+    .multi-user-box {
+      background: #ffffff;
+      border: 1.5px solid #fcd34d;
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 12px;
+    }
+    .multi-user-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .multi-user-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-height: 155px;
+      overflow-y: auto;
+      padding: 4px 2px;
+    }
+    .u-select-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #0f172a;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+    }
+    .u-select-chip.selected {
+      background: #dcfce7;
+      border-color: #059669;
+      color: #065f46;
+    }
+    .u-select-chip.blocked-chip {
+      border-color: #fca5a5;
+      background: #fef2f2;
+      color: #991b1b;
+    }
+    .u-select-chip.selected.blocked-chip {
+      background: #fee2e2;
+      border-color: #dc2626;
+      color: #7f1d1d;
+    }
+    .status-blocked {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+    }
+    .blocked-screen-banner {
+      background: #fef2f2;
+      border: 1.5px solid #fca5a5;
+      color: #991b1b;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
   </style>
 </head>
 <body>
@@ -1221,6 +1317,7 @@
           <button id="nav-create-tpl" class="nav-btn active" onclick="navigateTo('create_template')">➕ Create Template</button>
           <button id="nav-saved-list" class="nav-btn" onclick="navigateTo('saved_templates')">📁 Edit / Saved Templates</button>
           <button id="nav-approvals" class="nav-btn" onclick="navigateTo('approvals_admin')">✅ Maombi / Approvals <span id="adm-pending-badge" class="status-pill status-pending hidden" style="margin-left:auto;">0</span></button>
+          <button id="nav-all-user-docs" class="nav-btn" onclick="navigateTo('all_user_docs_admin')">📂 Nyaraka za Users <span id="adm-all-docs-badge" class="status-pill status-approved" style="margin-left:auto;">0</span></button>
           <button id="nav-credits" class="nav-btn" onclick="navigateTo('credits_admin')">🪙 Weka Credits (Admin)</button>
         </div>
 
@@ -1683,27 +1780,90 @@
           <div id="adm-approvals-list"></div>
         </section>
 
-        <!-- ADMIN: CREDITS -->
-        <section id="view-credits-admin" class="panel panel-amber hidden">
-          <h3 style="margin:0 0 12px;color:#92400e;">Weka Credits kwa Mtumiaji</h3>
-          <div class="meta-grid" style="margin-bottom:14px;">
-            <div class="field-box">
-              <label>Chagua User</label>
-              <select id="adm-user-sel"></select>
+        <!-- ADMIN: ALL USER GENERATED DOCUMENTS (DIRECT & APPROVED) -->
+        <section id="view-all-user-docs-admin" class="panel panel-emerald hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+            <div>
+              <h3 style="margin:0;color:#065f46;">📂 Nyaraka Zote Zilizotengenezwa na Users</h3>
+              <div style="font-size:12px;color:#475569;margin-top:2px;">
+                Kila nyaraka yoyote ambayo user anatengeneza (iwe <b>Direct Download</b> au <b>Approved Request</b>) inaonekana hapa moja kwa moja ili Admin uweze kuikagua, kuona taarifa zake, na kuipakua kama <b>Image (PNG)</b>.
+              </div>
             </div>
-            <div class="field-box">
-              <label>Idadi ya Credits</label>
-              <input id="adm-credit-val" type="number" min="1" value="10" />
-            </div>
-            <div class="field-box" style="display:flex;align-items:flex-end;">
-              <button class="btn btn-green" style="width:100%;justify-content:center;padding:9px;" onclick="giveCredits()">+ Ongeza Credits</button>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <input id="adm-user-docs-search" type="text" placeholder="🔍 Tafuta jina la user, simu, au template..." style="width:240px;padding:6px 10px;font-size:12px;" oninput="renderAllUserDocsAdmin()" />
+              <select id="adm-user-docs-filter" style="width:auto;padding:6px 10px;font-size:12px;font-weight:700;" onchange="renderAllUserDocsAdmin()">
+                <option value="all">Zote (Direct &amp; Approved)</option>
+                <option value="direct">Direct Download Pekee</option>
+                <option value="approved_request">Approved Request Pekee</option>
+              </select>
             </div>
           </div>
+          <div id="adm-all-user-docs-list"></div>
+        </section>
+
+        <!-- ADMIN: CREDITS & USER ACCESS CONTROL -->
+        <section id="view-credits-admin" class="panel panel-amber hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+            <div>
+              <h3 style="margin:0;color:#92400e;">Weka / Punguza Credits &amp; Dhibiti Users (Block / Unblock)</h3>
+              <div style="font-size:12px;color:#78350f;margin-top:2px;">
+                Sachi user kwa jina au namba ya simu, chagua watu 5 au 10+ kwa pamoja, ongeza au punguza credits, na wa-block au wa-unblock.
+              </div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" id="btn-cr-mode-add" class="cr-mode-btn active-add" onclick="setCreditOperationMode('add')">➕ Ongeza Credits</button>
+              <button type="button" id="btn-cr-mode-sub" class="cr-mode-btn" onclick="setCreditOperationMode('subtract')">➖ Punguza Credits</button>
+            </div>
+          </div>
+
+          <div class="multi-user-box">
+            <div class="multi-user-head">
+              <div style="font-size:12px;font-weight:800;color:#0f172a;">
+                🔍 Sachi &amp; Chagua Users (<span id="adm-selected-count">0</span> wamechaguliwa)
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="btn" style="padding:4px 8px;font-size:11px;" onclick="selectFirstNUsers(5)">✓ Chagua 5</button>
+                <button type="button" class="btn" style="padding:4px 8px;font-size:11px;" onclick="selectFirstNUsers(10)">✓ Chagua 10</button>
+                <button type="button" class="btn" style="padding:4px 8px;font-size:11px;" onclick="clearSelectedCreditUsers()">✕ Futa Chaguo</button>
+              </div>
+            </div>
+
+            <div class="row-2" style="margin-bottom:8px;">
+              <div class="field-box">
+                <label>Tafuta User (Jina au Namba ya Simu)</label>
+                <input id="adm-user-search" type="text" placeholder="Mfano: Juma au 071... au 069..." oninput="renderCreditsAdmin(true)" />
+              </div>
+              <div class="field-box">
+                <label>Chagua Moja kwa Moja (Dropdown)</label>
+                <select id="adm-user-sel" onchange="onDropdownUserSelected(this.value)"></select>
+              </div>
+            </div>
+
+            <div id="adm-user-chips" class="multi-user-chips"></div>
+          </div>
+
+          <div class="meta-grid" style="margin-bottom:14px;">
+            <div class="field-box">
+              <label id="adm-credit-amount-label">Idadi ya Credits za Kuongeza</label>
+              <input id="adm-credit-val" type="number" min="1" value="10" />
+            </div>
+            <div class="field-box" style="grid-column: span 2;">
+              <label>Sababu / Maelezo ya Muamala (Si lazima)</label>
+              <input id="adm-credit-reason" type="text" placeholder="Mfano: Malipo ya vifurushi / Marekebisho ya credits / Kosa la user" />
+            </div>
+            <div class="field-box" style="display:flex;align-items:flex-end;">
+              <button id="btn-apply-credit-op" class="btn btn-green" style="width:100%;justify-content:center;padding:9px;" onclick="giveCredits()">+ Ongeza Credits</button>
+            </div>
+          </div>
+
           <div id="adm-users-table"></div>
         </section>
 
         <!-- USER VIEW -->
         <section id="view-user-templates" class="hidden">
+          <div id="user-blocked-banner" class="blocked-screen-banner hidden">
+            🚫 AKAUNTI YAKO IMEZUIWA (BLOCKED) NA ADMIN. Huwezi kutengeneza nyaraka wala kutuma maombi kwa sasa hadi utakapojirekebisha na kufunguliwa (Unblock) na Admin.
+          </div>
           <div id="user-panel-templates">
             <div class="user-catalog-grid">
               <div class="panel panel-indigo">
@@ -2468,9 +2628,22 @@
     if (window.fsSync && window.fsSync.isConnected()) {
       badge.textContent = `Firestore: ${proj}`;
       badge.className = "pill db-ok";
+      badge.title = "Imeunganishwa na Firebase Firestore";
+      badge.onclick = null;
     } else {
       badge.textContent = "Firestore: Local Mode";
       badge.className = "pill db-off";
+      badge.style.cursor = "pointer";
+      badge.title = "Bonyeza kuona sababu na kuunganisha upya";
+      badge.onclick = async () => {
+        const ok = await window.fsSync?.reconnect?.();
+        updateDbBadge();
+        if (ok) {
+          await syncAllCloudState(true, true);
+        } else {
+          alert("Sababu ya Local Mode:\n" + (window.fsSync?.getLastError?.() || "Hakuna mtandao"));
+        }
+      };
     }
   }
 
@@ -2580,9 +2753,14 @@
   }
 
   async function syncAllCloudState(renderNow = true, showFeedback = false) {
+    if (window.fsSync && !window.fsSync.isConnected() && window.fsSync.reconnect) {
+      await window.fsSync.reconnect();
+    }
     updateDbBadge();
     if (!window.fsSync || !window.fsSync.isConnected()) {
-      if (showFeedback) alert("Firestore haijaunganishwa.");
+      if (showFeedback) {
+        alert("Firestore haijaunganishwa.\nSababu: " + (window.fsSync?.getLastError?.() || "Angalia mtandao au Firestore Rules"));
+      }
       return false;
     }
     try {
@@ -2650,6 +2828,7 @@
         updateTopUserBar();
         if (!document.getElementById("view-saved-templates").classList.contains("hidden")) renderSavedCards();
         if (!document.getElementById("view-approvals-admin").classList.contains("hidden")) renderApprovalsAdmin();
+        if (!document.getElementById("view-all-user-docs-admin").classList.contains("hidden")) renderAllUserDocsAdmin();
         if (!document.getElementById("view-credits-admin").classList.contains("hidden")) renderCreditsAdmin();
         if (!document.getElementById("view-user-templates").classList.contains("hidden")) {
           renderUserCatalogList();
@@ -2856,10 +3035,16 @@
 
   function updatePendingBadge() {
     const badge = document.getElementById("adm-pending-badge");
-    if (!badge) return;
-    const pCount = docSubmissions.filter(s => s.status === "pending").length;
-    badge.textContent = pCount;
-    badge.classList.toggle("hidden", pCount === 0);
+    if (badge) {
+      const pCount = docSubmissions.filter(s => s.status === "pending").length;
+      badge.textContent = pCount;
+      badge.classList.toggle("hidden", pCount === 0);
+    }
+    const allDocsBadge = document.getElementById("adm-all-docs-badge");
+    if (allDocsBadge) {
+      const totalDocs = Array.isArray(userSavedDocs) ? userSavedDocs.length : 0;
+      allDocsBadge.textContent = totalDocs;
+    }
   }
 
   let cloudPollTimer = null;
@@ -2894,18 +3079,21 @@
     document.getElementById("view-create-template").classList.toggle("hidden", route !== "create_template");
     document.getElementById("view-saved-templates").classList.toggle("hidden", route !== "saved_templates");
     document.getElementById("view-approvals-admin").classList.toggle("hidden", route !== "approvals_admin");
+    document.getElementById("view-all-user-docs-admin").classList.toggle("hidden", route !== "all_user_docs_admin");
     document.getElementById("view-credits-admin").classList.toggle("hidden", route !== "credits_admin");
     document.getElementById("view-user-templates").classList.toggle("hidden", route !== "user_templates");
 
     document.getElementById("nav-create-tpl").classList.toggle("active", route === "create_template");
     document.getElementById("nav-saved-list").classList.toggle("active", route === "saved_templates");
     document.getElementById("nav-approvals").classList.toggle("active", route === "approvals_admin");
+    document.getElementById("nav-all-user-docs").classList.toggle("active", route === "all_user_docs_admin");
     document.getElementById("nav-credits").classList.toggle("active", route === "credits_admin");
 
     const titles = {
       create_template: "Create Template",
       saved_templates: "Edit / Saved Templates",
       approvals_admin: "Maombi / Approvals (Admin)",
+      all_user_docs_admin: "Nyaraka Zote za Users (Admin)",
       credits_admin: "Weka Credits (Admin)",
       user_templates: "Templates"
     };
@@ -2914,6 +3102,7 @@
     if (route === "create_template") renderBuilderAll();
     if (route === "saved_templates") renderSavedCards();
     if (route === "approvals_admin") renderApprovalsAdmin();
+    if (route === "all_user_docs_admin") renderAllUserDocsAdmin();
     if (route === "credits_admin") renderCreditsAdmin();
     if (route === "user_templates") switchUserSubTab("templates");
   }
@@ -5226,16 +5415,20 @@
     fieldsList.forEach(f => {
       if (f.visibleToUsers === false && !isVisualBgField(f)) return;
       const val = valuesMap && valuesMap[f.id] !== undefined ? valuesMap[f.id] : "";
-      if (f.type === "image" || f.type === "signature") {
-        const hasImg = !!(val || getImageSrc(f));
+      const valStr = String(val || "");
+      const looksLikeBase64OrUrl = /^data:image\//i.test(valStr.trim()) || valStr.length > 260;
+      if (f.type === "image" || f.type === "signature" || looksLikeBase64OrUrl) {
+        const hasImg = !!(valStr || getImageSrc(f));
         entries.push({ label: f.name, display: hasImg ? "[Picha / Saini Imeambatanishwa]" : "[Hakuna Picha]" });
       } else {
-        entries.push({ label: f.name, display: String(val || "—") });
+        entries.push({ label: f.name, display: valStr || "—" });
       }
     });
     if (entries.length === 0 && valuesMap && typeof valuesMap === "object") {
       Object.keys(valuesMap).forEach(k => {
-        entries.push({ label: k, display: String(valuesMap[k] || "—") });
+        const rawV = String(valuesMap[k] || "");
+        const isImgStr = /^data:image\//i.test(rawV.trim()) || rawV.length > 260;
+        entries.push({ label: k, display: isImgStr ? (rawV ? "[Picha / Saini Imeambatanishwa]" : "[Hakuna Picha]") : (rawV || "—") });
       });
     }
     if (entries.length === 0) return "<span style='color:#64748b;'>Hakuna taarifa zilizojazwa.</span>";
@@ -5407,6 +5600,96 @@
     }
 
     document.getElementById("user-pdf-ready-box").classList.remove("hidden");
+  }
+
+  async function adminDownloadUserDocument(docId, hdMode = false) {
+    if (!sessionUser || sessionUser.role !== "admin") return alert("Admin pekee.");
+    const rec = userSavedDocs.find(d => d.id === docId);
+    if (!rec) return alert("Nyaraka haikupatikana.");
+    const tpl = templates.find(t => t.id === rec.templateId);
+    if (!tpl) return alert("Template ya nyaraka hii haipo tena.");
+    const valsToUse = (rec.values && Object.keys(rec.values).length > 0) ? rec.values : {};
+    await downloadImageForTemplateAndValues(tpl, valsToUse, hdMode || rec.approvedDownloadMode === "image_hd");
+  }
+
+  function renderAllUserDocsAdmin() {
+    updatePendingBadge();
+    const wrap = document.getElementById("adm-all-user-docs-list");
+    if (!wrap) return;
+
+    const searchQ = (document.getElementById("adm-user-docs-search")?.value || "").trim().toLowerCase();
+    const typeFlt = document.getElementById("adm-user-docs-filter")?.value || "all";
+
+    // Hakikisha approved submissions zote zina rekodi kwenye userSavedDocs pia
+    (docSubmissions || []).forEach(s => {
+      if (s.status === "approved" && !userSavedDocs.some(d => d.submissionId === s.id)) {
+        upsertUserDocumentRecord({
+          submissionId: s.id,
+          userId: s.userId,
+          userName: s.userName,
+          userPhone: s.userPhone,
+          templateId: s.templateId,
+          templateName: s.templateName,
+          cost: s.cost,
+          values: s.values,
+          sourceType: "approved_request",
+          approvedOptionLabel: s.approvedOptionLabel,
+          adminNote: s.adminNote,
+          approvedDownloadMode: s.approvedDownloadMode,
+          createdAt: s.approvedAt || s.date
+        });
+      }
+    });
+
+    const filteredDocs = (userSavedDocs || []).filter(d => {
+      if (typeFlt !== "all" && (d.sourceType || "direct") !== typeFlt) return false;
+      if (!searchQ) return true;
+      const hay = `${d.userName || ""} ${d.userPhone || ""} ${d.templateName || ""} ${JSON.stringify(d.values || {})}`.toLowerCase();
+      return hay.includes(searchQ);
+    });
+
+    if (filteredDocs.length === 0) {
+      wrap.innerHTML = `<div class="req-card" style="color:#64748b;font-size:13px;">Hakuna nyaraka zilizotengenezwa na users zinazolingana na utafutaji huu bado.</div>`;
+      return;
+    }
+
+    wrap.innerHTML = filteredDocs.map(d => {
+      const tpl = templates.find(t => t.id === d.templateId);
+      const tplExists = !!tpl;
+      const isApprovedReq = d.sourceType === "approved_request";
+      const modePill = isApprovedReq
+        ? `<span class="status-pill status-approved">✓ APPROVED REQUEST</span>`
+        : `<span class="status-pill" style="background:#e0e7ff;color:#3730a3;border:1px solid #a5b4fc;">⚡ DIRECT TEMPLATE</span>`;
+
+      const dataSummaryHtml = formatFullDataSummaryHtml(d.values || {}, tpl);
+
+      return `
+        <div class="req-card">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
+            <div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <b style="font-size:14px;color:#0f172a;">${d.templateName || "Nyaraka"}</b>
+                ${modePill}
+              </div>
+              <div style="font-size:12px;color:#334155;margin-top:4px;">
+                👤 Mteja: <b>${d.userName || "Mteja"}</b> (${d.userPhone || "-"}) · 🕒 Tarehe: <b>${d.createdAt || d.date || "-"}</b> · 🪙 Cost: <b>${d.cost || 0} cr</b>
+              </div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              ${tplExists
+                ? `<button type="button" class="btn btn-green" onclick="adminDownloadUserDocument('${d.id}', false)">⬇ Download Image (PNG)</button>
+                   <button type="button" class="btn btn-dark" onclick="adminDownloadUserDocument('${d.id}', true)">✨ Download HD</button>`
+                : `<span style="font-size:11px;color:#991b1b;font-weight:700;">Template imefutwa</span>`
+              }
+            </div>
+          </div>
+          <div style="margin-top:8px;">
+            <div style="font-size:11px;font-weight:800;color:#475569;">📋 Taarifa Alizojaza User:</div>
+            ${dataSummaryHtml}
+          </div>
+        </div>
+      `;
+    }).join("");
   }
 
   function setAdminApprovalFilter(flt) {
@@ -6062,10 +6345,389 @@
     }
   }
 
+  let creditOpMode = "add"; // "add" or "subtract"
+  let selectedCreditUserIds = new Set();
+
+  function isUserBlocked(userObj) {
+    if (!userObj) return false;
+    return !!(userObj.blocked === true || String(userObj.accountStatus || "").toLowerCase() === "blocked");
+  }
+
+  function setCreditOperationMode(mode) {
+    creditOpMode = (mode === "subtract") ? "subtract" : "add";
+    const btnAdd = document.getElementById("btn-cr-mode-add");
+    const btnSub = document.getElementById("btn-cr-mode-sub");
+    const lbl = document.getElementById("adm-credit-amount-label");
+    const applyBtn = document.getElementById("btn-apply-credit-op");
+
+    if (btnAdd) btnAdd.className = "cr-mode-btn " + (creditOpMode === "add" ? "active-add" : "");
+    if (btnSub) btnSub.className = "cr-mode-btn " + (creditOpMode === "subtract" ? "active-sub" : "");
+
+    if (creditOpMode === "subtract") {
+      if (lbl) lbl.textContent = "Idadi ya Credits za Kupunguza";
+      if (applyBtn) {
+        applyBtn.className = "btn btn-danger";
+        applyBtn.textContent = "➖ Punguza Credits";
+      }
+    } else {
+      if (lbl) lbl.textContent = "Idadi ya Credits za Kuongeza";
+      if (applyBtn) {
+        applyBtn.className = "btn btn-green";
+        applyBtn.textContent = "+ Ongeza Credits";
+      }
+    }
+  }
+
+  function updateSelectedCreditCountUI() {
+    const cntEl = document.getElementById("adm-selected-count");
+    if (cntEl) cntEl.textContent = String(selectedCreditUserIds.size);
+  }
+
+  function toggleSelectCreditUser(uid) {
+    if (!uid) return;
+    if (selectedCreditUserIds.has(uid)) selectedCreditUserIds.delete(uid);
+    else selectedCreditUserIds.add(uid);
+    renderCreditsAdmin(false);
+  }
+
+  function onDropdownUserSelected(uid) {
+    if (!uid) return;
+    selectedCreditUserIds.clear();
+    selectedCreditUserIds.add(uid);
+    renderCreditsAdmin(false);
+  }
+
+  function selectFirstNUsers(n) {
+    const q = (document.getElementById("adm-user-search")?.value || "").trim().toLowerCase();
+    const list = users.filter(u => {
+      if (u.role === "admin") return false;
+      if (!q) return true;
+      return String(u.name || "").toLowerCase().includes(q) || String(u.phone || "").toLowerCase().includes(q);
+    });
+    selectedCreditUserIds.clear();
+    list.slice(0, n).forEach(u => selectedCreditUserIds.add(u.id));
+    renderCreditsAdmin(false);
+  }
+
+  function clearSelectedCreditUsers() {
+    selectedCreditUserIds.clear();
+    renderCreditsAdmin(false);
+  }
+
+  function renderCreditsAdmin(keepSelectionIfSearch = true) {
+    const sel = document.getElementById("adm-user-sel");
+    const chipsWrap = document.getElementById("adm-user-chips");
+    const tbl = document.getElementById("adm-users-table");
+    if (!sel || !tbl) return;
+
+    const q = (document.getElementById("adm-user-search")?.value || "").trim().toLowerCase();
+    const normalUsers = users.filter(u => u.role === "user");
+
+    const filteredUsers = normalUsers.filter(u => {
+      if (!q) return true;
+      return String(u.name || "").toLowerCase().includes(q) ||
+             String(u.phone || "").toLowerCase().includes(q);
+    });
+
+    // Clean any deleted user IDs
+    const validIds = new Set(normalUsers.map(u => u.id));
+    Array.from(selectedCreditUserIds).forEach(id => {
+      if (!validIds.has(id)) selectedCreditUserIds.delete(id);
+    });
+
+    if (selectedCreditUserIds.size === 0 && filteredUsers.length > 0 && !keepSelectionIfSearch) {
+      selectedCreditUserIds.add(filteredUsers[0].id);
+    }
+
+    const prevSelVal = sel.value;
+    sel.innerHTML = "";
+    filteredUsers.forEach(u => {
+      const opt = document.createElement("option");
+      opt.value = u.id;
+      const blkTag = isUserBlocked(u) ? " [BLOCKED]" : "";
+      opt.textContent = `${u.name} (${u.phone}) — ${Number(u.credits || 0)} Cr${blkTag}`;
+      sel.appendChild(opt);
+    });
+    if (prevSelVal && filteredUsers.some(u => u.id === prevSelVal)) {
+      sel.value = prevSelVal;
+    }
+
+    if (chipsWrap) {
+      if (filteredUsers.length === 0) {
+        chipsWrap.innerHTML = `<span style="font-size:12px;color:#64748b;">Hakuna user anayepatikana kwa utafutaji "${q}".</span>`;
+      } else {
+        chipsWrap.innerHTML = filteredUsers.map(u => {
+          const isSel = selectedCreditUserIds.has(u.id);
+          const isBlk = isUserBlocked(u);
+          const cls = "u-select-chip" + (isSel ? " selected" : "") + (isBlk ? " blocked-chip" : "");
+          const chkIcon = isSel ? "☑" : "☐";
+          const blkIcon = isBlk ? " 🚫" : "";
+          return `<div class="${cls}" onclick="toggleSelectCreditUser('${u.id}')">
+            <span>${chkIcon}</span>
+            <span><b>${u.name}</b> (${u.phone}) · <b>${Number(u.credits || 0)} Cr</b>${blkIcon}</span>
+          </div>`;
+        }).join("");
+      }
+    }
+
+    updateSelectedCreditCountUI();
+
+    let rows = `<table style="width:100%;border-collapse:collapse;font-size:12px;background:#fff;border-radius:8px;overflow:hidden;">
+      <thead>
+        <tr style="background:#f1f5f9;">
+          <th style="text-align:left;padding:8px;border-bottom:1px solid #cbd5e1;">Chagua</th>
+          <th style="text-align:left;padding:8px;border-bottom:1px solid #cbd5e1;">Jina</th>
+          <th style="text-align:left;padding:8px;border-bottom:1px solid #cbd5e1;">Simu</th>
+          <th style="text-align:left;padding:8px;border-bottom:1px solid #cbd5e1;">Role</th>
+          <th style="text-align:left;padding:8px;border-bottom:1px solid #cbd5e1;">Credits</th>
+          <th style="text-align:left;padding:8px;border-bottom:1px solid #cbd5e1;">Hali ya Akaunti</th>
+          <th style="text-align:left;padding:8px;border-bottom:1px solid #cbd5e1;">Block / Unblock</th>
+        </tr>
+      </thead>
+      <tbody>`;
+
+    const displayList = q ? filteredUsers : users;
+    displayList.forEach(u => {
+      const isAdm = u.role === "admin";
+      const blk = isUserBlocked(u);
+      const checked = selectedCreditUserIds.has(u.id) ? "checked" : "";
+      const statusBadge = blk
+        ? `<span class="status-pill status-blocked">🚫 BLOCKED</span>`
+        : `<span class="status-pill status-approved">✓ ACTIVE</span>`;
+
+      const actionBtn = isAdm
+        ? `<span style="font-size:11px;color:#64748b;">Admin</span>`
+        : (blk
+            ? `<button type="button" class="btn btn-green" style="padding:4px 9px;font-size:11px;" onclick="setUserBlockedStatus('${u.id}', false)">🔓 Unblock</button>`
+            : `<button type="button" class="btn btn-danger" style="padding:4px 9px;font-size:11px;" onclick="setUserBlockedStatus('${u.id}', true)">🚫 Block</button>`
+          );
+
+      const chkBox = isAdm
+        ? `—`
+        : `<input type="checkbox" ${checked} onchange="toggleSelectCreditUser('${u.id}')" style="width:auto;cursor:pointer;" />`;
+
+      rows += `<tr>
+        <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;">${chkBox}</td>
+        <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;"><b>${u.name}</b></td>
+        <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;">${u.phone}</td>
+        <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;">${u.role}</td>
+        <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;"><b>${isAdm ? "∞" : Number(u.credits || 0)}</b></td>
+        <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;">${statusBadge}</td>
+        <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;">${actionBtn}</td>
+      </tr>`;
+    });
+
+    rows += "</tbody></table>";
+    tbl.innerHTML = rows;
+  }
+
+  async function setUserBlockedStatus(userId, blockFlag) {
+    if (!sessionUser || sessionUser.role !== "admin") return alert("Admin pekee.");
+    const u = users.find(x => x.id === userId);
+    if (!u || u.role === "admin") return;
+
+    const actionWord = blockFlag ? "kum-block (kuzuia asifanye kazi)" : "kum-unblock (kumfungulia baada ya kujirekebisha)";
+    if (!confirm(`Una uhakika unataka ${actionWord} mtumiaji ${u.name} (${u.phone})?`)) return;
+
+    const reasonInput = document.getElementById("adm-credit-reason")?.value?.trim() || "";
+    u.blocked = !!blockFlag;
+    u.accountStatus = blockFlag ? "blocked" : "active";
+    u.blockReason = blockFlag ? (reasonInput || "Amefanya makosa — amezuiwa na Admin") : "";
+    u.updatedAt = new Date().toISOString();
+
+    users.forEach(usr => {
+      if (usr.id === u.id || (u.phone && normalizePhone(usr.phone) === normalizePhone(u.phone))) {
+        usr.blocked = u.blocked;
+        usr.accountStatus = u.accountStatus;
+        usr.blockReason = u.blockReason;
+        usr.updatedAt = u.updatedAt;
+      }
+    });
+
+    if (sessionUser && (sessionUser.id === u.id || (u.phone && normalizePhone(sessionUser.phone) === normalizePhone(u.phone)))) {
+      sessionUser.blocked = u.blocked;
+      sessionUser.accountStatus = u.accountStatus;
+      sessionUser.blockReason = u.blockReason;
+    }
+
+    await new Promise(resolve => saveDb({ user: u }, resolve));
+    renderCreditsAdmin(true);
+    alert(blockFlag
+      ? `Mtumiaji ${u.name} (${u.phone}) ame-BLOCKED kikamilifu.`
+      : `Mtumiaji ${u.name} (${u.phone}) ame-UNBLOCKED na anaweza kuendelea kutumia mfumo.`
+    );
+  }
+
+  async function giveCredits() {
+    if (!sessionUser || sessionUser.role !== "admin") return alert("Admin pekee.");
+    const amountVal = Number(document.getElementById("adm-credit-val")?.value || 0);
+    if (!amountVal || amountVal <= 0) return alert("Weka idadi sahihi ya credits (zaidi ya 0).");
+
+    const targetIds = Array.from(selectedCreditUserIds);
+    const ddVal = document.getElementById("adm-user-sel")?.value;
+    if (targetIds.length === 0 && ddVal) {
+      targetIds.push(ddVal);
+    }
+    if (targetIds.length === 0) {
+      return alert("Chagua user mmoja au zaidi (mfano 5 au 10) kwanza.");
+    }
+
+    const customReason = document.getElementById("adm-credit-reason")?.value?.trim() || "";
+    const isSubtract = creditOpMode === "subtract";
+    const summaryLines = [];
+    const syncTasks = [];
+
+    for (const uid of targetIds) {
+      const u = users.find(x => x.id === uid);
+      if (!u || u.role === "admin") continue;
+
+      const prevCredits = Number(u.credits || 0);
+      const actualChange = isSubtract ? Math.min(prevCredits, amountVal) : amountVal;
+      const updatedCredits = isSubtract
+        ? Math.max(0, prevCredits - amountVal)
+        : (prevCredits + amountVal);
+
+      u.credits = updatedCredits;
+      u.updatedAt = new Date().toISOString();
+
+      users.forEach(usr => {
+        if (usr.id === u.id || (u.phone && normalizePhone(usr.phone) === normalizePhone(u.phone))) {
+          usr.credits = updatedCredits;
+          usr.updatedAt = u.updatedAt;
+        }
+      });
+
+      if (sessionUser && (sessionUser.id === u.id || (u.phone && normalizePhone(sessionUser.phone) === normalizePhone(u.phone)))) {
+        sessionUser.credits = updatedCredits;
+      }
+
+      const signedCredits = isSubtract ? -actualChange : actualChange;
+      const defaultNote = isSubtract
+        ? `Amepunguziwa credits ${actualChange} na ${sessionUser?.name || "Admin"} (Salio: ${updatedCredits})`
+        : `Ameongezewa credits ${actualChange} na ${sessionUser?.name || "Admin"} (Salio: ${updatedCredits})`;
+
+      const tx = recordCreditTransaction({
+        userId: u.id,
+        userName: u.name,
+        userPhone: u.phone,
+        creditsAdded: signedCredits,
+        amountPaid: isSubtract ? 0 : (actualChange * CREDIT_UNIT_PRICE_TZS),
+        channel: isSubtract ? "Admin Credit Deduction" : "Admin Credit Top-Up",
+        note: customReason ? `${customReason} · ${defaultNote}` : defaultNote
+      });
+      tx.balanceAfter = updatedCredits;
+
+      syncTasks.push(new Promise(resolve => saveDb({ user: u, creditTx: tx }, resolve)));
+      summaryLines.push(`${u.name} (${u.phone}): ${prevCredits} → ${updatedCredits} Cr (${isSubtract ? "-" + actualChange : "+" + actualChange})`);
+    }
+
+    await Promise.all(syncTasks);
+
+    if (window.fsSync && window.fsSync.isConnected()) {
+      try {
+        const pulled = await window.fsSync.pullAll(users, templates, docLogs, docSubmissions);
+        if (Array.isArray(pulled.users) && pulled.users.length) {
+          users = pulled.users.map(pu => {
+            const matchedTarget = users.find(localU =>
+              targetIds.includes(localU.id) &&
+              (pu.id === localU.id || (localU.phone && normalizePhone(pu.phone) === normalizePhone(localU.phone)))
+            );
+            if (matchedTarget) {
+              return { ...pu, credits: Number(matchedTarget.credits || 0) };
+            }
+            return pu;
+          });
+        }
+        if (Array.isArray(pulled.creditTransactions)) {
+          creditTransactions = pulled.creditTransactions;
+        }
+      } catch (e) {}
+    }
+
+    updateTopUserBar();
+    renderCreditsAdmin(true);
+    const opTitle = isSubtract ? "Credits zimepunguzwa" : "Credits zimeongezwa";
+    alert(`${opTitle} kwa watumiaji ${summaryLines.length}:\n\n${summaryLines.join("\n")}`);
+  }
+
+  // Enforce blocked status on login
+  const _origHandleAuthSubmit = handleAuthSubmit;
+  handleAuthSubmit = async function () {
+    const phoneInput = document.getElementById("auth-phone")?.value?.trim() || "";
+    const pNorm = normalizePhone(phoneInput);
+    if (!isRegister && pNorm !== normalizePhone(ADMIN_PHONE)) {
+      if (window.fsSync && window.fsSync.isConnected()) {
+        try {
+          const pulled = await window.fsSync.pullAll(users, templates, docLogs, docSubmissions);
+          if (Array.isArray(pulled.users) && pulled.users.length) {
+            const mapByPhone = new Map();
+            users.forEach(u => mapByPhone.set(normalizePhone(u.phone) || u.id, { ...u }));
+            pulled.users.forEach(pu => {
+              const key = normalizePhone(pu.phone) || pu.id;
+              const prev = mapByPhone.get(key) || {};
+              mapByPhone.set(key, { ...prev, ...pu });
+            });
+            users = Array.from(mapByPhone.values());
+          }
+        } catch (e) {}
+      }
+      const targetU = users.find(u => normalizePhone(u.phone) === pNorm || String(u.phone || "").trim() === phoneInput);
+      if (targetU && isUserBlocked(targetU)) {
+        setAuthStatus("Akaunti yako ime-BLOCKED na Admin.");
+        return alert("Akaunti yako imefungiwa (BLOCKED) na Admin kutokana na makosa. Wasiliana na Admin akishakagua na kuku-unblock utaweza kuingia.");
+      }
+    }
+    return _origHandleAuthSubmit.apply(this, arguments);
+  };
+
+  // Enforce blocked status when user tries to generate doc or submit request
+  const _origUseCreditsAndDownloadPdf = useCreditsAndDownloadPdf;
+  useCreditsAndDownloadPdf = async function () {
+    if (sessionUser && sessionUser.role !== "admin") {
+      const latestU = users.find(u => u.id === sessionUser.id || normalizePhone(u.phone) === normalizePhone(sessionUser.phone)) || sessionUser;
+      if (isUserBlocked(latestU)) {
+        const banner = document.getElementById("user-blocked-banner");
+        if (banner) banner.classList.remove("hidden");
+        return alert("Akaunti yako ime-BLOCKED na Admin. Huwezi kutengeneza nyaraka hadi utakapofunguliwa (Unblock).");
+      }
+    }
+    return _origUseCreditsAndDownloadPdf.apply(this, arguments);
+  };
+
+  const _origSubmitQuickDocumentRequest = submitQuickDocumentRequest;
+  submitQuickDocumentRequest = function () {
+    if (sessionUser && sessionUser.role !== "admin") {
+      const latestU = users.find(u => u.id === sessionUser.id || normalizePhone(u.phone) === normalizePhone(sessionUser.phone)) || sessionUser;
+      if (isUserBlocked(latestU)) {
+        const banner = document.getElementById("user-blocked-banner");
+        if (banner) banner.classList.remove("hidden");
+        return alert("Akaunti yako ime-BLOCKED na Admin. Huwezi kutuma maombi hadi utakapofunguliwa (Unblock).");
+      }
+    }
+    return _origSubmitQuickDocumentRequest.apply(this, arguments);
+  };
+
+  const _origRenderUserTemplates = renderUserTemplates;
+  renderUserTemplates = function () {
+    const banner = document.getElementById("user-blocked-banner");
+    if (banner && sessionUser && sessionUser.role !== "admin") {
+      const latestU = users.find(u => u.id === sessionUser.id || normalizePhone(u.phone) === normalizePhone(sessionUser.phone)) || sessionUser;
+      banner.classList.toggle("hidden", !isUserBlocked(latestU));
+    }
+    return _origRenderUserTemplates.apply(this, arguments);
+  };
+
   function initApp() {
     if (sessionUser) {
       const found = users.find(u => u.id === sessionUser.id || normalizePhone(u.phone) === normalizePhone(sessionUser.phone));
       if (found) {
+        if (found.role !== "admin" && isUserBlocked(found)) {
+          sessionUser = null;
+          localStorage.removeItem(DB_SESS);
+          syncTemplateApprovalUI();
+          bootApp();
+          return;
+        }
         found.credits = resolveLatestCreditsForUser(found);
         sessionUser = found;
       }
@@ -6359,9 +7021,32 @@
     return inflightPullPromise;
   }
 
+  let lastConnError = "";
+
+  async function checkConnection() {
+    try {
+      const probe = await fetch(`${BASE_URL}/${COL_USERS}?pageSize=1`, { cache: "no-store" });
+      if (probe.ok || probe.status === 404) {
+        isReady = true;
+        lastConnError = "";
+      } else {
+        isReady = false;
+        const txt = await probe.text().catch(() => "");
+        lastConnError = `HTTP ${probe.status}: ${txt.slice(0, 140)}`;
+      }
+    } catch (err) {
+      isReady = false;
+      lastConnError = err?.message || "Tatizo la mtandao au CORS (hakikisha unafungua kupitia HTTPS/Live Server)";
+    }
+    window.dispatchEvent(new CustomEvent("firestoreReady", { detail: { connected: isReady, error: lastConnError } }));
+    return isReady;
+  }
+
   window.fsSync = {
     projectId: PROJECT_ID,
     isConnected: () => isReady,
+    getLastError: () => lastConnError,
+    reconnect: checkConnection,
     saveUser: (u) => upsertDoc(COL_USERS, u.id, u),
     saveTemplate: (t) => upsertDoc(COL_TPLS, t.id, t),
     deleteTemplate: (id) => deleteDoc(COL_TPLS, id),
@@ -6372,22 +7057,10 @@
     pullAll
   };
 
-  async function init() {
-    try {
-      const probe = await fetch(`${BASE_URL}/${COL_TPLS}?pageSize=1`);
-      if (probe.ok || probe.status === 404) {
-        isReady = true;
-      }
-    } catch (_) {
-      isReady = false;
-    }
-    window.dispatchEvent(new CustomEvent("firestoreReady", { detail: { connected: isReady } }));
-  }
-
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init);
+    document.addEventListener("DOMContentLoaded", checkConnection);
   } else {
-    init();
+    checkConnection();
   }
 })();
 </script>
